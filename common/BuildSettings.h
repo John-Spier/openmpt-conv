@@ -161,7 +161,7 @@
 #if defined(LIBOPENMPT_BUILD_TEST)
 #define ENABLE_TESTS
 #define MPT_ENABLE_PLAYBACK_TRACE
-#else
+#elif !defined(MPT_BUILD_CONVERTER)
 #define MODPLUG_NO_FILESAVE
 #endif
 #if defined(MPT_BUILD_ANALZYED) || defined(MPT_BUILD_DEBUG) || defined(MPT_BUILD_CHECKED) || defined(ENABLE_TESTS)

@@ -382,7 +382,7 @@ void ModSequenceSet::RemoveSequence(SEQUENCEINDEX i)
 }
 
 
-#ifdef MODPLUG_TRACKER
+#if defined(MODPLUG_TRACKER) || defined(MPT_BUILD_CONVERTER)
 
 bool ModSequenceSet::Rearrange(const std::vector<SEQUENCEINDEX> &newOrder)
 {
@@ -586,6 +586,7 @@ bool ModSequenceSet::MergeSequences()
 }
 
 
+#ifdef MODPLUG_TRACKER
 // Check if a playback position is currently locked (inaccessible)
 bool ModSequence::IsPositionLocked(ORDERINDEX position) const noexcept
 {
@@ -593,6 +594,7 @@ bool ModSequence::IsPositionLocked(ORDERINDEX position) const noexcept
 		&& (position < m_sndFile.m_lockOrderStart || position > m_sndFile.m_lockOrderEnd));
 }
 
+#endif
 
 bool ModSequence::HasSubsongs() const noexcept
 {

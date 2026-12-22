@@ -395,7 +395,10 @@ class CSoundFile
 	friend class MIDIMacroParser;
 
 public:
-#ifdef MODPLUG_TRACKER
+#ifdef MPT_BUILD_CONVERTER
+	bool ConvertModule(MODTYPE newType);
+#endif
+#if defined(MODPLUG_TRACKER) || defined(MPT_BUILD_CONVERTER)
 	void ChangeModTypeTo(const MODTYPE newType, bool adjust = true);
 #endif // MODPLUG_TRACKER
 

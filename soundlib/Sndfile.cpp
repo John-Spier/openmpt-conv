@@ -275,7 +275,7 @@ static constexpr FileFormatLoader ModuleFormatLoaders[] =
 	MPT_DECLARE_FORMAT(PSM16),
 	MPT_DECLARE_FORMAT(MT2),
 	MPT_DECLARE_FORMAT(ITP),
-#if defined(MODPLUG_TRACKER) || defined(MPT_FUZZ_TRACKER)
+#if defined(MODPLUG_TRACKER) || defined(MPT_FUZZ_TRACKER) || defined(MPT_BUILD_CONVERTER)
 	// These make little sense for a module player library
 	MPT_DECLARE_FORMAT(UAX),
 	MPT_DECLARE_FORMAT(WAV),
@@ -1746,7 +1746,7 @@ void CSoundFile::SetType(MODTYPE type)
 }
 
 
-#ifdef MODPLUG_TRACKER
+#if defined(MODPLUG_TRACKER) || defined(MPT_BUILD_CONVERTER)
 
 void CSoundFile::ChangeModTypeTo(const MODTYPE newType, bool adjust)
 {
