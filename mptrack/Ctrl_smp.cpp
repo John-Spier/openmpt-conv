@@ -14,7 +14,6 @@
 #include "Autotune.h"
 #include "Childfrm.h"
 #include "dlg_misc.h"
-#include "Dlsbank.h"
 #include "FileDialog.h"
 #include "Globals.h"
 #include "HighDPISupport.h"
@@ -456,6 +455,15 @@ LRESULT CCtrlSamples::OnModCtrlMsg(WPARAM wParam, LPARAM lParam)
 			return OpenSample(*reinterpret_cast<const mpt::PathString *>(lParam));
 		break;
 
+	case CTRLMSG_SMP_SONGDROP:
+		if(lParam)
+		{
+			const auto &dropInfo = *reinterpret_cast<const DRAGONDROP *>(lParam);
+			if(dropInfo.sndFile)
+				return OpenSample(*dropInfo.sndFile, static_cast<SAMPLEINDEX>(dropInfo.dropItem)) ? TRUE : FALSE;
+		}
+		break;
+
 	case CTRLMSG_SMP_SETZOOM:
 		SetCurrentSample(m_nSample, static_cast<int>(lParam), FALSE);
 		break;
@@ -471,8 +479,60 @@ LRESULT CCtrlSamples::OnModCtrlMsg(WPARAM wParam, LPARAM lParam)
 	case CTRLMSG_SMP_NEWSAMPLE:
 		return InsertSample(false) ? 1 : 0;
 
+	case IDC_SAMPLE_REVERSE:
+		OnReverse();
+		break;
+
+	case IDC_SAMPLE_SILENCE:
+		OnSilence();
+		break;
+
+	case IDC_SAMPLE_INVERT:
+		OnInvert();
+		break;
+
+	case IDC_SAMPLE_XFADE:
+		OnXFade();
+		break;
+
+	case IDC_SAMPLE_STEREOSEPARATION:
+		OnStereoSeparation();
+		break;
+
+	case IDC_SAMPLE_AUTOTUNE:
+		OnAutotune();
+		break;
+
+	case IDC_SAMPLE_SIGN_UNSIGN:
+		OnSignUnSign();
+		break;
+
+	case IDC_SAMPLE_DCOFFSET:
+		RemoveDCOffset(false);
+		break;
+
+	case IDC_SAMPLE_NORMALIZE:
+		Normalize(false);
+		break;
+
+	case IDC_SAMPLE_AMPLIFY:
+		OnAmplify();
+		break;
+
 	case IDC_SAMPLE_QUICKFADE:
 		OnQuickFade();
+		break;
+
+	case IDC_SAMPLE_OPEN:
+		OnSampleOpen();
+		break;
+
+	case IDC_SAMPLE_SAVEAS:
+		OnSampleSave();
+		break;
+
+	case IDC_SAMPLE_NEW:
+		InsertSample(false);
 		break;
 
 	default:
@@ -507,7 +567,7 @@ static CString EffectiveOPLVolume(double value, double effectiveFactor, const CS
 	if(!playConfig.getDisplayDBValues())
 		return s;
 
-	s += _T(" (") + CModDoc::DecibelsToStrings(dB + effectiveDB + CModDoc::LinearToDecibels(static_cast<float>(sndFile.m_nVSTiVolume), playConfig.getNormalVSTiVol())) + _T(" effectively)");
+	s += _T(" (") + CModDoc::DecibelsToStrings(dB + effectiveDB + CModDoc::LinearToDecibels(sndFile.m_nVSTiVolume, playConfig.getNormalVSTiVol())) + _T(" effectively)");
 	return s;
 }
 
@@ -674,17 +734,7 @@ void CCtrlSamples::UpdateView(UpdateHint hint, CObject *pObj)
 	if(!hintType[HINT_SMPNAMES | HINT_SAMPLEINFO | HINT_MODTYPE]) return;
 
 	const SAMPLEINDEX updateSmp = sampleHint.GetSample();
-	if(updateSmp != m_nSample && updateSmp != 0 && !hintType[HINT_MODTYPE])
-	{
-		int lower = 0, upper = 0;
-		m_SpinSample.GetRange(lower, upper);
-		if(upper != m_sndFile.GetNumSamples())
-		{
-			m_SpinSample.SetRange(1, m_sndFile.GetNumSamples());
-			m_SpinSample.Invalidate(FALSE);  // In case the spin button was previously disabled
-		}
-		return;
-	}
+	if(updateSmp != m_nSample && updateSmp != 0 && !hintType[HINT_MODTYPE]) return;
 
 	const CModSpecifications &specs = m_sndFile.GetModSpecifications();
 	const bool isOPL = IsOPLInstrument();
@@ -784,7 +834,7 @@ void CCtrlSamples::UpdateView(UpdateHint hint, CObject *pObj)
 		DWORD d;
 
 		m_SpinSample.SetRange(1, m_sndFile.GetNumSamples());
-		m_SpinSample.Invalidate(FALSE);  // In case the spin button was previously disabled
+		m_SpinSample.Invalidate(FALSE);	// In case the spin button was previously disabled
 
 		// Length / Type
 		if(isOPL)
@@ -945,10 +995,10 @@ void CCtrlSamples::SetModified(SAMPLEINDEX smp, SampleHint hint, bool updateAll,
 }
 
 
-void CCtrlSamples::PrepareUndo(const char *description, sampleUndoTypes type, SmpLength start, SmpLength end, SampleChannelSelection channelSelection)
+void CCtrlSamples::PrepareUndo(const char *description, sampleUndoTypes type, SmpLength start, SmpLength end)
 {
 	m_startedEdit = true;
-	m_modDoc.GetSampleUndo().PrepareUndo(m_nSample, type, description, start, end, channelSelection);
+	m_modDoc.GetSampleUndo().PrepareUndo(m_nSample, type, description, start, end);
 }
 
 
@@ -1101,155 +1151,6 @@ bool CCtrlSamples::OpenSample(const CSoundFile &sndFile, SAMPLEINDEX nSample)
 	EndWaitCursor();
 
 	return true;
-}
-
-
-bool CCtrlSamples::OnDragonDrop(bool doDrop, const DRAGONDROP &dropInfo)
-{
-	bool canDrop = false;
-	switch (dropInfo.dropType)
-	{
-	case DRAGONDROP_SAMPLE:
-		if(!dropInfo.dropItem)
-			return canDrop;
-		if(dropInfo.sndFile == &m_sndFile)
-			canDrop = dropInfo.dropItem <= m_sndFile.GetNumSamples();
-		else
-			canDrop = dropInfo.dropParam || dropInfo.sndFile;
-		break;
-
-	case DRAGONDROP_DLS:
-		canDrop = ((dropInfo.dropItem < CTrackApp::gpDLSBanks.size()) && CTrackApp::gpDLSBanks[dropInfo.dropItem]);
-		break;
-
-	case DRAGONDROP_SOUNDFILE:
-	case DRAGONDROP_MIDIINSTR:
-		canDrop = !dropInfo.GetPath().empty();
-		break;
-
-	default:
-		break;
-	}
-
-	const bool insertNew = (dropInfo.insertType == DRAGONDROP::InsertType::Unspecified)
-		? CInputHandler::ShiftPressed()
-		: dropInfo.insertType == DRAGONDROP::InsertType::InsertNew;
-
-	if(insertNew && !m_sndFile.CanAddMoreSamples())
-		canDrop = false;
-
-	if(!canDrop || !doDrop)
-		return canDrop;
-
-	// Do the drop
-	BeginWaitCursor();
-	bool modified = false;
-	switch (dropInfo.dropType)
-	{
-	case DRAGONDROP_SAMPLE:
-		if(dropInfo.sndFile == &m_sndFile)
-		{
-			SetCurrentSample(static_cast<SAMPLEINDEX>(dropInfo.dropItem), -1, true);
-		} else if(dropInfo.sndFile)
-		{
-			if(insertNew && !InsertSample(false))
-				canDrop = false;
-			else
-				return OpenSample(*dropInfo.sndFile, static_cast<SAMPLEINDEX>(dropInfo.dropItem));
-		}
-		break;
-
-	case DRAGONDROP_MIDIINSTR:
-		if(CDLSBank::IsDLSBank(dropInfo.GetPath()))
-		{
-			CDLSBank dlsbank;
-			if(dlsbank.Open(dropInfo.GetPath()))
-			{
-				const DLSINSTRUMENT *pDlsIns;
-				UINT nIns = 0, nRgn = 0xFF;
-				int transpose = 0;
-				if(dropInfo.dropItem & 0x80)
-				{
-					// Drums
-					UINT key = dropInfo.dropItem & 0x7F;
-					pDlsIns = dlsbank.FindInstrument(true, 0xFFFF, 0xFF, key, &nIns);
-					if(pDlsIns)
-					{
-						nRgn = dlsbank.GetRegionFromKey(nIns, key);
-						const auto& region = pDlsIns->Regions[nRgn];
-						if(region.tuning != 0)
-							transpose = (region.uKeyMin + (region.uKeyMax - region.uKeyMin) / 2) - 60;
-					}
-				} else
-				{
-					// Melodic
-					pDlsIns = dlsbank.FindInstrument(false, 0xFFFF, dropInfo.dropItem, 60, &nIns);
-					if(pDlsIns)
-						nRgn = dlsbank.GetRegionFromKey(nIns, 60);
-				}
-				canDrop = false;
-				if(pDlsIns)
-				{
-					if(!insertNew || InsertSample(false))
-					{
-						CriticalSection cs;
-						m_modDoc.GetSampleUndo().PrepareUndo(m_nSample, sundo_replace, "Replace");
-						canDrop = modified = dlsbank.ExtractSample(m_sndFile, m_nSample, nIns, nRgn, transpose);
-					}
-				}
-				break;
-			}
-		}
-		// Instrument file -> fall through
-		[[fallthrough]];
-	case DRAGONDROP_SOUNDFILE:
-		if(!insertNew || InsertSample(false))
-			OpenSample(*reinterpret_cast<const mpt::PathString*>(dropInfo.dropParam));
-		break;
-
-	case DRAGONDROP_DLS:
-	{
-		const CDLSBank &dlsBank = *CTrackApp::gpDLSBanks[dropInfo.dropItem];
-		UINT nIns = dropInfo.dropParam & 0xFFFF;
-		UINT nRgn;
-		int transpose = 0;
-		if(dropInfo.dropParam & 0x80000000)
-		{
-			// Drums: (0x80000000) | (Region << 16) | (Instrument)
-			nRgn = (dropInfo.dropParam & 0x7FFF0000) >> 16;
-			const auto &region = dlsBank.GetInstrument(nIns)->Regions[nRgn];
-			if(region.tuning != 0)
-				transpose = (region.uKeyMin + (region.uKeyMax - region.uKeyMin) / 2) - 60;
-		} else
-		{
-			// Melodic: (Instrument)
-			nRgn = dlsBank.GetRegionFromKey(nIns, 60);
-		}
-		if(!insertNew || InsertSample(false))
-		{
-			CriticalSection cs;
-			m_modDoc.GetSampleUndo().PrepareUndo(m_nSample, sundo_replace, "Replace");
-			canDrop = modified = dlsBank.ExtractSample(m_sndFile, m_nSample, nIns, nRgn, transpose);
-		}
-	}
-	break;
-
-	default:
-		break;
-	}
-
-	if(modified)
-		SetModified(SampleHint().Info().Data().Names(), true, false);
-
-	CMDIChildWnd *pMDIFrame = static_cast<CMDIChildWnd *>(GetParentFrame());
-	if(pMDIFrame)
-	{
-		pMDIFrame->MDIActivate();
-		pMDIFrame->SetActiveView(&m_parent);
-	}
-	SwitchToView();
-	EndWaitCursor();
-	return canDrop;
 }
 
 
@@ -1644,6 +1545,8 @@ void CCtrlSamples::Normalize(bool allSamples)
 {
 	//Default case: Normalize current sample
 	SAMPLEINDEX minSample = m_nSample, maxSample = m_nSample;
+	//If only one sample is selected, parts of it may be amplified
+	SmpLength selStart = 0, selEnd = 0;
 
 	if(allSamples)
 	{
@@ -1651,36 +1554,45 @@ void CCtrlSamples::Normalize(bool allSamples)
 			return;
 		minSample = 1;
 		maxSample = m_sndFile.GetNumSamples();
+	} else
+	{
+		SampleSelectionPoints selection = GetSelectionPoints();
+		selStart = selection.nStart;
+		selEnd = selection.nEnd;
 	}
+
 
 	BeginWaitCursor();
 
 	for(SAMPLEINDEX smp = minSample; smp <= maxSample; smp++)
 	{
-		ModSample &sample = m_sndFile.GetSample(smp);
-		if(!sample.HasSampleData())
-			continue;
-
-		SmpLength selStart, selEnd;
-		SampleChannelSelection channelSel = SampleChannelSelection::Both;
-		if(minSample != maxSample)
+		if(m_sndFile.GetSample(smp).HasSampleData())
 		{
-			// If more than one sample is selected, always amplify the whole sample.
-			selStart = 0;
-			selEnd = sample.nLength;
-		} else
-		{
-			SampleSelectionPoints selection = GetSelectionPoints();
-			selStart = selection.start;
-			selEnd = selection.end;
-			channelSel = selection.channels;
-		}
+			ModSample &sample = m_sndFile.GetSample(smp);
 
-		m_modDoc.GetSampleUndo().PrepareUndo(smp, sundo_update, "Normalize", selStart, selEnd, channelSel);
+			if(minSample != maxSample)
+			{
+				// If more than one sample is selected, always amplify the whole sample.
+				selStart = 0;
+				selEnd = sample.nLength;
+			} else
+			{
+				// One sample: correct the boundaries, if needed
+				LimitMax(selEnd, sample.nLength);
+				LimitMax(selStart, selEnd);
+				if(selStart == selEnd)
+				{
+					selStart = 0;
+					selEnd = sample.nLength;
+				}
+			}
 
-		if(SampleEdit::NormalizeSample(sample, selStart, selEnd, channelSel, m_sndFile))
-		{
-			SetModified(smp, SampleHint().Data(), smp == m_nSample, true);
+			m_modDoc.GetSampleUndo().PrepareUndo(smp, sundo_update, "Normalize", selStart, selEnd);
+
+			if(SampleEdit::NormalizeSample(sample, selStart, selEnd, m_sndFile))
+			{
+				SetModified(smp, SampleHint().Data(), smp == m_nSample, true);
+			}
 		}
 	}
 
@@ -1716,27 +1628,25 @@ void CCtrlSamples::RemoveDCOffset(bool allSamples)
 
 	for(SAMPLEINDEX smp = minSample; smp <= maxSample; smp++)
 	{
-		ModSample &sample = m_sndFile.GetSample(smp);
-		if(!sample.HasSampleData())
+		SmpLength selStart, selEnd;
+
+		if(!m_sndFile.GetSample(smp).HasSampleData())
 			continue;
 
-		SmpLength selStart, selEnd;
-		SampleChannelSelection channelSel = SampleChannelSelection::Both;
-		if(minSample != maxSample)
+		if (minSample != maxSample)
 		{
 			selStart = 0;
-			selEnd = sample.nLength;
+			selEnd = m_sndFile.GetSample(smp).nLength;
 		} else
 		{
 			SampleSelectionPoints selection = GetSelectionPoints();
-			selStart = selection.start;
-			selEnd = selection.end;
-			channelSel = selection.channels;
+			selStart = selection.nStart;
+			selEnd = selection.nEnd;
 		}
 
-		m_modDoc.GetSampleUndo().PrepareUndo(smp, sundo_update, "Remove DC Offset", selStart, selEnd, channelSel);
+		m_modDoc.GetSampleUndo().PrepareUndo(smp, sundo_update, "Remove DC Offset", selStart, selEnd);
 
-		const double offset = SampleEdit::RemoveDCOffset(sample, selStart, selEnd, channelSel, m_sndFile);
+		const double offset = SampleEdit::RemoveDCOffset(m_sndFile.GetSample(smp), selStart, selEnd, m_sndFile);
 
 		if(offset == 0.0f) // No offset removed.
 			continue;
@@ -1786,23 +1696,23 @@ void CCtrlSamples::ApplyAmplify(const double amp, const double fadeInStart, cons
 	BeginWaitCursor();
 
 	SampleSelectionPoints selection = GetSelectionPoints();
-	const auto start = selection.start, end = selection.end, mid = mpt::midpoint(start, end);
+	const auto start = selection.nStart, end = selection.nEnd, mid = (start + end) / 2;
 
-	PrepareUndo("Amplify", sundo_update, start, end, selection.channels);
+	PrepareUndo("Amplify", sundo_update, start, end);
 
 	if(fadeIn && fadeOut)
 	{
-		SampleEdit::AmplifySample(sample, start, mid, selection.channels, fadeInStart, amp, true, fadeLaw, m_sndFile);
-		SampleEdit::AmplifySample(sample, mid, end, selection.channels, amp, fadeOutEnd, false, fadeLaw, m_sndFile);
+		SampleEdit::AmplifySample(sample, start, mid, fadeInStart, amp, true, fadeLaw, m_sndFile);
+		SampleEdit::AmplifySample(sample, mid, end, amp, fadeOutEnd, false, fadeLaw, m_sndFile);
 	} else if(fadeIn)
 	{
-		SampleEdit::AmplifySample(sample, start, end, selection.channels, fadeInStart, amp, true, fadeLaw, m_sndFile);
+		SampleEdit::AmplifySample(sample, start, end, fadeInStart, amp, true, fadeLaw, m_sndFile);
 	} else if(fadeOut)
 	{
-		SampleEdit::AmplifySample(sample, start, end, selection.channels, amp, fadeOutEnd, false, fadeLaw, m_sndFile);
+		SampleEdit::AmplifySample(sample, start, end, amp, fadeOutEnd, false, fadeLaw, m_sndFile);
 	} else
 	{
-		SampleEdit::AmplifySample(sample, start, end, selection.channels, amp, amp, true, Fade::kLinear, m_sndFile);
+		SampleEdit::AmplifySample(sample, start, end, amp, amp, true, Fade::kLinear, m_sndFile);
 	}
 
 	sample.PrecomputeLoops(m_sndFile, false);
@@ -1814,7 +1724,7 @@ void CCtrlSamples::ApplyAmplify(const double amp, const double fadeInStart, cons
 
 void CCtrlSamples::OnAmplify()
 {
-	static CAmpDlg::AmpSettings settings { Fade::kLinear, 0.0, 0.0, 100.0, AmplificationUnit::Percent, false, false };
+	static CAmpDlg::AmpSettings settings { Fade::kLinear, 0, 0, 100, false, false };
 
 	CAmpDlg dlg(this, settings);
 	if (dlg.DoModal() != IDOK) return;
@@ -1832,9 +1742,9 @@ void CCtrlSamples::OnQuickFade()
 	if(!sample.HasSampleData() || sample.uFlags[CHN_ADLIB]) return;
 
 	SampleSelectionPoints sel = GetSelectionPoints();
-	if(sel.SelectionActive() && (sel.start == 0 || sel.end == sample.nLength))
+	if(sel.selectionActive && (sel.nStart == 0 || sel.nEnd == sample.nLength))
 	{
-		ApplyAmplify(1.0, (sel.start == 0) ? 0.0 : 1.0, (sel.end == sample.nLength) ? 0.0 : 1.0, sel.start == 0, sel.end == sample.nLength, Fade::kLinear);
+		ApplyAmplify(1.0, (sel.nStart == 0) ? 0.0 : 1.0, (sel.nEnd == sample.nLength) ? 0.0 : 1.0, sel.nStart == 0, sel.nEnd == sample.nLength, Fade::kLinear);
 	} else
 	{
 		// Can't apply quick fade as no appropriate selection has been made, so ask the user to amplify the whole sample instead.
@@ -1845,33 +1755,22 @@ void CCtrlSamples::OnQuickFade()
 
 void CCtrlSamples::OnResample()
 {
-	Resample(CInputHandler::ShiftPressed());
-}
-
-
-void CCtrlSamples::Resample(bool allSamples)
-{
 	ModSample &sample = m_sndFile.GetSample(m_nSample);
 	if(!sample.HasSampleData() || sample.uFlags[CHN_ADLIB])
 		return;
 
 	SAMPLEINDEX first = m_nSample, last = m_nSample;
-	CResamplingDlg::Action action = CResamplingDlg::Action::OneSample;
-	if(allSamples)
+	if(CInputHandler::ShiftPressed())
 	{
-		action = CResamplingDlg::Action::AllSamples;
 		first = 1;
 		last = m_sndFile.GetNumSamples();
-	} else if(SampleEdit::IsSingleChannel(sample, GetSelectionPoints().channels))
-	{
-		action = CResamplingDlg::Action::OneChannel;
 	}
-
+	
 	const uint32 oldRate = sample.GetSampleRate(m_sndFile.GetType());
-	CResamplingDlg dlg{this, oldRate, TrackerSettings::Instance().sampleEditorDefaultResampler, action, m_sndFile.GetBestSaveFormat() == MOD_TYPE_MOD};
+	CResamplingDlg dlg(this, oldRate, TrackerSettings::Instance().sampleEditorDefaultResampler, first != last, m_sndFile.GetBestSaveFormat() == MOD_TYPE_MOD);
 	if(dlg.DoModal() != IDOK)
 		return;
-
+	
 	TrackerSettings::Instance().sampleEditorDefaultResampler = dlg.GetFilter();
 	for(SAMPLEINDEX smp = first; smp <= last; smp++)
 	{
@@ -1900,11 +1799,11 @@ void CCtrlSamples::ApplyResample(SAMPLEINDEX smp, uint32 newRate, ResamplingMode
 	}
 
 	SampleSelectionPoints selection = GetSelectionPoints();
-	LimitMax(selection.end, sample.nLength);
-	if(selection.start >= selection.end || ignoreSelection)
+	LimitMax(selection.nEnd, sample.nLength);
+	if(selection.nStart >= selection.nEnd || ignoreSelection)
 	{
-		selection.start = 0;
-		selection.end = sample.nLength;
+		selection.nStart = 0;
+		selection.nEnd = sample.nLength;
 	}
 
 	const uint32 oldRate = sample.GetSampleRate(m_sndFile.GetType());
@@ -1915,42 +1814,31 @@ void CCtrlSamples::ApplyResample(SAMPLEINDEX smp, uint32 newRate, ResamplingMode
 		return;
 	}
 
-	const bool singleChannel = !ignoreSelection && SampleEdit::IsSingleChannel(sample, selection.channels);
-	const SampleChannelSelection channelSel = singleChannel ? selection.channels : SampleChannelSelection::Both;
-
 	auto prepareSampleUndoFunc = [&]()
 	{
-		if(singleChannel)
-		{
-			if(newRate > oldRate)
-				m_modDoc.GetSampleUndo().PrepareUndo(smp, sundo_replace, "Upsample Channel");
-			else
-				m_modDoc.GetSampleUndo().PrepareUndo(smp, sundo_update, "Downsample Channel", selection.start, sample.nLength, channelSel);
-		} else
-		{
-			m_modDoc.GetSampleUndo().PrepareUndo(smp, sundo_replace, (newRate > oldRate) ? "Upsample" : "Downsample");
-		}
+		m_modDoc.GetSampleUndo().PrepareUndo(smp, sundo_replace, (newRate > oldRate) ? "Upsample" : "Downsample");
 	};
 	auto preparePatternUndoFunc = [&]()
 	{
 		m_modDoc.PrepareUndoForAllPatterns(false, "Resample (Adjust Offsets)");
 	};
-	SmpLength newSelEnd = SampleEdit::Resample(sample, selection.start, selection.end, channelSel, newRate, mode, m_sndFile, updatePatternCommands, updatePatternNotes, prepareSampleUndoFunc, preparePatternUndoFunc);
+	SmpLength newSelEnd = SampleEdit::Resample(sample, selection.nStart, selection.nEnd, newRate, mode, m_sndFile, updatePatternCommands, updatePatternNotes, prepareSampleUndoFunc, preparePatternUndoFunc);
 	if(!newSelEnd)
 	{
 		MessageBeep(MB_ICONWARNING);
 		EndWaitCursor();
 		return;
 	}
-	if(selection.SelectionActive() && !ignoreSelection)
-	{
-		SetSelectionPoints(selection.start, newSelEnd);
-	}
 
 	SetModified(smp, SampleHint().Info().Data(), smp == m_nSample, true);
-	if(!singleChannel && (updatePatternCommands || updatePatternNotes))
+	if(updatePatternCommands || updatePatternNotes)
 	{
 		m_modDoc.UpdateAllViews(nullptr, PatternHint().Data(), this);
+	}
+
+	if(selection.selectionActive && !ignoreSelection)
+	{
+		SetSelectionPoints(selection.nStart, newSelEnd);
 	}
 
 	EndWaitCursor();
@@ -1983,7 +1871,7 @@ void CCtrlSamples::OnEstimateSampleSize()
 class DoPitchShiftTimeStretch : public CProgressDialog
 {
 public:
-	DoPitchShiftTimeStretch(CCtrlSamples &parent, CModDoc &modDoc, SAMPLEINDEX sample, SmpLength start, SmpLength end, float pitch, float stretchRatio, int grainSize, bool loFi, SampleChannelSelection channelSel)
+	DoPitchShiftTimeStretch(CCtrlSamples &parent, CModDoc &modDoc, SAMPLEINDEX sample, SmpLength start, SmpLength end, float pitch, float stretchRatio, int grainSize, bool loFi)
 		: CProgressDialog{&parent}
 		, m_updateInterval{std::max(uint32(15), TrackerSettings::Instance().GUIUpdateInterval.Get())}
 	{
@@ -1992,9 +1880,9 @@ public:
 
 		CSoundFile &sndFile = modDoc.GetSoundFile();
 		if(loFi)
-			m_instance = std::make_unique<TimeStretchPitchShift::LoFi>(updateFunc, prepareUndo, sndFile, sample, pitch, stretchRatio, start, end, channelSel, grainSize);
+			m_instance = std::make_unique<TimeStretchPitchShift::LoFi>(updateFunc, prepareUndo, sndFile, sample, pitch, stretchRatio, start, end, grainSize);
 		else
-			m_instance = std::make_unique<TimeStretchPitchShift::Signalsmith>(updateFunc, prepareUndo, sndFile, sample, pitch, stretchRatio, start, end, channelSel);
+			m_instance = std::make_unique<TimeStretchPitchShift::Signalsmith>(updateFunc, prepareUndo, sndFile, sample, pitch, stretchRatio, start, end);
 	}
 
 	SmpLength NewSelectionEnd() const { return m_instance->NewSelectionEnd(); }
@@ -2056,11 +1944,11 @@ void CCtrlSamples::OnPitchShiftTimeStretch()
 	if(pitch != 1.0 || ratio != 100.0)
 	{
 		auto selection = GetSelectionPoints();
-		DoPitchShiftTimeStretch timeStretch(*this, m_modDoc, m_nSample, selection.start, selection.end, static_cast<float>(pitch), static_cast<float>(ratio / 100.0), grainSize, IsDlgButtonChecked(IDC_CHECK3) != BST_UNCHECKED, selection.channels);
+		DoPitchShiftTimeStretch timeStretch(*this, m_modDoc, m_nSample, selection.nStart, selection.nEnd, static_cast<float>(pitch), static_cast<float>(ratio / 100.0), grainSize, IsDlgButtonChecked(IDC_CHECK3) != BST_UNCHECKED);
 		timeStretch.DoModal();
 		errorCode = timeStretch.m_result;
-		if(selection.SelectionActive())
-			SetSelectionPoints(selection.start, timeStretch.NewSelectionEnd());
+		if(selection.selectionActive)
+			SetSelectionPoints(selection.nStart, timeStretch.NewSelectionEnd());
 
 	}
 
@@ -2109,8 +1997,8 @@ void CCtrlSamples::OnReverse()
 
 	SampleSelectionPoints selection = GetSelectionPoints();
 
-	PrepareUndo("Reverse", sundo_reverse, selection.start, selection.end, selection.channels);
-	if(SampleEdit::ReverseSample(sample, selection.start, selection.end, selection.channels, m_sndFile))
+	PrepareUndo("Reverse", sundo_reverse, selection.nStart, selection.nEnd);
+	if(SampleEdit::ReverseSample(sample, selection.nStart, selection.nEnd, m_sndFile))
 	{
 		SetModified(SampleHint().Data(), false, true);
 	} else
@@ -2128,8 +2016,8 @@ void CCtrlSamples::OnInvert()
 
 	SampleSelectionPoints selection = GetSelectionPoints();
 
-	PrepareUndo("Invert", sundo_invert, selection.start, selection.end, selection.channels);
-	if(SampleEdit::InvertSample(sample, selection.start, selection.end, selection.channels, m_sndFile) == true)
+	PrepareUndo("Invert", sundo_invert, selection.nStart, selection.nEnd);
+	if(SampleEdit::InvertSample(sample, selection.nStart, selection.nEnd, m_sndFile) == true)
 	{
 		SetModified(SampleHint().Data(), false, true);
 	} else
@@ -2149,8 +2037,8 @@ void CCtrlSamples::OnSignUnSign()
 	ModSample &sample = m_sndFile.GetSample(m_nSample);
 	SampleSelectionPoints selection = GetSelectionPoints();
 
-	PrepareUndo("Unsign", sundo_unsign, selection.start, selection.end, selection.channels);
-	if(SampleEdit::UnsignSample(sample, selection.start, selection.end, selection.channels, m_sndFile) == true)
+	PrepareUndo("Unsign", sundo_unsign, selection.nStart, selection.nEnd);
+	if(SampleEdit::UnsignSample(sample, selection.nStart, selection.nEnd, m_sndFile) == true)
 	{
 		SetModified(SampleHint().Data(), false, true);
 	} else
@@ -2169,12 +2057,12 @@ void CCtrlSamples::OnSilence()
 	SampleSelectionPoints selection = GetSelectionPoints();
 
 	// never apply silence to a sample that has no selection
-	const SmpLength len = selection.end - selection.start;
-	if(selection.SelectionActive() && len > 1)
+	const SmpLength len = selection.nEnd - selection.nStart;
+	if(selection.selectionActive && len > 1)
 	{
 		ModSample &sample = m_sndFile.GetSample(m_nSample);
-		PrepareUndo("Silence", sundo_update, selection.start, selection.end, selection.channels);
-		if(SampleEdit::SilenceSample(sample, selection.start, selection.end, selection.channels, m_sndFile))
+		PrepareUndo("Silence", sundo_update, selection.nStart, selection.nEnd);
+		if(SampleEdit::SilenceSample(sample, selection.nStart, selection.nEnd, m_sndFile))
 		{
 			SetModified(SampleHint().Data(), false, true);
 		}
@@ -2516,9 +2404,9 @@ void CCtrlSamples::OnLoopTypeChanged()
 	if(wasDisabled && sample.uFlags[CHN_LOOP] && sample.nLoopStart == sample.nLoopEnd)
 	{
 		SampleSelectionPoints selection = GetSelectionPoints();
-		if(selection.SelectionActive())
+		if(selection.selectionActive)
 		{
-			sample.SetLoop(selection.start, selection.end, true, n == 2, m_sndFile);
+			sample.SetLoop(selection.nStart, selection.nEnd, true, n == 2, m_sndFile);
 		} else
 		{
 			sample.SetLoop(0, sample.nLength, true, n == 2, m_sndFile);
@@ -2564,9 +2452,9 @@ void CCtrlSamples::OnSustainTypeChanged()
 	if(wasDisabled && sample.uFlags[CHN_SUSTAINLOOP] && sample.nSustainStart == sample.nSustainEnd)
 	{
 		SampleSelectionPoints selection = GetSelectionPoints();
-		if(selection.SelectionActive())
+		if(selection.selectionActive)
 		{
-			sample.SetSustainLoop(selection.start, selection.end, true, n == 2, m_sndFile);
+			sample.SetSustainLoop(selection.nStart, selection.nEnd, true, n == 2, m_sndFile);
 		} else
 		{
 			sample.SetSustainLoop(0, sample.nLength, true, n == 2, m_sndFile);
@@ -2805,23 +2693,15 @@ LRESULT CCtrlSamples::OnCustomKeyMsg(WPARAM wParam, LPARAM /*lParam*/)
 			ApplyResample(m_nSample, wParam == kcSampleUpsample ? oldRate * 2 : oldRate / 2, TrackerSettings::Instance().sampleEditorDefaultResampler);
 		}
 		return wParam;
-	case kcSampleResample: Resample(false); return wParam;
-	case kcSampleResampleAll: Resample(true); return wParam;
-
-	case kcSampleInitializeOPL: OnInitOPLInstrument(); return wParam;
-	case kcSampleReverse: OnReverse(); return wParam;
-	case kcSampleSilence: OnSilence(); return wParam;
-	case kcSampleNormalize: Normalize(false); return wParam;
-	case kcSampleNormalizeAll: Normalize(true); return wParam;
-	case kcSampleAmplify: OnAmplify(); return wParam;
-	case kcSampleInvert: OnInvert(); return wParam;
-	case kcSampleSignUnsign: OnSignUnSign(); return wParam;
-	case kcSampleRemoveDCOffset: RemoveDCOffset(false); return wParam;
-	case kcSampleRemoveDCOffsetAll: RemoveDCOffset(true); return wParam;
-	case kcSampleXFade: OnXFade(); return wParam;
-	case kcSampleAutotune: OnAutotune(); return wParam;
-	case kcSampleQuickFade: OnQuickFade(); return wParam;
-	case kcSampleStereoSep: OnStereoSeparation(); return wParam;
+	case kcSampleResample:
+		OnResample();
+		return wParam;
+	case kcSampleStereoSep:
+		OnStereoSeparation();
+		return wParam;
+	case kcSampleInitializeOPL:
+		OnInitOPLInstrument();
+		return wParam;
 	}
 
 	if(transpose)
@@ -2852,23 +2732,23 @@ CCtrlSamples::SampleSelectionPoints CCtrlSamples::GetSelectionPoints()
 	const ModSample &sample = m_sndFile.GetSample(m_nSample);
 
 	SendViewMessage(VIEWMSG_SAVESTATE, reinterpret_cast<LPARAM>(&viewstate));
-	points.start = viewstate.dwBeginSel;
-	points.end = viewstate.dwEndSel;
-	points.channels = viewstate.channelSelection;
-	LimitMax(points.end, sample.nLength);
-	LimitMax(points.start, points.end);
-	if(points.start >= points.end || points.channels == SampleChannelSelection::None)
+	points.nStart = viewstate.dwBeginSel;
+	points.nEnd = viewstate.dwEndSel;
+	if(points.nEnd > sample.nLength) points.nEnd = sample.nLength;
+	if(points.nStart > points.nEnd) points.nStart = points.nEnd;
+	points.selectionActive = true;
+	if(points.nStart >= points.nEnd)
 	{
-		points.start = 0;
-		points.end = sample.nLength;
-		points.channels = SampleChannelSelection::None;
+		points.nStart = 0;
+		points.nEnd = sample.nLength;
+		points.selectionActive = false;
 	}
 	return points;
 }
 
 // Set the currently selected part of the sample.
 // To reset the selection, use nStart = nEnd = 0.
-void CCtrlSamples::SetSelectionPoints(SmpLength nStart, SmpLength nEnd, std::optional<SampleChannelSelection> channelSelection)
+void CCtrlSamples::SetSelectionPoints(SmpLength nStart, SmpLength nEnd)
 {
 	const ModSample &sample = m_sndFile.GetSample(m_nSample);
 
@@ -2880,8 +2760,6 @@ void CCtrlSamples::SetSelectionPoints(SmpLength nStart, SmpLength nEnd, std::opt
 
 	viewstate.dwBeginSel = nStart;
 	viewstate.dwEndSel = nEnd;
-	if(channelSelection)
-		viewstate.channelSelection = *channelSelection;
 	SendViewMessage(VIEWMSG_LOADSTATE, reinterpret_cast<LPARAM>(&viewstate));
 }
 
@@ -2902,9 +2780,9 @@ void CCtrlSamples::OnXFade()
 		&& (sample.nSustainEnd <= sample.nSustainStart || sample.nSustainEnd > sample.nLength))
 	{
 		const auto selection = GetSelectionPoints();
-		if(selection.start > 0 && selection.end > selection.start)
+		if(selection.nStart > 0 && selection.nEnd > selection.nStart)
 		{
-			sample.SetLoop(selection.start, selection.end, true, false, m_sndFile);
+			sample.SetLoop(selection.nStart, selection.nEnd, true, false, m_sndFile);
 			resetLoopOnCancel = true;
 		} else
 		{
@@ -2961,24 +2839,17 @@ void CCtrlSamples::OnStereoSeparation()
 		return;
 	}
 
-	SampleSelectionPoints selection = GetSelectionPoints();
-	if(selection.SelectionActive() && selection.channels != SampleChannelSelection::Both)
-	{
-		// Doesn't make sense to apply this to just one channel
-		selection.channels = SampleChannelSelection::Both;
-		SetSelectionPoints(selection.start, selection.end, selection.channels);
-	}
-
 	static double separation = 100.0;
 	CInputDlg dlg(this, _T("Stereo separation amount\n0% = mono, 100% = no change, 200% = double separation\nNegative values swap channels"), -200.0, 200.0, separation);
 	if(dlg.DoModal() == IDOK)
 	{
 		separation = dlg.resultAsDouble;
 
+		SampleSelectionPoints selection = GetSelectionPoints();
 		PrepareUndo("Stereo Separation", sundo_update,
-			selection.start, selection.end);
+			selection.nStart, selection.nEnd);
 
-		if(SampleEdit::StereoSepSample(sample, selection.start, selection.end, separation, m_sndFile))
+		if(SampleEdit::StereoSepSample(sample, selection.nStart, selection.nEnd, separation, m_sndFile))
 		{
 			SetModified(SampleHint().Info().Data(), true, true);
 		} else
@@ -2993,11 +2864,13 @@ void CCtrlSamples::OnStereoSeparation()
 void CCtrlSamples::OnAutotune()
 {
 	SampleSelectionPoints selection = GetSelectionPoints();
-	if(!selection.SelectionActive())
-		selection.start = selection.end = 0;
+	if(!selection.selectionActive)
+	{
+		selection.nStart = selection.nEnd = 0;
+	}
 
 	ModSample &sample = m_sndFile.GetSample(m_nSample);
-	Autotune at(sample, m_sndFile.GetType(), selection.start, selection.end, selection.channels);
+	Autotune at(sample, m_sndFile.GetType(), selection.nStart, selection.nEnd);
 	if(at.CanApply())
 	{
 		CAutotuneDlg dlg(this);
@@ -3013,30 +2886,13 @@ void CCtrlSamples::OnAutotune()
 				sample.nC5Speed = newFreq;
 			} else
 			{
-				const Autotune::Result result = at.Apply(static_cast<double>(dlg.GetPitchReference()), dlg.GetTargetNote());
-				modified = (result == Autotune::Result::OK);
-				switch(result)
-				{
-				case Autotune::Result::OK:
-				case Autotune::Result::NoChange:
-					break;
-				case Autotune::Result::NoPitchFound:
-					Reporting::Information(U_("Unable to detect pitch. It may help to first transpose the sample up by an octave and then try again."));
-					break;
-				case Autotune::Result::CannotApply:
-				case Autotune::Result::Error:
-					MessageBeep(MB_ICONWARNING);
-					break;
-				}
+				modified = at.Apply(static_cast<double>(dlg.GetPitchReference()), dlg.GetTargetNote());
 			}
 			OnFineTuneChangedDone();
 			if(modified)
 				SetModified(SampleHint().Info(), true, false);
 			EndWaitCursor();
 		}
-	} else
-	{
-		MessageBeep(MB_ICONWARNING);
 	}
 	SwitchToViewIfMouse();
 }

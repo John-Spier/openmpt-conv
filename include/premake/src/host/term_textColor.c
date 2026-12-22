@@ -25,7 +25,6 @@ int canUseColors()
 
 static const char *getenvOrFallback(const char *var, const char *fallback)
 {
-	// Note: we don't need to handle UTF-8 here because we're handling specific vars that have boolean results
 	const char *value = getenv(var);
 	return (value != NULL) ? value : fallback;
 }
@@ -70,7 +69,7 @@ void term_doSetTextColor(int color)
 
 	s_currentColor = color;
 
-	const char* colorTable[] =
+	const char* colorTable[] = 
 	{
 		"\x1B[0;30m", // term.black       = 0
 		"\x1B[0;34m", // term.blue        = 1

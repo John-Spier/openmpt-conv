@@ -15,11 +15,11 @@ You may map multiple configurations in a single configuration map.
 
 ### Applies To ###
 
-Project configurations.
+Projects.
 
 ### Availability ###
 
-5.0.0-alpha1 or later.
+5.0 or later.
 
 ### Examples ###
 

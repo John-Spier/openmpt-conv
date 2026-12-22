@@ -1,7 +1,7 @@
 Treats all headers included by `#include <header>`, where the header file is enclosed in angle brackets (`< >`), as external headers.
 
 ```lua
-externalanglebrackets ("value")
+externalanglebrackets "value"
 ```
 
 ### Parameters ###
@@ -19,7 +19,8 @@ Project configurations.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later for Visual Studio 2019+.
+Premake 5.0 or later.
+Visual Studio 2022 version 17.0 or later.
 
 ### See Also ###
 

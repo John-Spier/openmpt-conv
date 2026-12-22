@@ -1,9 +1,9 @@
 ---
 -- msc.lua
 -- Interface for the MS C/C++ compiler.
--- Author Jess Perkins
+-- Author Jason Perkins
 -- Modified by Manu Evans
--- Copyright (c) 2009-2015 Jess Perkins and the Premake project
+-- Copyright (c) 2009-2015 Jason Perkins and the Premake project
 ---
 
 
@@ -13,20 +13,7 @@
 	local msc = p.tools.msc
 	local project = p.project
 	local config = p.config
-	local string = require("string")
 
-	-- string comparison `toolset >= "msc-v142"` won't work with "msc-v80"
-	local function isVersionGreaterOrEqualTo(lhs, rhs)
-		if lhs == nil or rhs == nil then
-			return false
-		end
-		lhs = _G.tonumber(string.match(lhs, "^msc%-v([0-9]+)$"))
-		rhs = _G.tonumber(string.match(rhs, "^msc%-v([0-9]+)$"))
-		if lhs == nil or rhs == nil then
-			return false
-		end
-		return lhs >= rhs
-	end
 
 --
 -- Returns list of C preprocessor flags for a configuration.
@@ -50,21 +37,6 @@
 		return flag
 	end
 
-	msc.generateassembly = {
-		generateassembly = {
-			On = "/FA",
-			Verbose = "/FAs",
-		},
-	}
-
-	function msc.getassemblyflags(cfg, assemblyOutput)
-		local flags = config.mapFlags(cfg, msc.generateassembly)
-		if assemblyOutput and #flags > 0 then
-			table.insert(flags, "/Fa" .. assemblyOutput)
-		end
-		return flags
-	end
-
 	msc.shared = {
 		clr = {
 			On = "/clr",
@@ -72,18 +44,16 @@
 			Pure = "/clr:pure",
 			Safe = "/clr:safe",
 		},
-		compileas = {
-			["C"] = "/TC",
-			["C++"] = "/TP",
+		flags = {
+			FatalCompileWarnings = "/WX",
+			LinkTimeOptimization = "/GL",
+			MultiProcessorCompile = "/MP",
+			NoMinimalRebuild = "/Gm-",
+			OmitDefaultLibrary = "/Zl"
 		},
-		fatalwarnings = {
-			All = "/WX"
-		},
-
 		floatingpoint = {
 			Fast = "/fp:fast",
 			Strict = "/fp:strict",
-			Precise = "/fp:precise",
 		},
 		floatingpointexceptions = {
 			On  = "/fp:except",
@@ -99,21 +69,8 @@
 			StdCall = "/Gz",
 			VectorCall = "/Gv",
 		},
-		dynamicdebugging = {
-			On = "/dynamicdeopt",
-		},
 		intrinsics = {
 			On = "/Oi",
-		},
-		linktimeoptimization = {
-			On = "/GL",
-			Fast = "/GL",
-		},
-		multiprocessorcompile = {
-			On = "/MP",
-		},
-		minimalrebuild = {
-			Off = "/Gm-",
 		},
 		optimize = {
 			Off = "/Od",
@@ -126,7 +83,6 @@
 		vectorextensions = {
 			AVX = "/arch:AVX",
 			AVX2 = "/arch:AVX2",
-			AVX512 = "/arch:AVX512",
 			SSE = "/arch:SSE",
 			SSE2 = "/arch:SSE2",
 			SSE3 = "/arch:SSE2",
@@ -150,10 +106,9 @@
 		externalanglebrackets = {
 			On = "/external:anglebrackets",
 		},
-		nodefaultlib = {
-			On = "/Zl",
-		},
 		staticruntime = {
+			-- this option must always be emit (does it??)
+			_ = function(cfg) return getRuntimeFlag(cfg, false) end,
 			-- runtime defaults to dynamic in VS
 			Default = function(cfg) return getRuntimeFlag(cfg, false) end,
 			On = function(cfg) return getRuntimeFlag(cfg, true) end,
@@ -162,13 +117,6 @@
 		stringpooling = {
 			On = "/GF",
 			Off = "/GF-",
-		},
-		structmemberalign = {
-			[1] = "/Zp1",
-			[2] = "/Zp2",
-			[4] = "/Zp4",
-			[8] = "/Zp8",
-			[16] = "/Zp16",
 		},
 		symbols = {
 			On = "/Z7"
@@ -186,37 +134,15 @@
 		openmp = {
 			On = "/openmp",
 			Off = "/openmp-"
-		},
-		usestandardpreprocessor = {
-			On = "/Zc:preprocessor",
-			Off = "/Zc:preprocessor-"
 		}
 
 	}
 
-	function msc.getsharedflags(cfg)
-		local shared = config.mapFlags(cfg, msc.shared)
-
-		-- D9007: '/external:I' requires '/external:W'
-		if (#cfg.externalincludedirs > 0 or #cfg.includedirsafter > 0)
-			and cfg.externalwarnings == nil
-			and isVersionGreaterOrEqualTo(cfg.toolset, "msc-v142")
-		then
-			table.insert(shared, msc.shared.externalwarnings.Default)
-		end
-		return shared
-	end
-
 	msc.cflags = {
-		cdialect = {
-			["C11"] = "/std:c11",
-			["C17"] = "/std:c17",
-			["C23"] = "/std:clatest"
-		}
 	}
 
 	function msc.getcflags(cfg)
-		local shared = msc.getsharedflags(cfg)
+		local shared = config.mapFlags(cfg, msc.shared)
 		local cflags = config.mapFlags(cfg, msc.cflags)
 		local flags = table.join(shared, cflags, msc.getwarnings(cfg))
 		return flags
@@ -228,14 +154,6 @@
 --
 
 	msc.cxxflags = {
-		cppdialect = {
-			["C++14"] = "/std:c++14",
-			["C++17"] = "/std:c++17",
-			["C++20"] = "/std:c++20",
-			["C++23"] = "/std:c++23preview",
-			["C++26"] = "/std:c++latest",
-			["C++latest"] = "/std:c++latest",
-		},
 		exceptionhandling = {
 			Default = "/EHsc",
 			On = "/EHsc",
@@ -251,7 +169,7 @@
 	}
 
 	function msc.getcxxflags(cfg)
-		local shared = msc.getsharedflags(cfg)
+		local shared = config.mapFlags(cfg, msc.shared)
 		local cxxflags = config.mapFlags(cfg, msc.cxxflags)
 		local flags = table.join(shared, cxxflags, msc.getwarnings(cfg))
 		return flags
@@ -264,9 +182,9 @@
 
 	msc.defines = {
 		characterset = {
-			Default = { '/D_UNICODE', '/DUNICODE' },
-			MBCS = '/D_MBCS',
-			Unicode = { '/D_UNICODE', '/DUNICODE' },
+			Default = { '/D"_UNICODE"', '/D"UNICODE"' },
+			MBCS = '/D"_MBCS"',
+			Unicode = { '/D"_UNICODE"', '/D"UNICODE"' },
 			ASCII = { },
 		}
 	}
@@ -285,7 +203,7 @@
 		end
 
 		for _, define in ipairs(defines) do
-			table.insert(result, '/D' .. p.esc(define))
+			table.insert(result, '/D"' .. define .. '"')
 		end
 
 		if cfg and cfg.exceptionhandling == p.OFF then
@@ -296,7 +214,11 @@
 	end
 
 	function msc.getundefines(undefines)
-		return table.translate(undefines, function (undefine) return '/U' .. p.esc(undefine) end)
+		local result = {}
+		for _, undefine in ipairs(undefines) do
+			table.insert(result, '/U"' .. undefine .. '"')
+		end
+		return result
 	end
 
 
@@ -314,23 +236,14 @@
 		local result = {}
 
 		table.foreachi(cfg.forceincludes, function(value)
-			local fn = p.tools.getrelative(cfg.project, value)
+			local fn = project.getrelative(cfg.project, value)
 			table.insert(result, "/FI" .. p.quoted(fn))
 		end)
 
 		return result
 	end
 
-	function msc.getpch(cfg)
-		-- TODO: Add support for MSC precompiled headers in gmake
-		return nil
-	end
-
 	function msc.getrunpathdirs()
-		return {}
-	end
-
-	function msc.getsections()
 		return {}
 	end
 
@@ -338,45 +251,23 @@
 -- Decorate include file search paths for the MSVC command line.
 --
 
-	function msc.getstructuredincludedirs(cfg, dirs, extdirs, frameworkdirs, includedirsafter)
+	function msc.getincludedirs(cfg, dirs, extdirs, frameworkdirs)
 		local result = {}
 		for _, dir in ipairs(dirs) do
-			dir = p.tools.getrelative(cfg.project, dir)
-			table.insert(result, { flag = '/I', value = p.quoted(dir) })
+			dir = project.getrelative(cfg.project, dir)
+			table.insert(result, '-I' ..  p.quoted(dir))
 		end
 
 		for _, dir in ipairs(extdirs or {}) do
-			dir = p.tools.getrelative(cfg.project, dir)
-			if isVersionGreaterOrEqualTo(cfg.toolset, "msc-v142") then
-				table.insert(result, { flag = '/external:I', value = p.quoted(dir) })
+			dir = project.getrelative(cfg.project, dir)
+			if cfg.toolset and cfg.toolset >= "msc-v143" then
+				table.insert(result, '/external:I' ..  p.quoted(dir))
 			else
-				table.insert(result, { flag = '/I', value = p.quoted(dir) })
-			end
-		end
-
-		for _, dir in ipairs(includedirsafter or {}) do
-			dir = p.tools.getrelative(cfg.project, dir)
-			if isVersionGreaterOrEqualTo(cfg.toolset, "msc-v142") then
-				table.insert(result, { flag = '/external:I', value = p.quoted(dir) })
-			else
-				table.insert(result, { flag = '/I', value = p.quoted(dir) })
+				table.insert(result, '-I' ..  p.quoted(dir))
 			end
 		end
 
 		return result
-	end
-
-
-	function msc.getincludedirs(cfg, dirs, extdirs, frameworkdirs, includedirsafter)
-		local result = msc.getstructuredincludedirs(cfg, dirs, extdirs, frameworkdirs, includedirsafter)
-		return table.flatten(table.translate(result, function(kv)
-			return kv.flag .. kv.value
-		end))
-	end
-
-
-	function msc.getstructuredimplicitincludedirs(toolname, language)
-		return {}
 	end
 
 
@@ -385,58 +276,31 @@
 --
 
 	msc.linkerFlags = {
-		linkerfatalwarnings = {
-			All = "/WX",
-		},
-		manifest = {
-			Off = "/MANIFEST:NO",
-		},
-		incrementallink = {
-			Off = "/INCREMENTAL:NO",
+		flags = {
+			FatalLinkWarnings = "/WX",
+			LinkTimeOptimization = "/LTCG",
+			NoIncrementalLink = "/INCREMENTAL:NO",
+			NoManifest = "/MANIFEST:NO",
+			OmitDefaultLibrary = "/NODEFAULTLIB",
 		},
 		kind = {
 			SharedLib = "/DLL",
 			WindowedApp = "/SUBSYSTEM:WINDOWS"
 		},
-		linktimeoptimization = {
-			On = "/LTCG",
-			Fast = "/LTCG:incremental",
-		},
-		nodefaultlib = {
-			On = "/NODEFAULTLIB",
-		},
 		symbols = {
 			On = "/DEBUG"
-		},
-		dynamicdebugging = {
-			On = "/dynamicdeopt",
-		},
-	}
-
-	msc.librarianFlags = {
-		linkerfatalwarnings = {
-			All = "/WX",
 		}
 	}
 
-	function msc.wholearchive(cfg)
-		return table.translate(config.getwholearchive(cfg), function(libraryname) return "/WHOLEARCHIVE:" .. libraryname end)
-	end
+	msc.librarianFlags = {
+		flags = {
+			FatalLinkWarnings = "/WX",
+		}
+	}
 
 	function msc.getldflags(cfg)
 		local map = iif(cfg.kind ~= p.STATICLIB, msc.linkerFlags, msc.librarianFlags)
 		local flags = config.mapFlags(cfg, map)
-
-		if cfg.entrypoint then
-			-- /ENTRY requires that /SUBSYSTEM is set.
-			if cfg.kind == "ConsoleApp" then
-				table.insert(flags, "/SUBSYSTEM:CONSOLE")
-			elseif cfg.kind ~= "WindowedApp" then -- already set by above map
-				table.insert(flags, "/SUBSYSTEM:NATIVE") -- fallback
-			end
-			table.insert(flags, '/ENTRY:' .. cfg.entrypoint)
-		end
-
 		table.insert(flags, 1, "/NOLOGO")
 
 		-- Ignore default libraries
@@ -447,14 +311,6 @@
 			end
 			table.insert(flags, '/NODEFAULTLIB:' .. ignore)
 		end
-
-		if cfg.kind == "ConsoleApp" or cfg.kind == "WindowedApp" or cfg.kind == "SharedLib" then
-			if cfg.profile then
-				table.insert(flags, "/PROFILE")
-			end
-		end
-
-		flags = table.join(flags, msc.wholearchive(cfg))
 
 		return flags
 	end
@@ -474,7 +330,7 @@
 		local flags = {}
 		local dirs = table.join(cfg.libdirs, cfg.syslibdirs)
 		for i, dir in ipairs(dirs) do
-			dir = p.tools.getrelative(cfg.project, dir)
+			dir = project.getrelative(cfg.project, dir)
 			table.insert(flags, '/LIBPATH:"' .. dir .. '"')
 		end
 		return flags
@@ -501,11 +357,11 @@
 
 		-- If we need sibling projects to be listed explicitly, grab them first
 		if not systemonly then
-			links = config.getlinks(cfg, "siblings", "fullpath", nil, true)
+			links = config.getlinks(cfg, "siblings", "fullpath")
 		end
 
 		-- Then the system libraries, which come undecorated
-		local system = config.getlinks(cfg, "system", "fullpath", nil, true)
+		local system = config.getlinks(cfg, "system", "fullpath")
 		for i = 1, #system do
 			-- Add extension if required
 			local link = system[i]
@@ -542,44 +398,10 @@
 --    default value should be used.
 --
 
-	msc.tools = {
-		cc = "cl",
-		cxx = "cl",
-		ar = "lib",
-		rc = "rc"
-	}
-
 	function msc.gettoolname(cfg, tool)
-		local toolset, version = p.tools.canonical(cfg.toolset or p.MSC)
-		-- TODO: Support versioning?
-		return msc.tools[tool]
+		return nil
 	end
 
-	function msc.gettooloutputext(tool)
-		return iif(tool == "rc", ".res", ".obj")
-	end
-
-	function msc.getassemblyoutput(cfg, objectOutput)
-		if #msc.getassemblyflags(cfg) > 0 then
-			return path.replaceextension(objectOutput, ".asm")
-		end
-	end
-
-	function msc.gettoolflags(cfg, tool, input, output, depfile)
-		if tool == "rc" then
-			return string.format('/nologo /fo%s %s', output, input)
-		end
-		local lang = iif(tool == "cc", "/Tc", "/Tp")
-		return string.format('/nologo /Fo%s /c %s%s', output, lang, input)
-	end
-
-	function msc.getlinkcommand(cfg, linker, output, objects, resources, ldflags, libs)
-		if cfg.kind == p.STATICLIB then
-			return string.format('%s /nologo /OUT:%s %s', linker, output, objects)
-		end
-		local shared = iif(cfg.kind == p.SHAREDLIB, " /LD", "")
-		return string.format('%s%s /nologo /Fe%s %s %s %s /link %s', linker, shared, output, objects, resources, libs, ldflags)
-	end
 
 
 	function msc.getwarnings(cfg)
@@ -593,7 +415,7 @@
 			table.insert(result, '/wd"' .. disable .. '"')
 		end
 
-		for _, fatal in ipairs(p.filterFatalWarnings(cfg.fatalwarnings)) do
+		for _, fatal in ipairs(cfg.fatalwarnings) do
 			table.insert(result, '/we"' .. fatal .. '"')
 		end
 

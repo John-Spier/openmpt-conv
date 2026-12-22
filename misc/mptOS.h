@@ -15,7 +15,6 @@
 #include "mpt/osinfo/class.hpp"
 #include "mpt/osinfo/windows_version.hpp"
 #include "mpt/osinfo/windows_wine_version.hpp"
-#include "mpt/osinfo_wine/wine.hpp"
 
 
 OPENMPT_NAMESPACE_BEGIN
@@ -107,11 +106,40 @@ namespace OS
 namespace Wine
 {
 
-using Version = mpt::osinfo::windows::wine::version;
+class Version
+	: public mpt::osinfo::windows::wine::version
+{
+public:
+	Version();
+	Version(uint8 vmajor, uint8 vminor, uint8 vupdate);
+	explicit Version(const mpt::ustring &version);
+public:
+	mpt::ustring AsString() const;
+};
 
-using VersionContext = mpt::osinfo::windows::wine::VersionContext;
+mpt::OS::Wine::Version GetMinimumWineVersion();
 
-mpt::osinfo::windows::wine::version GetMinimumWineVersion();
+class VersionContext
+{
+protected:
+	bool m_IsWine;
+	std::string m_RawVersion;
+	std::string m_RawBuildID;
+	std::string m_RawHostSysName;
+	std::string m_RawHostRelease;
+	mpt::OS::Wine::Version m_Version;
+	mpt::osinfo::osclass m_HostClass;
+public:
+	VersionContext();
+public:
+	bool IsWine() const { return m_IsWine; }
+	std::string RawVersion() const { return m_RawVersion; }
+	std::string RawBuildID() const { return m_RawBuildID; }
+	std::string RawHostSysName() const { return m_RawHostSysName; }
+	std::string RawHostRelease() const { return m_RawHostRelease; }
+	mpt::OS::Wine::Version Version() const { return m_Version; }
+	mpt::osinfo::osclass HostClass() const { return m_HostClass; }
+};
 
 } // namespace Wine
 } // namespace OS

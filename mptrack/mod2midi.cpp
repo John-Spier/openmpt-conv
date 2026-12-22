@@ -30,6 +30,8 @@
 
 #include <sstream>
 
+#ifndef NO_PLUGINS
+
 OPENMPT_NAMESPACE_BEGIN
 
 namespace MidiExport
@@ -71,7 +73,7 @@ namespace MidiExport
 		std::shared_ptr<MidiChannelState> m_channelState;
 		std::array<decltype(m_instr.midiPWD), 16> m_pitchWheelDepth = { 0 };
 
-		std::vector<std::array<std::byte, 3>> m_queuedEvents;
+		std::vector<std::array<uint8, 4>> m_queuedEvents;
 		const MidiInOut *m_originalPlugin = nullptr;
 
 		std::ostringstream f;
@@ -235,7 +237,8 @@ namespace MidiExport
 				if(m_channelState->panning[midiCh] == newPanning)
 					continue;
 				m_channelState->panning[midiCh] = newPanning;
-				m_queuedEvents.push_back(MIDIEvents::CC(MIDIEvents::MIDICC_Panposition_Coarse, midiCh, newPanning));
+				std::array<uint8, 4> midiData = {static_cast<uint8>(0xB0 | midiCh), 0x0A, newPanning, 0};
+				m_queuedEvents.push_back(midiData);
 			}
 
 			for(const auto &midiData : m_queuedEvents)
@@ -314,11 +317,12 @@ namespace MidiExport
 		{
 			if(midiData.empty())
 				return false;
-			if(midiData[0] == std::byte{MIDIEvents::sysExStart})
+			const uint8 type = mpt::byte_cast<uint8>(midiData[0]);
+			if(type == 0xF0)
 			{
 				// SysEx
 				WriteTicks();
-				mpt::IO::WriteIntBE<uint8>(f, MIDIEvents::sysExStart);
+				mpt::IO::WriteIntBE<uint8>(f, 0xF0);
 				mpt::IO::WriteVarInt(f, mpt::saturate_cast<uint32>(midiData.size() - 1));
 				mpt::IO::WriteRaw(f, midiData.data() + 1, midiData.size() - 1);
 			} else
@@ -326,11 +330,11 @@ namespace MidiExport
 				// Note-On events go last to prevent early note-off in a situation like this:
 				// ... ..|C-5 01
 				// C-5 01|=== ..
-				if(allowQueue && MIDIEvents::GetTypeFromEvent(midiData) == MIDIEvents::evNoteOn)
+				if(allowQueue && MIDIEvents::GetTypeFromEvent(type) == MIDIEvents::evNoteOn)
 				{
-					std::array<std::byte, 3> midiDataArray;
-					MPT_ASSERT(midiData.size() <= sizeof(midiDataArray) && midiData.size() == MIDIEvents::GetEventLength(midiData[0]));
-					std::copy(midiData.data(), midiData.data() + std::min(midiDataArray.size(), midiData.size()), midiDataArray.begin());
+					std::array<uint8, 4> midiDataArray;
+					MPT_ASSERT(midiData.size() <= sizeof(midiDataArray) && midiData.size() == MIDIEvents::GetEventLength(type));
+					memcpy(midiDataArray.data(), midiData.data(), std::min(sizeof(midiDataArray), midiData.size()));
 					m_queuedEvents.push_back(midiDataArray);
 					return true;
 				}
@@ -453,7 +457,7 @@ namespace MidiExport
 	class Conversion
 	{
 		std::vector<ModInstrument *> m_oldInstruments;
-		std::vector<std::unique_ptr<MidiTrack>> m_tracks;
+		std::vector<MidiTrack *> m_tracks;
 		std::vector<SNDMIXPLUGIN> m_oldPlugins;
 		SNDMIXPLUGIN tempoTrackPlugin;
 		VSTPluginLib m_plugFactory;
@@ -464,15 +468,15 @@ namespace MidiExport
 
 	public:
 		Conversion(CSoundFile &sndFile, const InstrMap &instrMap, std::ostream &file, bool overlappingInstruments, const SubSong &subsongInfo)
-			: m_oldInstruments{sndFile.GetNumInstruments()}
-			, m_plugFactory{nullptr, true, {}, {}}
-			, m_sndFile{sndFile}
-			, m_file{file}
-			, m_subsongInfo{subsongInfo}
-			, m_wasInstrumentMode{sndFile.GetNumInstruments() > 0}
+			: m_oldInstruments(sndFile.GetNumInstruments())
+			, m_plugFactory(nullptr, true, {}, {})
+			, m_sndFile(sndFile)
+			, m_file(file)
+			, m_subsongInfo(subsongInfo)
+			, m_wasInstrumentMode(sndFile.GetNumInstruments() > 0)
 		{
-			m_oldPlugins.assign(m_sndFile.m_MixPlugins.begin(), m_sndFile.m_MixPlugins.end());
-			std::fill(m_sndFile.m_MixPlugins.begin(), m_sndFile.m_MixPlugins.end(), SNDMIXPLUGIN{});
+			m_oldPlugins.assign(std::begin(m_sndFile.m_MixPlugins), std::end(m_sndFile.m_MixPlugins));
+			std::fill(std::begin(m_sndFile.m_MixPlugins), std::end(m_sndFile.m_MixPlugins), SNDMIXPLUGIN());
 			for(INSTRUMENTINDEX i = 1; i <= m_sndFile.GetNumInstruments(); i++)
 			{
 				m_oldInstruments[i - 1] = m_sndFile.Instruments[i];
@@ -483,10 +487,11 @@ namespace MidiExport
 			}
 
 			m_tracks.reserve(m_sndFile.GetNumInstruments() + 1);
-			auto &tempoTrack = m_tracks.emplace_back(std::make_unique<MidiTrack>(m_plugFactory, m_sndFile, m_subsongInfo, tempoTrackPlugin, nullptr, mpt::ToUnicode(m_sndFile.GetCharsetInternal(), m_sndFile.m_songName), nullptr, overlappingInstruments, nullptr));
-			tempoTrackPlugin.pMixPlugin = tempoTrack.get();
-			tempoTrack->WriteString(kText, mpt::ToUnicode(m_sndFile.GetCharsetInternal(), m_sndFile.m_songMessage.GetString()));
-			tempoTrack->WriteString(kCopyright, m_sndFile.m_songArtist);
+			MidiTrack &tempoTrack = *(new MidiTrack{m_plugFactory, m_sndFile, m_subsongInfo, tempoTrackPlugin, nullptr, mpt::ToUnicode(m_sndFile.GetCharsetInternal(), m_sndFile.m_songName), nullptr, overlappingInstruments, nullptr});
+			tempoTrackPlugin.pMixPlugin = &tempoTrack;
+			tempoTrack.WriteString(kText, mpt::ToUnicode(m_sndFile.GetCharsetInternal(), m_sndFile.m_songMessage.GetString()));
+			tempoTrack.WriteString(kCopyright, m_sndFile.m_songArtist);
+			m_tracks.push_back(&tempoTrack);
 
 			PLUGINDEX nextPlug = 0;
 			for(INSTRUMENTINDEX i = 1; i <= m_sndFile.GetNumInstruments(); i++)
@@ -500,11 +505,12 @@ namespace MidiExport
 				SNDMIXPLUGIN &mixPlugin = m_sndFile.m_MixPlugins[nextPlug++];
 
 				ModInstrument *oldInstr = m_wasInstrumentMode ? m_oldInstruments[i - 1] : nullptr;
-				auto &midiInstr = m_tracks.emplace_back(std::make_unique<MidiTrack>(m_plugFactory, m_sndFile, m_subsongInfo, mixPlugin, tempoTrack.get(), oldInstr ? mpt::ToUnicode(m_sndFile.GetCharsetInternal(), oldInstr->name) : mpt::ToUnicode(m_sndFile.GetCharsetInternal(), m_sndFile.GetSampleName(i)), oldInstr, overlappingInstruments, originalPlugin));
-				ModInstrument &instr = *midiInstr;
-				mixPlugin.pMixPlugin = midiInstr.get();
+				MidiTrack &midiInstr = *(new MidiTrack{m_plugFactory, m_sndFile, m_subsongInfo, mixPlugin, &tempoTrack, oldInstr ? mpt::ToUnicode(m_sndFile.GetCharsetInternal(), oldInstr->name) : mpt::ToUnicode(m_sndFile.GetCharsetInternal(), m_sndFile.GetSampleName(i)), oldInstr, overlappingInstruments, originalPlugin});
+				ModInstrument &instr = midiInstr;
+				mixPlugin.pMixPlugin = &midiInstr;
 				
 				m_sndFile.Instruments[i] = &instr;
+				m_tracks.push_back(&midiInstr);
 
 				if(m_wasInstrumentMode) instr = *oldInstr;
 				instr.nMixPlug = nextPlug;
@@ -531,20 +537,21 @@ namespace MidiExport
 						}
 					}
 				}
-				midiInstr->WritePitchWheelDepth();
+				midiInstr.WritePitchWheelDepth();
 			}
 
 			for(size_t plug = 0; plug < m_oldPlugins.size(); plug++)
 			{
 				if(MidiInOut *midiPlugin = dynamic_cast<MidiInOut *>(m_oldPlugins[plug].pMixPlugin))
 				{
-					MidiTrack *track = tempoTrack.get();
+					MidiTrack *track = &tempoTrack;
 					// This plugin slot is not covered by an instrument - create a placeholder plugin in case PC events are sent to this plugin
 					SNDMIXPLUGIN &mixPlugin = m_sndFile.m_MixPlugins[plug];
 					if(!mixPlugin.IsValidPlugin())
 					{
-						track = m_tracks.emplace_back(std::make_unique<MidiTrack>(m_plugFactory, m_sndFile, m_subsongInfo, mixPlugin, tempoTrack.get(), MPT_UFORMAT("Automation For MIDI Plugin FX{}")(mpt::ufmt::dec0<2>(plug + 1)), nullptr, overlappingInstruments, midiPlugin)).get();
+						track = new MidiTrack{m_plugFactory, m_sndFile, m_subsongInfo, mixPlugin, &tempoTrack, MPT_UFORMAT("Automation For MIDI Plugin FX{}")(mpt::ufmt::dec0<2>(plug + 1)), nullptr, overlappingInstruments, midiPlugin};
 						mixPlugin.pMixPlugin = track;
+						m_tracks.push_back(track);
 					}
 					if(auto dump = midiPlugin->GetInitialMidiDump(); !dump.empty())
 					{
@@ -563,7 +570,7 @@ namespace MidiExport
 
 		void Finalise()
 		{
-			for(auto &track : m_tracks)
+			for(auto track : m_tracks)
 			{
 				std::string data = track->Finalise().str();
 				if(!data.empty())
@@ -592,7 +599,10 @@ namespace MidiExport
 			{
 				plug.Destroy();
 			}
-			m_tracks.clear();  // Destroying a plugin instance resets the corresponding m_MixPlugins[i].pMixPlugin, so do it before copying back the old structs
+			for(auto &track : m_tracks)
+			{
+				delete track;	// Resets m_MixPlugins[i].pMixPlugin, so do it before copying back the old structs
+			}
 			std::move(m_oldPlugins.cbegin(), m_oldPlugins.cend(), std::begin(m_sndFile.m_MixPlugins));
 
 			// Be sure that instrument pointers to our faked instruments are gone.
@@ -1055,3 +1065,5 @@ void CModToMidi::DoConversion(const mpt::PathString &fileName)
 }
 
 OPENMPT_NAMESPACE_END
+
+#endif // NO_PLUGINS

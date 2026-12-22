@@ -18,7 +18,7 @@
 #include "Reporting.h"
 #include "resource.h"
 #include "TrackerSettings.h"
-#include "../misc/GzipWriter.h"
+#include "../common/GzipWriter.h"
 #include "../soundlib/OPL.h"
 #include "../soundlib/Tagging.h"
 #include "mpt/io_file/outputfile.hpp"
@@ -410,7 +410,7 @@ public:
 		FileDialog dlg = SaveFileDialog()
 			.DefaultExtension(extension)
 			.DefaultFilename(m_modDoc.GetPathNameMpt().GetFilenameBase().ReplaceExtension(P_(".") + extension))
-			.ExtensionFilter(MPT_UFORMAT("{} Files|*.{}||")(mpt::ToUpperCaseAscii(extension.ToUnicode()), extension))
+			.ExtensionFilter(MPT_UFORMAT("{} Files|*.{}||")(mpt::ToUpperCase(extension.ToUnicode()), extension))
 			.WorkingDirectory(TrackerSettings::Instance().PathExport.GetWorkingDir());
 		if(!dlg.Show())
 		{

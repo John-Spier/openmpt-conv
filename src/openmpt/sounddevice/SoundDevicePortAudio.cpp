@@ -228,7 +228,7 @@ bool CPortaudioDevice::InternalOpen()
 				}
 			} else
 			{
-				if(!GetSysInfo().IsWindowsWine() && GetSysInfo().WindowsVersion.IsAtLeast(mpt::osinfo::windows::Version::Win7))
+				if(!GetSysInfo().IsWine && GetSysInfo().WindowsVersion.IsAtLeast(mpt::osinfo::windows::Version::Win7))
 				{  // retry with automatic stream format conversion (i.e. resampling)
 #if MPT_OS_WINDOWS
 					m_WasapiStreamInfo.flags |= paWinWasapiAutoConvert;
@@ -470,7 +470,7 @@ SoundDevice::Caps CPortaudioDevice::InternalGetDeviceCaps()
 		}
 	} else if(m_HostApiType == paMME)
 	{
-		if(GetSysInfo().IsWindowsWine())
+		if(GetSysInfo().IsWine)
 		{
 			caps.DefaultSettings.sampleFormat = SampleFormat::Int16;
 		} else if(GetSysInfo().WindowsVersion.IsAtLeast(mpt::osinfo::windows::Version::WinVista))
@@ -678,7 +678,7 @@ bool CPortaudioDevice::OpenDriverSettings()
 		controlEXE += TEXT("\\");
 	}
 	controlEXE += TEXT("control.exe");
-	return (mpt::pointer_cast<INT_PTR>(ShellExecute(NULL, TEXT("open"), controlEXE.c_str(), (hasVista ? TEXT("/name Microsoft.Sound") : TEXT("mmsys.cpl")), NULL, SW_SHOW)) >= 32);
+	return (reinterpret_cast<INT_PTR>(ShellExecute(NULL, TEXT("open"), controlEXE.c_str(), (hasVista ? TEXT("/name Microsoft.Sound") : TEXT("mmsys.cpl")), NULL, SW_SHOW)) >= 32);
 #else   // !MPT_OS_WINDOWS
 	return false;
 #endif  // MPT_OS_WINDOWS

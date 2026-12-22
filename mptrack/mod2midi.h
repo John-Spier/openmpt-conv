@@ -12,6 +12,7 @@
 
 #include "openmpt/all/BuildSettings.hpp"
 
+#ifndef NO_PLUGINS
 #include "AccessibleControls.h"
 #include "DialogBase.h"
 #include "ProgressDialog.h"
@@ -77,3 +78,5 @@ protected:
 
 
 OPENMPT_NAMESPACE_END
+
+#endif // NO_PLUGINS

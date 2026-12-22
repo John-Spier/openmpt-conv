@@ -1,23 +1,20 @@
 
-function mpt_use_mfc (mfc_charset)
+function mpt_use_mfc ()
 	filter {}
-	mfc "On"
+	flags { "MFC" }
 	defines {
 		"_CSTRING_DISABLE_NARROW_WIDE_CONVERSION",
 		"_AFX_NO_MFC_CONTROLS_IN_DIALOGS",
 	}
-	if mfc_charset ~= "Unicode" then
-		defines { "NO_WARN_MBCS_MFC_DEPRECATION" }
-	end
 	-- work-around https://developercommunity.visualstudio.com/t/link-errors-when-building-mfc-application-with-cla/1617786
-	if MPT_COMPILER_CLANGCL then
+	if _OPTIONS["clang"] then
 		filter {}
 		filter { "configurations:Debug" }
 			if true then -- _AFX_NO_MFC_CONTROLS_IN_DIALOGS
 				ignoredefaultlibraries { "afxnmcdd.lib" }
 				links { "afxnmcdd.lib" }
 			end
-			if mfc_charset == "Unicode" then
+			if charset == "Unicode" then
 				ignoredefaultlibraries { "uafxcwd.lib", "libcmtd.lib" }
 				links { "uafxcwd.lib", "libcmtd.lib" }
 			else
@@ -25,7 +22,7 @@ function mpt_use_mfc (mfc_charset)
 				links { "nafxcwd.lib", "libcmtd.lib" }
 			end
 		filter { "configurations:DebugShared" }
-			if mfc_charset == "Unicode" then
+			if charset == "Unicode" then
 				ignoredefaultlibraries { "mfc140ud.lib", "msvcrtd.lib" }
 				links { "mfc140ud.lib", "msvcrtd.lib" }
 			else
@@ -37,7 +34,7 @@ function mpt_use_mfc (mfc_charset)
 				ignoredefaultlibraries { "afxnmcd.lib" }
 				links { "afxnmcd.lib" }
 			end
-			if mfc_charset == "Unicode" then
+			if charset == "Unicode" then
 				ignoredefaultlibraries { "uafxcw.lib", "libcmt.lib" }
 				links { "uafxcw.lib", "libcmt.lib" }
 			else
@@ -45,7 +42,7 @@ function mpt_use_mfc (mfc_charset)
 				links { "nafxcw.lib", "libcmt.lib" }
 			end
 		filter { "configurations:CheckedShared" }
-			if mfc_charset == "Unicode" then
+			if charset == "Unicode" then
 				ignoredefaultlibraries { "mfc140u.lib", "msvcrt.lib" }
 				links { "mfc140u.lib", "msvcrt.lib" }
 			else
@@ -57,7 +54,7 @@ function mpt_use_mfc (mfc_charset)
 				ignoredefaultlibraries { "afxnmcd.lib" }
 				links { "afxnmcd.lib" }
 			end
-			if mfc_charset == "Unicode" then
+			if charset == "Unicode" then
 				ignoredefaultlibraries { "uafxcw.lib", "libcmt.lib" }
 				links { "uafxcw.lib", "libcmt.lib" }
 			else
@@ -65,7 +62,7 @@ function mpt_use_mfc (mfc_charset)
 				links { "nafxcw.lib", "libcmt.lib" }
 			end
 		filter { "configurations:ReleaseShared" }
-			if mfc_charset == "Unicode" then
+			if charset == "Unicode" then
 				ignoredefaultlibraries { "mfc140u.lib", "msvcrt.lib" }
 				links { "mfc140u.lib", "msvcrt.lib" }
 			else

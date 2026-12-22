@@ -12,11 +12,11 @@ The platforms listed here are just names to be displayed in the IDE, with no int
 
 ### Applies To ###
 
-Workspace and project configurations.
+Workspaces and projects.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
+Premake 5.0 or later.
 
 ### Examples ###
 
@@ -49,4 +49,3 @@ workspace "MyWorkspace"
 
 * [Configurations and Platforms](Configurations-and-Platforms.md)
 * [configurations](configurations.md)
-* [defaultplatform](defaultplatform.md)

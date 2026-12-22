@@ -117,6 +117,7 @@ BEGIN_MESSAGE_MAP(CViewGlobals, CFormView)
 	ON_NOTIFY(TCN_SELCHANGE, IDC_TABCTRL1,	&CViewGlobals::OnTabSelchange)
 	ON_MESSAGE(WM_MOD_UNLOCKCONTROLS,		&CViewGlobals::OnUnlockControls)
 	ON_MESSAGE(WM_MOD_VIEWMSG,	&CViewGlobals::OnModViewMsg)
+	ON_MESSAGE(WM_MOD_MIDIMSG,	&CViewGlobals::OnMidiMsg)
 	ON_MESSAGE(WM_MOD_PLUGPARAMAUTOMATE,	&CViewGlobals::OnParamAutomated)
 	ON_MESSAGE(WM_MOD_PLUGINDRYWETRATIOCHANGED, &CViewGlobals::OnDryWetRatioChangedFromPlayer)
 
@@ -273,15 +274,20 @@ LRESULT CViewGlobals::OnMDIDeactivate(WPARAM, LPARAM)
 }
 
 
-bool CViewGlobals::PreFilterMidiMessage(mpt::const_byte_span midiData)
+LRESULT CViewGlobals::OnMidiMsg(WPARAM midiData_, LPARAM)
 {
-	return DefaultPreFilterMidiMessage(midiData, &GetDocument()->GetSoundFile(), kCtxViewGeneral);
+	uint32 midiData = static_cast<uint32>(midiData_);
+	// Handle MIDI messages assigned to shortcuts
+	CInputHandler *ih = CMainFrame::GetInputHandler();
+	if(ih->HandleMIDIMessage(kCtxViewGeneral, midiData) == kcNull)
+		ih->HandleMIDIMessage(kCtxAllContexts, midiData);
+	return 1;
 }
 
 
 void CViewGlobals::RecalcLayout()
 {
-	if(m_TabCtrl.m_hWnd)
+	if (m_TabCtrl.m_hWnd != NULL)
 	{
 		CRect rect;
 		GetClientRect(&rect);
@@ -703,7 +709,7 @@ void CViewGlobals::OnEditColor(const CHANNELINDEX chnMod4)
 	auto *modDoc = GetDocument();
 	auto &sndFile = modDoc->GetSoundFile();
 	const CHANNELINDEX chn = static_cast<CHANNELINDEX>(m_nActiveTab * CHANNELS_IN_TAB) + chnMod4;
-	if(auto color = m_channelColor[chnMod4].PickChannelColor(sndFile, chn); color.has_value())
+	if(auto color = m_channelColor[chnMod4].PickColor(sndFile, chn); color.has_value())
 	{
 		PrepareUndo(chnMod4);
 		sndFile.ChnSettings[chn].color = *color;
@@ -1052,6 +1058,7 @@ void CViewGlobals::OnPluginChanged()
 
 void CViewGlobals::OnSelectPlugin()
 {
+#ifndef NO_PLUGINS
 	CModDoc *pModDoc = GetDocument();
 
 	if ((pModDoc) && (m_nCurrentPlugin < MAX_MIXPLUGINS))
@@ -1065,11 +1072,13 @@ void CViewGlobals::OnSelectPlugin()
 		OnPluginChanged();
 		OnParamChanged();
 	}
+#endif // NO_PLUGINS
 }
 
 
 void CViewGlobals::OnRemovePlugin()
 {
+#ifndef NO_PLUGINS
 	CModDoc *pModDoc = GetDocument();
 
 	if(pModDoc && m_nCurrentPlugin < MAX_MIXPLUGINS && Reporting::Confirm(MPT_UFORMAT("Remove plugin FX{}: {}?")(m_nCurrentPlugin + 1, pModDoc->GetSoundFile().m_MixPlugins[m_nCurrentPlugin].GetName()), false, true) == cnfYes)
@@ -1080,6 +1089,7 @@ void CViewGlobals::OnRemovePlugin()
 			OnParamChanged();
 		}
 	}
+#endif  // NO_PLUGINS
 }
 
 

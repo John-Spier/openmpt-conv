@@ -6,8 +6,8 @@
  *          Adam Goode       <adam@evdebs.org> (endian and char fixes for PPC)
  */
 
-#ifndef MODPLUG_STDAFX_H  /* OpenMPT */
-#define MODPLUG_STDAFX_H  /* OpenMPT */
+#ifndef MODPLUG_STDAFX_H
+#define MODPLUG_STDAFX_H
 
 /* Autoconf detection of stdint/inttypes */
 #if defined(HAVE_CONFIG_H) && !defined(CONFIG_H_INCLUDED)
@@ -112,7 +112,7 @@ inline int8_t * GlobalAllocPtr(unsigned int, size_t size)
   return p;
 }
 
-inline void ProcessPlugins(int /* n */ ) {}  /* OpenMPT */
+inline void ProcessPlugins(int /* n */ ) {}
 
 #ifndef FALSE
 #define FALSE	false

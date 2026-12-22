@@ -12,6 +12,7 @@
 #include "MIDIMapping.h"
 #include "Moddoc.h"
 #include "../common/FileReader.h"
+#include "../soundlib/MIDIEvents.h"
 #include "../soundlib/plugins/PlugInterface.h"
 #include "mpt/io/io.hpp"
 #include "mpt/io/io_stdstream.hpp"
@@ -91,7 +92,7 @@ bool CMIDIMapper::Deserialize(FileReader &file)
 			continue;
 
 		s.SetChannel(((i16 & 1) != 0) ? 0 : 1 + ((i16 >> 1) & 0xF));
-		s.SetEvent(static_cast<MIDIEvents::EventType>((i16 >> 1) & 0xF0));
+		s.SetEvent(static_cast<uint8>((i16 >> 5) & 0xF));
 		s.SetController(i16 >> 9);
 		s.SetPlugIndex(i8);
 		s.SetParamIndex(i32);
@@ -102,10 +103,8 @@ bool CMIDIMapper::Deserialize(FileReader &file)
 }
 
 
-bool CMIDIMapper::OnMIDImsg(mpt::const_byte_span midimsg, PLUGINDEX &mappedIndex, PlugParamIndex &paramindex, uint16 &paramval)
+bool CMIDIMapper::OnMIDImsg(const DWORD midimsg, PLUGINDEX &mappedIndex, PlugParamIndex &paramindex, uint16 &paramval)
 {
-	if(midimsg.empty())
-		return false;
 	const MIDIEvents::EventType eventType = MIDIEvents::GetTypeFromEvent(midimsg);
 	const uint8 controller = MIDIEvents::GetDataByte1FromEvent(midimsg);
 	const uint8 channel = MIDIEvents::GetChannelFromEvent(midimsg) & 0x7F;
@@ -145,11 +144,13 @@ bool CMIDIMapper::OnMIDImsg(mpt::const_byte_span midimsg, PLUGINDEX &mappedIndex
 
 		if(plugindex > 0 && plugindex <= MAX_MIXPLUGINS)
 		{
+#ifndef NO_PLUGINS
 			IMixPlugin *pPlug = m_rSndFile.m_MixPlugins[plugindex - 1].pMixPlugin;
 			if(!pPlug) continue;
 			pPlug->SetParameter(param, val / 16383.0f);
 			if(m_rSndFile.GetpModDoc() != nullptr)
 				m_rSndFile.GetpModDoc()->SetModified();
+#endif // NO_PLUGINS
 		}
 		if(d.GetCaptureMIDI())
 		{

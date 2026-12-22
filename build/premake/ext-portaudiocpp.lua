@@ -35,9 +35,14 @@
 
 function mpt_use_portaudiocpp ()
 	filter {}
-	dependencyincludedirs {
-		"../../include/portaudio/bindings/cpp/include",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include/portaudio/bindings/cpp/include",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include/portaudio/bindings/cpp/include",
+		}
 	filter {}
 	links {
 		"portaudiocpp",

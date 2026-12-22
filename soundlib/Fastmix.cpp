@@ -89,7 +89,7 @@ struct MixLoopState
 	}
 
 	// Returns the buffer length required to render a certain amount of samples, based on the channel's playback speed.
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE static uint32 DistanceToBufferLength(SamplePosition from, SamplePosition to, SamplePosition inc)
+	static MPT_FORCEINLINE uint32 DistanceToBufferLength(SamplePosition from, SamplePosition to, SamplePosition inc)
 	{
 		if(from < to)
 			return static_cast<uint32>((to - from - SamplePosition(1)) / inc) + 1;
@@ -98,7 +98,7 @@ struct MixLoopState
 	}
 
 	// Check how many samples can be rendered without encountering loop or sample end, and also update loop position / direction
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE uint32 GetSampleCount(ModChannel &chn, uint32 nSamples) const
+	MPT_FORCEINLINE uint32 GetSampleCount(ModChannel &chn, uint32 nSamples) const
 	{
 		const int32 nLoopStart = chn.dwFlags[CHN_LOOP] ? chn.nLoopStart : 0;
 		SamplePosition nInc = chn.increment;
@@ -338,6 +338,7 @@ std::pair<mixsample_t *, mixsample_t *> CSoundFile::GetChannelOffsets(const ModC
 		pOfsL = &m_surroundLOfsVol;
 	}
 	// Look for plugins associated with this implicit tracker channel.
+#ifndef NO_PLUGINS
 	const PLUGINDEX mixPlugin = GetBestPlugin(chn, channel, PrioritiseInstrument, RespectMutes);
 	if((mixPlugin > 0) && (mixPlugin <= MAX_MIXPLUGINS) && m_MixPlugins[mixPlugin - 1].pMixPlugin != nullptr)
 	{
@@ -349,6 +350,9 @@ std::pair<mixsample_t *, mixsample_t *> CSoundFile::GetChannelOffsets(const ModC
 			pOfsL = &mixState.nVolDecayL;
 		}
 	}
+#else  // NO_PLUGINS
+	MPT_UNUSED(channel);
+#endif  // NO_PLUGINS
 	return std::make_pair(pOfsL, pOfsR);
 }
 
@@ -380,6 +384,7 @@ bool CSoundFile::MixChannel(int count, ModChannel &chn, CHANNELINDEX channel, bo
 		}
 
 		// Look for plugins associated with this implicit tracker channel.
+#ifndef NO_PLUGINS
 		const PLUGINDEX mixPlugin = GetBestPlugin(chn, channel, PrioritiseInstrument, RespectMutes);
 		if((mixPlugin > 0) && (mixPlugin <= MAX_MIXPLUGINS) && m_MixPlugins[mixPlugin - 1].pMixPlugin != nullptr)
 		{
@@ -395,6 +400,7 @@ bool CSoundFile::MixChannel(int count, ModChannel &chn, CHANNELINDEX channel, bo
 				}
 			}
 		}
+#endif // NO_PLUGINS
 
 		if(chn.isPaused)
 		{
@@ -549,10 +555,12 @@ bool CSoundFile::MixChannel(int count, ModChannel &chn, CHANNELINDEX channel, bo
 		// Restore sample pointer in case it got changed through loop wrap-around
 		chn.pCurrentSample = mixLoopState.samplePointer;
 	
+#ifndef NO_PLUGINS
 		if(addToMix && mixPlugin > 0 && mixPlugin <= MAX_MIXPLUGINS && m_MixPlugins[mixPlugin - 1].pMixPlugin)
 		{
 			m_MixPlugins[mixPlugin - 1].pMixPlugin->ResetSilence();
 		}
+#endif // NO_PLUGINS
 		return addToMix;
 	}
 	return false;
@@ -561,6 +569,7 @@ bool CSoundFile::MixChannel(int count, ModChannel &chn, CHANNELINDEX channel, bo
 
 void CSoundFile::ProcessPlugins(uint32 nCount)
 {
+#ifndef NO_PLUGINS
 	// If any sample channels are active or any plugin has some input, possibly suspended master plugins need to be woken up.
 	bool masterHasInput = (m_nMixStat > 0);
 
@@ -784,6 +793,10 @@ void CSoundFile::ProcessPlugins(uint32 nCount)
 #else
 	InterleaveStereo(pMixL, pMixR, MixSoundBuffer, nCount);
 #endif // MPT_INTMIXER
+
+#else
+	MPT_UNREFERENCED_PARAMETER(nCount);
+#endif // NO_PLUGINS
 }
 
 

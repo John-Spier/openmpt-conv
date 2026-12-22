@@ -2,9 +2,7 @@ name: Ubuntu Makefile
 
 on:
   push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
+    branches: [ OpenMPT-1.32 ]
 
 jobs:
   build:
@@ -14,9 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: '26.04', deps: sys   }
-          - { version: '26.04', deps: local }
-          - { version: '26.04', deps: small }
           - { version: '24.04', deps: sys   }
           - { version: '24.04', deps: local }
           - { version: '24.04', deps: small }

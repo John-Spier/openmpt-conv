@@ -33,7 +33,6 @@ del /f /q "%OUTDIR%\openmpt-wine-support.zip"
  src\mpt\binary\*.hpp ^
  src\mpt\binary\tests\*.hpp ^
  src\mpt\check\*.hpp ^
- src\mpt\chrono\*.hpp ^
  src\mpt\crc\*.hpp ^
  src\mpt\crc\tests\*.hpp ^
  src\mpt\crypto\*.hpp ^
@@ -56,8 +55,6 @@ del /f /q "%OUTDIR%\openmpt-wine-support.zip"
  src\mpt\library\*.hpp ^
  src\mpt\mutex\*.hpp ^
  src\mpt\osinfo\*.hpp ^
- src\mpt\osinfo_hx\*.hpp ^
- src\mpt\osinfo_wine\*.hpp ^
  src\mpt\parse\*.hpp ^
  src\mpt\parse\tests\*.hpp ^
  src\mpt\path\*.hpp ^

@@ -23,7 +23,7 @@ inline namespace MPT_INLINE_NS {
 
 
 // C23 memset_explicit
-MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void * memset_explicit(void * const dst, int const value, std::size_t const len) noexcept {
+inline MPT_NOINLINE void * memset_explicit(void * const dst, int const value, std::size_t const len) noexcept {
 	mpt::full_barrier();
 	volatile unsigned char * volatile p = static_cast<volatile unsigned char *>(dst);
 	mpt::full_barrier();
@@ -40,7 +40,7 @@ namespace secure {
 
 
 
-MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void memzero(std::byte * const dst, std::size_t const len) noexcept {
+inline MPT_NOINLINE void memzero(std::byte * const dst, std::size_t const len) noexcept {
 	mpt::full_barrier();
 	volatile std::byte * volatile p = static_cast<volatile std::byte *>(dst);
 	mpt::full_barrier();
@@ -50,7 +50,7 @@ MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void memzero(std::byte * const dst, s
 	mpt::full_barrier();
 }
 
-MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void memzero(void * const dst, std::size_t const len) noexcept {
+inline MPT_NOINLINE void memzero(void * const dst, std::size_t const len) noexcept {
 	mpt::full_barrier();
 	volatile std::byte * volatile p = static_cast<volatile std::byte *>(dst);
 	mpt::full_barrier();
@@ -60,7 +60,7 @@ MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void memzero(void * const dst, std::s
 	mpt::full_barrier();
 }
 
-MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void memzero(char * const dst, std::size_t const len) noexcept {
+inline MPT_NOINLINE void memzero(char * const dst, std::size_t const len) noexcept {
 	mpt::full_barrier();
 	volatile std::byte * volatile p = reinterpret_cast<volatile std::byte *>(dst);
 	mpt::full_barrier();
@@ -70,7 +70,7 @@ MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void memzero(char * const dst, std::s
 	mpt::full_barrier();
 }
 
-MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void memzero(uint8 * const dst, std::size_t const len) noexcept {
+inline MPT_NOINLINE void memzero(uint8 * const dst, std::size_t const len) noexcept {
 	mpt::full_barrier();
 	volatile std::byte * volatile p = reinterpret_cast<volatile std::byte *>(dst);
 	mpt::full_barrier();
@@ -83,7 +83,7 @@ MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void memzero(uint8 * const dst, std::
 
 
 template <typename T>
-MPT_ATTR_NOINLINE MPT_DECL_NOINLINE inline void clear(T & val) {
+inline MPT_NOINLINE void clear(T & val) {
 	mpt::full_barrier();
 	volatile T * volatile v = &val;
 	mpt::full_barrier();

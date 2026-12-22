@@ -1,24 +1,28 @@
-Specifies the custom tool namespace property of a project.
+customtoolnamespace
 
 ```lua
-customtoolnamespace ("value")
+customtoolnamespace "value"
 ```
+
+Only used by Visual Studio .NET targets.
+
+Maps to `<CustomToolNamespace>` MSBuild element.
 
 ### Parameters ###
 
-`value` is the custom tool namespace.
+`value` - needs documentation.
 
 ### Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha12 or later for Visual Studio C# projects.
+Premake 5.0.0 alpha 12 or later.
 
 ### Examples ###
 
 ```lua
-customtoolnamespace "CustomNamespace"
+customtoolnamespace "value"
 ```
 

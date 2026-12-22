@@ -280,119 +280,119 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win8\x86\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86\Debug\</IntDir>
+    <OutDir>..\..\lib\vs2022win8\x86\Debug\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86\Debug\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win8\x86_64\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86_64\Debug\</IntDir>
+    <OutDir>..\..\lib\vs2022win8\x86_64\Debug\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86_64\Debug\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win8\ARM\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\arm\Debug\</IntDir>
+    <OutDir>..\..\lib\vs2022win8\ARM\Debug\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\arm\Debug\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win8\x86\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86\Release\</IntDir>
+    <OutDir>..\..\lib\vs2022win8\x86\Release\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86\Release\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win8\x86_64\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86_64\Release\</IntDir>
+    <OutDir>..\..\lib\vs2022win8\x86_64\Release\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86_64\Release\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win8\ARM\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\arm\Release\</IntDir>
+    <OutDir>..\..\lib\vs2022win8\ARM\Release\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\arm\Release\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win8\x86\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86\Checked\</IntDir>
+    <OutDir>..\..\lib\vs2022win8\x86\Checked\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86\Checked\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win8\x86_64\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86_64\Checked\</IntDir>
+    <OutDir>..\..\lib\vs2022win8\x86_64\Checked\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86_64\Checked\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win8\ARM\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\arm\Checked\</IntDir>
+    <OutDir>..\..\lib\vs2022win8\ARM\Checked\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\arm\Checked\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\debug\vs2022-win8-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86\DebugShared\</IntDir>
+    <OutDir>..\..\..\bin\debug\vs2022-win8-shared\x86\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86\DebugShared\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\debug\vs2022-win8-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86_64\DebugShared\</IntDir>
+    <OutDir>..\..\..\bin\debug\vs2022-win8-shared\amd64\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86_64\DebugShared\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\debug\vs2022-win8-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\arm\DebugShared\</IntDir>
+    <OutDir>..\..\..\bin\debug\vs2022-win8-shared\arm\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\arm\DebugShared\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\release\vs2022-win8-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86\ReleaseShared\</IntDir>
+    <OutDir>..\..\..\bin\release\vs2022-win8-shared\x86\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86\ReleaseShared\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\release\vs2022-win8-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86_64\ReleaseShared\</IntDir>
+    <OutDir>..\..\..\bin\release\vs2022-win8-shared\amd64\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86_64\ReleaseShared\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\release\vs2022-win8-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\arm\ReleaseShared\</IntDir>
+    <OutDir>..\..\..\bin\release\vs2022-win8-shared\arm\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\arm\ReleaseShared\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\checked\vs2022-win8-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86\CheckedShared\</IntDir>
+    <OutDir>..\..\..\bin\checked\vs2022-win8-shared\x86\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86\CheckedShared\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\checked\vs2022-win8-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\x86_64\CheckedShared\</IntDir>
+    <OutDir>..\..\..\bin\checked\vs2022-win8-shared\amd64\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\x86_64\CheckedShared\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\checked\vs2022-win8-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win8\ancient\arm\CheckedShared\</IntDir>
+    <OutDir>..\..\..\bin\checked\vs2022-win8-shared\arm\</OutDir>
+    <IntDir>..\..\obj\vs2022win8\ancient\arm\CheckedShared\</IntDir>
     <TargetName>openmpt-ancient</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
@@ -406,7 +406,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <AdditionalOptions>/wd4251 /wd4275 %(AdditionalOptions)</AdditionalOptions>
       <LanguageStandard>stdcpp20</LanguageStandard>
@@ -420,8 +419,6 @@
       <FullProgramDatabaseFile>true</FullProgramDatabaseFile>
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -446,8 +443,6 @@
       <FullProgramDatabaseFile>true</FullProgramDatabaseFile>
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">
     <ClCompile>
@@ -471,8 +466,6 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
@@ -501,10 +494,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -532,10 +522,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">
     <ClCompile>
@@ -563,10 +550,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Checked|Win32'">
     <ClCompile>
@@ -597,8 +581,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Checked|x64'">
     <ClCompile>
@@ -628,8 +610,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM'">
     <ClCompile>
@@ -659,8 +639,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|Win32'">
     <ClCompile>
@@ -672,7 +650,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <AdditionalOptions>/wd4251 /wd4275 %(AdditionalOptions)</AdditionalOptions>
       <LanguageStandard>stdcpp20</LanguageStandard>
@@ -687,8 +664,6 @@
       <ImportLibrary>..\..\..\bin\debug\vs2022-win8-shared\x86\openmpt-ancient.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|x64'">
     <ClCompile>
@@ -714,8 +689,6 @@
       <ImportLibrary>..\..\..\bin\debug\vs2022-win8-shared\amd64\openmpt-ancient.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM'">
     <ClCompile>
@@ -741,8 +714,6 @@
       <ImportLibrary>..\..\..\bin\debug\vs2022-win8-shared\arm\openmpt-ancient.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|Win32'">
     <ClCompile>
@@ -771,12 +742,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\..\bin\release\vs2022-win8-shared\x86\openmpt-ancient.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|x64'">
     <ClCompile>
@@ -804,12 +772,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\..\bin\release\vs2022-win8-shared\amd64\openmpt-ancient.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM'">
     <ClCompile>
@@ -837,12 +802,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\..\bin\release\vs2022-win8-shared\arm\openmpt-ancient.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|Win32'">
     <ClCompile>
@@ -875,8 +837,6 @@
       <ImportLibrary>..\..\..\bin\checked\vs2022-win8-shared\x86\openmpt-ancient.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|x64'">
     <ClCompile>
@@ -908,8 +868,6 @@
       <ImportLibrary>..\..\..\bin\checked\vs2022-win8-shared\amd64\openmpt-ancient.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM'">
     <ClCompile>
@@ -941,8 +899,6 @@
       <ImportLibrary>..\..\..\bin\checked\vs2022-win8-shared\arm\openmpt-ancient.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\include\ancient\api\ancient\ancient.hpp" />

@@ -20,8 +20,8 @@ if IS_RELEASE:
 	changelog_url = "https://openmpt.org/release_notes/History.txt"
 else:
 	download_base_url = "https://builds.openmpt.org/builds/auto/openmpt/pkg.win-retro/"
-	announcement_url = "https://source.openmpt.org/browse/openmpt/trunk/OpenMPT/?op=log&isdir=1&sr=" + SVNVERSION + "&max=1000"
-	changelog_url = "https://source.openmpt.org/browse/openmpt/trunk/OpenMPT/?op=log&isdir=1&sr=" + SVNVERSION + "&max=1000"
+	announcement_url = "https://source.openmpt.org/browse/openmpt/branches/OpenMPT-1.32/?op=log&isdir=1&sr=" + SVNVERSION + "&max=1000"
+	changelog_url = "https://source.openmpt.org/browse/openmpt/branches/OpenMPT-1.32/?op=log&isdir=1&sr=" + SVNVERSION + "&max=1000"
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 os.chdir("..")
@@ -144,12 +144,12 @@ with open("installer/" + "OpenMPT-" + OPENMPT_VERSION_MAJORMAJOR + "." + OPENMPT
 	f.close()
 
 def sign_file(filename):
-	p = Popen(["bin/release/vs2017-winxpx64-static/amd64/updatesigntool.exe", "sign", "jws", "auto", filename, filename + ".jws.json"])
+	p = Popen(["bin/release/vs2017-winxp-static/amd64/updatesigntool.exe", "sign", "jws", "auto", filename, filename + ".jws.json"])
 	p.communicate()
 
 sign_file("installer/" + "OpenMPT-" + OPENMPT_VERSION_MAJORMAJOR + "." + OPENMPT_VERSION_MAJOR + "." + OPENMPT_VERSION_MINOR + "." + OPENMPT_VERSION_MINORMINOR + "-RETRO-Setup.update.json")
 sign_file("installer/" + "OpenMPT-" + OPENMPT_VERSION_MAJORMAJOR + "." + OPENMPT_VERSION_MAJOR + "." + OPENMPT_VERSION_MINOR + "." + OPENMPT_VERSION_MINORMINOR + "-RETRO-portable-x86.update.json")
 sign_file("installer/" + "OpenMPT-" + OPENMPT_VERSION_MAJORMAJOR + "." + OPENMPT_VERSION_MAJOR + "." + OPENMPT_VERSION_MINOR + "." + OPENMPT_VERSION_MINORMINOR + "-RETRO-portable-amd64.update.json")
 
-pdumpkey = Popen(["bin/release/vs2017-winxpx64-static/amd64/updatesigntool.exe", "dumpkey", "auto", "installer/" + "OpenMPT-" + OPENMPT_VERSION_MAJORMAJOR + "." + OPENMPT_VERSION_MAJOR + "." + OPENMPT_VERSION_MINOR + "." + OPENMPT_VERSION_MINORMINOR + "-RETRO-update-publickey.jwk.json"])
+pdumpkey = Popen(["bin/release/vs2017-winxp-static/amd64/updatesigntool.exe", "dumpkey", "auto", "installer/" + "OpenMPT-" + OPENMPT_VERSION_MAJORMAJOR + "." + OPENMPT_VERSION_MAJOR + "." + OPENMPT_VERSION_MINOR + "." + OPENMPT_VERSION_MINORMINOR + "-RETRO-update-publickey.jwk.json"])
 pdumpkey.communicate()

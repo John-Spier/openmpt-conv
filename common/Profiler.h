@@ -14,17 +14,12 @@
 
 
 #include "mpt/mutex/mutex.hpp"
-#if defined(MODPLUG_TRACKER)
-#include "mpt/profiler/profiler.hpp"
-#endif
 
-#include "mptCPU.h"
-#include "mptTime.h"
-
+#include <string>
+#include <vector>
 
 
 OPENMPT_NAMESPACE_BEGIN
-
 
 
 #if defined(MODPLUG_TRACKER)
@@ -32,7 +27,6 @@ OPENMPT_NAMESPACE_BEGIN
 //#define USE_PROFILER
 
 #endif
-
 
 #ifdef USE_PROFILER
 
@@ -44,7 +38,6 @@ public:
 		GUI,
 		Audio,
 		Notify,
-		Settings,
 		CategoriesCount
 	};
 	static std::vector<std::string> GetCategoryNames()
@@ -53,7 +46,6 @@ public:
 		ret.push_back("GUI");
 		ret.push_back("Audio");
 		ret.push_back("Notify");
-		ret.push_back("Settings");
 		return ret;
 	}
 public:
@@ -110,9 +102,7 @@ public:
 #define OPENMPT_PROFILE_FUNCTION(cat) OPENMPT_PROFILE_SCOPE(cat, __func__)
 
 
-
 #else // !USE_PROFILER
-
 
 
 class Profiler
@@ -132,9 +122,7 @@ public:
 #define OPENMPT_PROFILE_FUNCTION(cat) do { } while(0)
 
 
-
 #endif // USE_PROFILER
-
 
 
 OPENMPT_NAMESPACE_END

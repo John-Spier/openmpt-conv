@@ -13,7 +13,7 @@
 #include "openmpt/all/BuildSettings.hpp"
 
 #include <vector>
-#include <VstDefinitions.h>
+#include "../mptrack/plugins/VstDefinitions.h"
 
 OPENMPT_NAMESPACE_BEGIN
 

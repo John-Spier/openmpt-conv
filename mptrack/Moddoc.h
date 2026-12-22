@@ -43,6 +43,8 @@ struct SplitKeyboardSettings
 	bool octaveLink = false;	// apply octaveModifier
 };
 
+enum InputTargetContext : int8;
+
 
 struct LogEntry
 {
@@ -83,7 +85,6 @@ struct PlayNoteParam
 	std::bitset<128> *m_notesPlaying = nullptr;
 	SmpLength m_loopStart = 0, m_loopEnd = 0, m_sampleOffset = 0;
 	int32 m_volume = -1;
-	int32 m_panning = -1;
 	SAMPLEINDEX m_sample = 0;
 	INSTRUMENTINDEX m_instr = 0;
 	CHANNELINDEX m_currentChannel = CHANNELINDEX_INVALID;
@@ -96,7 +97,6 @@ struct PlayNoteParam
 	PlayNoteParam& Offset(SmpLength sampleOffset) { m_sampleOffset = sampleOffset; return *this; }
 
 	PlayNoteParam& Volume(int32 volume) { m_volume = volume; return *this; }
-	PlayNoteParam& Panning(int32 panning) { m_panning = panning; return *this; }
 	PlayNoteParam& Sample(SAMPLEINDEX sample) { m_sample = sample; return *this; }
 	PlayNoteParam& Instrument(INSTRUMENTINDEX instr) { m_instr = instr; return *this; }
 	PlayNoteParam& Channel(CHANNELINDEX channel) { m_currentChannel = channel; return *this; }
@@ -130,7 +130,7 @@ protected:
 	CSampleUndo m_SampleUndo;
 	CInstrumentUndo m_InstrumentUndo;
 	SplitKeyboardSettings m_SplitKeyboardSettings;	// this is maybe not the best place to keep them, but it should do the job
-	mpt::chrono::default_system_clock::time_point m_creationTime;
+	mpt::Date::Unix m_creationTime;
 
 	std::atomic<bool> m_modifiedAutosave = false; // Modified since last autosave?
 
@@ -146,7 +146,10 @@ public:
 	bool m_bHasValidPath = false; //becomes true if document is loaded or saved.
 
 protected:
+	// Note-off event buffer for MIDI sustain pedal
+	std::array<std::vector<uint32>, 16> m_midiSustainBuffer;
 	std::array<std::bitset<128>, 16> m_midiPlayingNotes;
+	std::bitset<16> m_midiSustainActive;
 
 	std::vector<RecordGroup> m_multiRecordGroup;
 
@@ -217,7 +220,7 @@ public:
 	CInstrumentUndo &GetInstrumentUndo() { return m_InstrumentUndo; }
 	SplitKeyboardSettings &GetSplitKeyboardSettings() { return m_SplitKeyboardSettings; }
 
-	mpt::chrono::default_system_clock::time_point GetCreationTime() const { return m_creationTime; }
+	mpt::Date::Unix GetCreationTime() const { return m_creationTime; }
 
 // operations
 public:
@@ -252,7 +255,7 @@ public:
 	bool RemoveSample(SAMPLEINDEX nSmp);
 	bool RemoveInstrument(INSTRUMENTINDEX nIns);
 
-	void ProcessMIDI(mpt::const_byte_span midiData, SAMPLEINDEX smp, INSTRUMENTINDEX ins, IMixPlugin *plugin);
+	void ProcessMIDI(uint32 midiData, SAMPLEINDEX smp, INSTRUMENTINDEX ins, IMixPlugin *plugin, InputTargetContext ctx);
 	CHANNELINDEX PlayNote(PlayNoteParam &params, NoteToChannelMap *noteChannel = nullptr);
 	bool NoteOff(UINT note, bool fade = false, INSTRUMENTINDEX ins = INSTRUMENTINDEX_INVALID, CHANNELINDEX currentChn = CHANNELINDEX_INVALID);
 	void CheckNNA(ModCommand::NOTE note, INSTRUMENTINDEX ins, std::bitset<128> &playingNotes);
@@ -408,28 +411,10 @@ public:
 
 	// Convert a linear volume property to decibels, and format the value as a readable string
 	static CString LinearToDecibelsString(double value, double valueAtZeroDB);
-	inline static CString LinearToDecibelsString(float value, float valueAtZeroDB)
-	{
-		return LinearToDecibelsString(static_cast<double>(value), static_cast<double>(valueAtZeroDB));
-	}
 	// Convert a linear volume property to decibels
 	static double LinearToDecibels(double value, double valueAtZeroDB);
-	inline static float LinearToDecibels(float value, float valueAtZeroDB)
-	{
-		return static_cast<float>(LinearToDecibels(static_cast<double>(value), static_cast<double>(valueAtZeroDB)));
-	}
-	// Convert a decibels value to linear volume
-	static double DecibelsToLinear(double value, double valueAtZeroDB);
-	inline static float DecibelsToLinear(float value, float valueAtZeroDB)
-	{
-		return static_cast<float>(DecibelsToLinear(static_cast<double>(value), static_cast<double>(valueAtZeroDB)));
-	}
 	// Format a decibel value as a readable string
 	static CString DecibelsToStrings(double dB);
-	inline static CString DecibelsToStrings(float dB)
-	{
-		return DecibelsToStrings(static_cast<double>(dB));
-	}
 	// Convert a panning value to a more readable string
 	static CString PanningToString(int32 value, int32 valueAtCenter);
 

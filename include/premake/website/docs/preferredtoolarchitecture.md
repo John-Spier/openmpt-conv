@@ -1,26 +1,23 @@
-Specifies the preferred architecture to use for the Visual Studio toolchain.
+preferredtoolarchitecture
 
 ```lua
-preferredtoolarchitecture ("value")
+preferredtoolarchitecture "value"
 ```
 
 ### Parameters ###
 
 `value` one of:
-
-| Value | Description |
-|-------|-------------|
-| Default | Use the preferred tool architecture. |
-| x86 | Use x86 tooling. |
-| x86_64 | Use x86_64 tooling. |
+* `Default` - needs documentation.
+* `x86` - needs documentation.
+* `x86_64` - needs documentation.
 
 ### Applies To ###
 
-Workspace configurations.
+The `workspace` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha12 or later for Visual Studio.
+Premake 5.0.0 alpha 12 or later.
 
 ### Examples ###
 

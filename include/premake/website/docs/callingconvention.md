@@ -8,12 +8,10 @@ callingconvention ("value")
 
 `value` is one of:
 
-| Value      | Description |
-|------------|-------------|
-| Cdecl      | `cdecl` calling convention |
-| FastCall   | `fastcall` calling convention |
-| StdCall    | `stdcall` calling convention |
-| VectorCall | `vectorcall` calling convention |
+* `Cdecl`
+* `FastCall`
+* `StdCall`
+* `VectorCall`
 
 ### Applies To ###
 
@@ -21,4 +19,4 @@ Project configurations.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
+Premake 5.0 or later.

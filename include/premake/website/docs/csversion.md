@@ -10,17 +10,11 @@ csversion ("value")
 
 ### Applies To ###
 
-Project configurations.
+Project.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
-
-### Examples ###
-
-```lua
-csversion "6"
-```
+Premake 5.0 or later.
 
 ### See Also ###
 

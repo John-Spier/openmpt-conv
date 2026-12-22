@@ -12,7 +12,6 @@ ifeq ($(origin AR),default)
 AR  = ar
 endif
 
-#CXXFLAGS_STDCXX = -std=c++26
 #CXXFLAGS_STDCXX = -std=c++23
 #CXXFLAGS_STDCXX = -std=c++20
 CXXFLAGS_STDCXX = -std=c++17

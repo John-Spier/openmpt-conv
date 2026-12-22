@@ -188,9 +188,6 @@
 	#define MPT_ARCH_X86_FXSR
 	#define MPT_ARCH_X86_SSE
 	#define MPT_ARCH_X86_SSE2
-	#if MPT_MSVC_AT_LEAST(2022, 12)
-		#define MPT_ARCH_X86_CX16
-	#endif
 #elif defined(_M_IX86) && defined(_M_IX86_FP)
 	#if (_M_IX86_FP >= 2)
 		#define MPT_ARCH_X86_I386
@@ -240,30 +237,7 @@
 		#define MPT_ARCH_X86_I386
 	#endif
 #endif
-#if defined(MPT_BUILD_MSVC_REQUIRE_SSE42)
-	#ifndef MPT_ARCH_X86_CX16
-	#define MPT_ARCH_X86_CX16
-	#endif
-	#ifndef MPT_ARCH_X86_SSE3
-	#define MPT_ARCH_X86_SSE3
-	#endif
-	#ifndef MPT_ARCH_X86_SSSE3
-	#define MPT_ARCH_X86_SSSE3
-	#endif
-	#ifndef MPT_ARCH_X86_SSE4_1
-	#define MPT_ARCH_X86_SSE4_1
-	#endif
-	#ifndef MPT_ARCH_X86_SSE4_2
-	#define MPT_ARCH_X86_SSE4_2
-	#endif
-#endif
 #if defined(__AVX__)
-	#ifndef MPT_ARCH_X86_CX16
-	#define MPT_ARCH_X86_CX16 // assume AVX implies CX16
-	#endif
-	#ifndef MPT_ARCH_X86_RDTSCP
-	#define MPT_ARCH_X86_RDTSCP  // assume AVX implies RDTSCP
-	#endif
 	#define MPT_ARCH_X86_3DNOWPREFETCH
 	#ifndef MPT_ARCH_X86_XSAVE
 	#define MPT_ARCH_X86_XSAVE
@@ -354,9 +328,6 @@
 	#define MPT_ARCH_X86_XSAVE
 #endif
 #ifdef __AVX__
-	#ifndef MPT_ARCH_X86_RDTSCP
-	#define MPT_ARCH_X86_RDTSCP  // assume AVX implies RDTSCP
-	#endif
 	#define MPT_ARCH_X86_AVX
 #endif
 #ifdef __AVX2__
@@ -428,7 +399,6 @@
 #define MPT_ARCH_INTRINSICS_X86_SSSE3
 #define MPT_ARCH_INTRINSICS_X86_SSE4_1
 #define MPT_ARCH_INTRINSICS_X86_SSE4_2
-#define MPT_ARCH_INTRINSICS_X86_RDTSCP
 #endif
 #if MPT_MSVC_AT_LEAST(2010, 1)
 #define MPT_ARCH_INTRINSICS_X86_XSAVE
@@ -504,9 +474,6 @@
 #endif
 #ifdef MPT_ARCH_X86_XSAVE
 #define MPT_ARCH_INTRINSICS_X86_XSAVE
-#endif
-#ifdef MPT_ARCH_X86_RDTSCP
-#define MPT_ARCH_INTRINSICS_X86_RDTSCP
 #endif
 #ifdef MPT_ARCH_X86_AVX
 #define MPT_ARCH_INTRINSICS_X86_AVX

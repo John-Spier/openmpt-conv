@@ -184,23 +184,19 @@ uint32 ModSample::GetSampleRate(const MODTYPE type) const
 
 
 // Copies sample data from another sample slot and ensures that the 16-bit/stereo flags are set accordingly.
-bool ModSample::CopyWaveform(const ModSample &smpFrom, SmpLength start, SmpLength end)
+bool ModSample::CopyWaveform(const ModSample &smpFrom)
 {
-	LimitMax(start, smpFrom.nLength);
-	LimitMax(end, smpFrom.nLength);
-	if(!smpFrom.HasSampleData() || start >= end || &smpFrom == this)
+	if(!smpFrom.HasSampleData())
 		return false;
 	// If we duplicate a sample slot, avoid deleting the sample we just copy from
 	if(smpFrom.sampleb() == sampleb())
 		pData.pSample = nullptr;
-	LimitMax(nLength, end - start);
-
+	LimitMax(nLength, smpFrom.nLength);
 	uFlags.set(CHN_16BIT, smpFrom.uFlags[CHN_16BIT]);
 	uFlags.set(CHN_STEREO, smpFrom.uFlags[CHN_STEREO]);
 	if(AllocateSample())
 	{
-		const auto bps = smpFrom.GetBytesPerSample();
-		std::copy(smpFrom.sampleb() + start * bps, smpFrom.sampleb() + (start + nLength) * bps, sampleb());
+		memcpy(sampleb(), smpFrom.sampleb(), GetSampleSizeInBytes());
 		return true;
 	}
 	return false;
@@ -211,10 +207,17 @@ bool ModSample::CopyWaveform(const ModSample &smpFrom, SmpLength start, SmpLengt
 void ModSample::ReplaceWaveform(void *newWaveform, const SmpLength newLength, CSoundFile &sndFile)
 {
 	auto oldWaveform = samplev();
+	FlagSet<ChannelFlags> setFlags, resetFlags;
+
+	setFlags.set(CHN_16BIT, uFlags[CHN_16BIT]);
+	resetFlags.set(CHN_16BIT, !uFlags[CHN_16BIT]);
+
+	setFlags.set(CHN_STEREO, uFlags[CHN_STEREO]);
+	resetFlags.set(CHN_STEREO, !uFlags[CHN_STEREO]);
 
 	CriticalSection cs;
 
-	ctrlChn::ReplaceSample(sndFile, *this, newWaveform, newLength);
+	ctrlChn::ReplaceSample(sndFile, *this, newWaveform, newLength, setFlags, resetFlags);
 	pData.pSample = newWaveform;
 	nLength = newLength;
 	FreeSample(oldWaveform);
@@ -324,7 +327,7 @@ void ModSample::SetSustainLoop(SmpLength start, SmpLength end, bool enable, bool
 {
 	nSustainStart = start;
 	nSustainEnd = end;
-	LimitMax(nSustainEnd, nLength);
+	LimitMax(nLoopEnd, nLength);
 	if(nSustainStart < nSustainEnd)
 	{
 		uFlags.set(CHN_SUSTAINLOOP, enable);

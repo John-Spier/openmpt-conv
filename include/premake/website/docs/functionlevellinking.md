@@ -1,29 +1,26 @@
-Specifies if the compiler should package individual functions as packaged functions (COMDATs).
+functionlevellinking
 
 ```lua
-functionlevellinking ("value")
+functionlevellinking "value"
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Package indivudal functions as COMDATs. |
-| Off   | Do not package individual functions.    |
+`value` one of:
+* `on`  - needs documentation.
+* `off` - needs documentation.
 
 ### Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha12 or later for Visual Studio.
+Premake 5.0.0 alpha 12 or later.
 
 ### Examples ###
 
 ```lua
-functionlevellinking "Off"
+functionlevellinking "value"
 ```
 

@@ -1,7 +1,7 @@
 --
 -- tests/actions/vstudio/vc200x/test_compiler_block.lua
 -- Validate generation the VCCLCompiler element in Visual Studio 200x C/C++ projects.
--- Copyright (c) 2011-2013 Jess Perkins and the Premake project
+-- Copyright (c) 2011-2013 Jason Perkins and the Premake project
 --
 
 	local p = premake
@@ -135,7 +135,7 @@
 
 	function suite.looksGood_onC7DebugFormat()
 		symbols "On"
-		debugformat("c7")
+		debugformat "C7"
 		prepare()
 		test.capture [[
 <Tool
@@ -226,7 +226,7 @@
 --
 
 	function suite.minimalRebuildFlagsSet_onMinimalRebuildAndSymbols()
-		minimalrebuild "Off"
+		flags { "NoMinimalRebuild" }
 		symbols "On"
 		prepare()
 		test.capture [[
@@ -248,7 +248,7 @@
 --
 
 	function suite.noBufferSecurityFlagSet_onBufferSecurityCheck()
-		buffersecuritycheck "Off"
+		flags { "NoBufferSecurityCheck" }
 		prepare()
 		test.capture [[
 <Tool
@@ -256,24 +256,6 @@
 	Optimization="0"
 	BasicRuntimeChecks="3"
 	BufferSecurityCheck="false"
-	RuntimeLibrary="2"
-	EnableFunctionLevelLinking="true"
-	UsePrecompiledHeader="0"
-	WarningLevel="3"
-	DebugInformationFormat="0"
-/>
-		]]
-	end
-
-	function suite.bufferSecurityFlagSet_onBufferSecurityCheck()
-		buffersecuritycheck "On"
-		prepare()
-		test.capture [[
-<Tool
-	Name="VCCLCompilerTool"
-	Optimization="0"
-	BasicRuntimeChecks="3"
-	BufferSecurityCheck="true"
 	RuntimeLibrary="2"
 	EnableFunctionLevelLinking="true"
 	UsePrecompiledHeader="0"
@@ -372,8 +354,8 @@
 -- Verify the correct warnings settings are used when FatalWarnings are enabled.
 --
 
-	function suite.runtimeLibraryIsDebug_onFatalWarningsViaAPI()
-		fatalwarnings { "All" }
+	function suite.runtimeLibraryIsDebug_onFatalWarnings()
+		flags { "FatalWarnings" }
 		prepare()
 		test.capture [[
 <Tool
@@ -395,8 +377,8 @@
 -- Verify the correct warnings settings are used when no warnings are enabled.
 --
 
-	function suite.runtimeLibraryIsDebug_onNoWarnings_whichDisablesAllOtherWarningsFlagsViaAPI()
-		fatalwarnings { "All" }
+	function suite.runtimeLibraryIsDebug_onNoWarnings_whichDisablesAllOtherWarningsFlags()
+		flags { "FatalWarnings" }
 		warnings "Off"
 		prepare()
 		test.capture [[
@@ -431,44 +413,6 @@
 	UsePrecompiledHeader="0"
 	WarningLevel="3"
 	Detect64BitPortabilityProblems="true"
-	DebugInformationFormat="0"
-/>
-		]]
-	end
-
-	function suite._64BitPortabilityOn_onVS2005_API()
-		p.action.set("vs2005")
-		enable64bitchecks "On"
-		prepare()
-		test.capture [[
-<Tool
-	Name="VCCLCompilerTool"
-	Optimization="0"
-	BasicRuntimeChecks="3"
-	RuntimeLibrary="2"
-	EnableFunctionLevelLinking="true"
-	UsePrecompiledHeader="0"
-	WarningLevel="3"
-	Detect64BitPortabilityProblems="true"
-	DebugInformationFormat="0"
-/>
-		]]
-	end
-
-	function suite._64BitPortabilityOff_onVS2005_API()
-		p.action.set("vs2005")
-		enable64bitchecks "Off"
-		prepare()
-		test.capture [[
-<Tool
-	Name="VCCLCompilerTool"
-	Optimization="0"
-	BasicRuntimeChecks="3"
-	RuntimeLibrary="2"
-	EnableFunctionLevelLinking="true"
-	UsePrecompiledHeader="0"
-	WarningLevel="3"
-	Detect64BitPortabilityProblems="false"
 	DebugInformationFormat="0"
 />
 		]]
@@ -554,79 +498,28 @@
 
 
 --
--- Check handling of the runtimechecks API with "Off" value.
+-- Verify handling of the NoRuntimeChecks flag.
 --
 
-	function suite.onRuntimeChecks_Off()
-		runtimechecks "Off"
+	function suite.onNoRuntimeChecks()
+		flags { "NoRuntimeChecks" }
 		prepare()
 		test.capture [[
 <Tool
 	Name="VCCLCompilerTool"
 	Optimization="0"
-	BasicRuntimeChecks="0"
 	RuntimeLibrary="2"
 		]]
 	end
 
 
---
--- Check handling of the runtimechecks API with "StackFrames" value.
---
-
-	function suite.onRuntimeChecks_StackFrames()
-		runtimechecks "StackFrames"
-		prepare()
-		test.capture [[
-<Tool
-	Name="VCCLCompilerTool"
-	Optimization="0"
-	BasicRuntimeChecks="1"
-	RuntimeLibrary="2"
-		]]
-	end
-
 
 --
--- Check handling of the runtimechecks API with "UninitializedVariables" value.
---
-
-	function suite.onRuntimeChecks_UninitializedVariables()
-		runtimechecks "UninitializedVariables"
-		prepare()
-		test.capture [[
-<Tool
-	Name="VCCLCompilerTool"
-	Optimization="0"
-	BasicRuntimeChecks="2"
-	RuntimeLibrary="2"
-		]]
-	end
-
-
---
--- Check handling of the runtimechecks API with "FastChecks" value.
---
-
-	function suite.onRuntimeChecks_FastChecks()
-		runtimechecks "FastChecks"
-		prepare()
-		test.capture [[
-<Tool
-	Name="VCCLCompilerTool"
-	Optimization="0"
-	BasicRuntimeChecks="3"
-	RuntimeLibrary="2"
-		]]
-	end
-
-
---
--- Check handling of multiprocessorcompile.
+-- Check handling of the EnableMultiProcessorCompile flag.
 --
 
 	function suite.onMultiProcessorCompile()
-		multiprocessorcompile "On"
+		flags { "MultiProcessorCompile" }
 		prepare()
 		test.capture [[
 <Tool
@@ -678,19 +571,7 @@
 --
 
 	function suite.flags_onLinkTimeOptimization()
-		linktimeoptimization "On"
-		prepare()
-		test.capture [[
-<Tool
-	Name="VCCLCompilerTool"
-	Optimization="0"
-	WholeProgramOptimization="true"
-		]]
-
-	end
-
-	function suite.flags_onLinkTimeOptimizationFast()
-		linktimeoptimization "Fast"
+		flags { "LinkTimeOptimization" }
 		prepare()
 		test.capture [[
 <Tool
@@ -778,7 +659,7 @@
 --
 
 	function suite.onOmitDefaultLibrary()
-		nodefaultlib "On"
+		flags { "OmitDefaultLibrary" }
 		prepare()
 		test.capture [[
 <Tool

@@ -354,181 +354,181 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\x86\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86\Debug\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\x86\Debug\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86\Debug\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\x86_64\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86_64\Debug\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\x86_64\Debug\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86_64\Debug\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\ARM\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm\Debug\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\ARM\Debug\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm\Debug\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\ARM64\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm64\Debug\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\ARM64\Debug\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm64\Debug\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\x86\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86\Release\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\x86\Release\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86\Release\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\x86_64\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86_64\Release\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\x86_64\Release\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86_64\Release\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\ARM\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm\Release\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\ARM\Release\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm\Release\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\ARM64\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm64\Release\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\ARM64\Release\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm64\Release\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\x86\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86\Checked\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\x86\Checked\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86\Checked\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\x86_64\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86_64\Checked\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\x86_64\Checked\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86_64\Checked\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\ARM\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm\Checked\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\ARM\Checked\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm\Checked\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win10uwp\ARM64\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm64\Checked\</IntDir>
+    <OutDir>..\..\lib\vs2022win10uwp\ARM64\Checked\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm64\Checked\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\debug\vs2022-win10uwp-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86\DebugShared\</IntDir>
+    <OutDir>..\..\..\bin\debug\vs2022-win10uwp-shared\x86\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86\DebugShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\debug\vs2022-win10uwp-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86_64\DebugShared\</IntDir>
+    <OutDir>..\..\..\bin\debug\vs2022-win10uwp-shared\amd64\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86_64\DebugShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\debug\vs2022-win10uwp-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm\DebugShared\</IntDir>
+    <OutDir>..\..\..\bin\debug\vs2022-win10uwp-shared\arm\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm\DebugShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\debug\vs2022-win10uwp-shared\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm64\DebugShared\</IntDir>
+    <OutDir>..\..\..\bin\debug\vs2022-win10uwp-shared\arm64\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm64\DebugShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\release\vs2022-win10uwp-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86\ReleaseShared\</IntDir>
+    <OutDir>..\..\..\bin\release\vs2022-win10uwp-shared\x86\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86\ReleaseShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\release\vs2022-win10uwp-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86_64\ReleaseShared\</IntDir>
+    <OutDir>..\..\..\bin\release\vs2022-win10uwp-shared\amd64\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86_64\ReleaseShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\release\vs2022-win10uwp-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm\ReleaseShared\</IntDir>
+    <OutDir>..\..\..\bin\release\vs2022-win10uwp-shared\arm\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm\ReleaseShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\release\vs2022-win10uwp-shared\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm64\ReleaseShared\</IntDir>
+    <OutDir>..\..\..\bin\release\vs2022-win10uwp-shared\arm64\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm64\ReleaseShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\checked\vs2022-win10uwp-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86\CheckedShared\</IntDir>
+    <OutDir>..\..\..\bin\checked\vs2022-win10uwp-shared\x86\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86\CheckedShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\checked\vs2022-win10uwp-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\x86_64\CheckedShared\</IntDir>
+    <OutDir>..\..\..\bin\checked\vs2022-win10uwp-shared\amd64\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\x86_64\CheckedShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\checked\vs2022-win10uwp-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm\CheckedShared\</IntDir>
+    <OutDir>..\..\..\bin\checked\vs2022-win10uwp-shared\arm\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm\CheckedShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\..\bin\checked\vs2022-win10uwp-shared\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win10uwp\ogg\arm64\CheckedShared\</IntDir>
+    <OutDir>..\..\..\bin\checked\vs2022-win10uwp-shared\arm64\</OutDir>
+    <IntDir>..\..\obj\vs2022win10uwp\ogg\arm64\CheckedShared\</IntDir>
     <TargetName>openmpt-ogg</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
@@ -543,7 +543,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <AdditionalOptions>/wd6001 /wd6011 %(AdditionalOptions)</AdditionalOptions>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -558,8 +557,6 @@
       <FullProgramDatabaseFile>true</FullProgramDatabaseFile>
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -585,8 +582,6 @@
       <FullProgramDatabaseFile>true</FullProgramDatabaseFile>
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">
     <ClCompile>
@@ -611,8 +606,6 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
     <ClCompile>
@@ -637,8 +630,6 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
@@ -668,10 +659,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -700,10 +688,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">
     <ClCompile>
@@ -732,10 +717,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
     <ClCompile>
@@ -764,10 +746,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Checked|Win32'">
     <ClCompile>
@@ -799,8 +778,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Checked|x64'">
     <ClCompile>
@@ -831,8 +808,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM'">
     <ClCompile>
@@ -863,8 +838,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM64'">
     <ClCompile>
@@ -895,8 +868,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|Win32'">
     <ClCompile>
@@ -908,7 +879,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <AdditionalOptions>/wd6001 /wd6011 %(AdditionalOptions)</AdditionalOptions>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -925,8 +895,6 @@
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|x64'">
     <ClCompile>
@@ -954,8 +922,6 @@
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM'">
     <ClCompile>
@@ -983,8 +949,6 @@
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM64'">
     <ClCompile>
@@ -1012,8 +976,6 @@
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|Win32'">
     <ClCompile>
@@ -1043,13 +1005,10 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\..\bin\release\vs2022-win10uwp-shared\x86\openmpt-ogg.lib</ImportLibrary>
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|x64'">
     <ClCompile>
@@ -1078,13 +1037,10 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\..\bin\release\vs2022-win10uwp-shared\amd64\openmpt-ogg.lib</ImportLibrary>
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM'">
     <ClCompile>
@@ -1113,13 +1069,10 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\..\bin\release\vs2022-win10uwp-shared\arm\openmpt-ogg.lib</ImportLibrary>
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM64'">
     <ClCompile>
@@ -1148,13 +1101,10 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\..\bin\release\vs2022-win10uwp-shared\arm64\openmpt-ogg.lib</ImportLibrary>
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|Win32'">
     <ClCompile>
@@ -1189,8 +1139,6 @@
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|x64'">
     <ClCompile>
@@ -1224,8 +1172,6 @@
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM'">
     <ClCompile>
@@ -1259,8 +1205,6 @@
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM64'">
     <ClCompile>
@@ -1294,8 +1238,6 @@
       <ModuleDefinitionFile>../../../include/ogg/win32/ogg.def</ModuleDefinitionFile>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\include\ogg\include\ogg\ogg.h" />

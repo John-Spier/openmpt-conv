@@ -355,192 +355,192 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-static\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86\Debug\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-static\x86\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86\Debug\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-static\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86_64\Debug\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-static\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86_64\Debug\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-static\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm\Debug\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-static\arm\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm\Debug\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-static\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm64\Debug\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-static\arm64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm64\Debug\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-static\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86\Release\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-static\x86\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86\Release\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-static\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86_64\Release\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-static\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86_64\Release\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-static\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm\Release\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-static\arm\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm\Release\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-static\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm64\Release\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-static\arm64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm64\Release\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-static\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86\Checked\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-static\x86\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86\Checked\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-static\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86_64\Checked\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-static\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86_64\Checked\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-static\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm\Checked\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-static\arm\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm\Checked\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-static\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm64\Checked\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-static\arm64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm64\Checked\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-shared\x86\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86\DebugShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86_64\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-shared\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86_64\DebugShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-shared\arm\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm\DebugShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-shared\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm64\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-shared\arm64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm64\DebugShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-shared\x86\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86\ReleaseShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86_64\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-shared\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86_64\ReleaseShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-shared\arm\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm\ReleaseShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-shared\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm64\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-shared\arm64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm64\ReleaseShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-shared\x86\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86\CheckedShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\x86_64\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-shared\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\x86_64\CheckedShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-shared\arm\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm\CheckedShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-shared\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\openmpt123\arm64\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-shared\arm64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\openmpt123\arm64\CheckedShared\</IntDir>
     <TargetName>openmpt123</TargetName>
     <TargetExt>.exe</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
@@ -555,7 +555,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -574,10 +573,7 @@
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -613,10 +609,7 @@
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -651,10 +644,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -689,10 +679,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -732,13 +719,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -777,13 +760,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -822,13 +801,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -867,13 +842,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -916,10 +887,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -961,10 +929,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1006,10 +971,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1051,10 +1013,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1072,7 +1031,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -1090,10 +1048,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1128,10 +1083,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1166,10 +1118,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1204,10 +1153,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1247,13 +1193,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1292,13 +1234,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1337,13 +1275,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1382,13 +1316,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1431,10 +1361,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1476,10 +1403,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1521,10 +1445,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1566,10 +1487,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>ksuser.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <LargeAddressAware>true</LargeAddressAware>
-      <AdditionalOptions>/SUBSYSTEM:CONSOLE,10.0 %(AdditionalOptions)</AdditionalOptions>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <Manifest>
       <AdditionalManifestFiles>../vs/win10.manifest;../../openmpt123/openmpt123.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
@@ -1589,6 +1507,7 @@
     <ClInclude Include="..\..\openmpt123\openmpt123_raw.hpp" />
     <ClInclude Include="..\..\openmpt123\openmpt123_sdl2.hpp" />
     <ClInclude Include="..\..\openmpt123\openmpt123_sndfile.hpp" />
+    <ClInclude Include="..\..\openmpt123\openmpt123_stdio.hpp" />
     <ClInclude Include="..\..\openmpt123\openmpt123_stdout.hpp" />
     <ClInclude Include="..\..\openmpt123\openmpt123_terminal.hpp" />
     <ClInclude Include="..\..\openmpt123\openmpt123_waveout.hpp" />
@@ -1630,8 +1549,6 @@
     <ClInclude Include="..\..\src\mpt\base\utility.hpp" />
     <ClInclude Include="..\..\src\mpt\base\version.hpp" />
     <ClInclude Include="..\..\src\mpt\base\wrapping_divide.hpp" />
-    <ClInclude Include="..\..\src\mpt\chrono\system_clock.hpp" />
-    <ClInclude Include="..\..\src\mpt\chrono\unix_clock.hpp" />
     <ClInclude Include="..\..\src\mpt\detect\dl.hpp" />
     <ClInclude Include="..\..\src\mpt\detect\ltdl.hpp" />
     <ClInclude Include="..\..\src\mpt\detect\mfc.hpp" />
@@ -1640,11 +1557,6 @@
     <ClInclude Include="..\..\src\mpt\exception\exception_text.hpp" />
     <ClInclude Include="..\..\src\mpt\exception\logic_error.hpp" />
     <ClInclude Include="..\..\src\mpt\exception\runtime_error.hpp" />
-    <ClInclude Include="..\..\src\mpt\filemode\fd.hpp" />
-    <ClInclude Include="..\..\src\mpt\filemode\filemode.hpp" />
-    <ClInclude Include="..\..\src\mpt\filemode\iostream.hpp" />
-    <ClInclude Include="..\..\src\mpt\filemode\stdfile.hpp" />
-    <ClInclude Include="..\..\src\mpt\filemode\stdio.hpp" />
     <ClInclude Include="..\..\src\mpt\format\concat.hpp" />
     <ClInclude Include="..\..\src\mpt\format\default_floatingpoint.hpp" />
     <ClInclude Include="..\..\src\mpt\format\default_formatter.hpp" />
@@ -1668,8 +1580,6 @@
     <ClInclude Include="..\..\src\mpt\io_file\inputfile.hpp" />
     <ClInclude Include="..\..\src\mpt\io_file\outputfile.hpp" />
     <ClInclude Include="..\..\src\mpt\main\main.hpp" />
-    <ClInclude Include="..\..\src\mpt\main\stdio_tokens.hpp" />
-    <ClInclude Include="..\..\src\mpt\out_of_memory\out_of_memory.hpp" />
     <ClInclude Include="..\..\src\mpt\parse\parse.hpp" />
     <ClInclude Include="..\..\src\mpt\parse\split.hpp" />
     <ClInclude Include="..\..\src\mpt\path\basic_path.hpp" />
@@ -1690,13 +1600,6 @@
     <ClInclude Include="..\..\src\mpt\string\utility.hpp" />
     <ClInclude Include="..\..\src\mpt\string_transcode\macros.hpp" />
     <ClInclude Include="..\..\src\mpt\string_transcode\transcode.hpp" />
-    <ClInclude Include="..\..\src\mpt\terminal\base.hpp" />
-    <ClInclude Include="..\..\src\mpt\terminal\input.hpp" />
-    <ClInclude Include="..\..\src\mpt\terminal\is_terminal.hpp" />
-    <ClInclude Include="..\..\src\mpt\terminal\output.hpp" />
-    <ClInclude Include="..\..\src\mpt\terminal\size.hpp" />
-    <ClInclude Include="..\..\src\mpt\terminal\stdio_manager.hpp" />
-    <ClInclude Include="..\..\src\mpt\terminal\transliterate.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\openmpt123\openmpt123.cpp" />

@@ -22,6 +22,7 @@
 #include "../soundlib/mod_specifications.h"
 #include "../soundlib/plugins/PlugInterface.h"
 
+#ifndef NO_PLUGINS
 
 OPENMPT_NAMESPACE_BEGIN
 
@@ -32,11 +33,13 @@ CMIDIMappingDialog::CMIDIMappingDialog(CWnd *pParent, CSoundFile &sndfile)
 	, m_rMIDIMapper{m_sndFile.GetMIDIMapper()}
 {
 	CMainFrame::GetInputHandler()->Bypass(true);
+	oldMIDIRecondWnd = CMainFrame::GetMainFrame()->GetMidiRecordWnd();
 }
 
 
 CMIDIMappingDialog::~CMIDIMappingDialog()
 {
+	CMainFrame::GetMainFrame()->SetMidiRecordWnd(oldMIDIRecondWnd);
 	CMainFrame::GetInputHandler()->Bypass(false);
 }
 
@@ -66,14 +69,16 @@ BEGIN_MESSAGE_MAP(CMIDIMappingDialog, ResizableDialog)
 	ON_BN_CLICKED(IDC_BUTTON_ADD, &CMIDIMappingDialog::OnBnClickedButtonAdd)
 	ON_BN_CLICKED(IDC_BUTTON_REPLACE, &CMIDIMappingDialog::OnBnClickedButtonReplace)
 	ON_BN_CLICKED(IDC_BUTTON_REMOVE, &CMIDIMappingDialog::OnBnClickedButtonRemove)
+	ON_MESSAGE(WM_MOD_MIDIMSG,		&CMIDIMappingDialog::OnMidiMsg)
 	ON_NOTIFY(UDN_DELTAPOS, IDC_SPINMOVEMAPPING, &CMIDIMappingDialog::OnDeltaposSpinmovemapping)
 	ON_BN_CLICKED(IDC_CHECK_PATRECORD, &CMIDIMappingDialog::OnBnClickedCheckPatRecord)
 END_MESSAGE_MAP()
 
 
-void CMIDIMappingDialog::OnMidiMessage(mpt::const_byte_span midiData)
+LRESULT CMIDIMappingDialog::OnMidiMsg(WPARAM dwMidiDataParam, LPARAM)
 {
-	if(!midiData.empty() && IsDlgButtonChecked(IDC_CHECK_MIDILEARN))
+	uint32 midiData = static_cast<uint32>(dwMidiDataParam);
+	if(IsDlgButtonChecked(IDC_CHECK_MIDILEARN))
 	{
 		for(int i = 0; i < m_EventCBox.GetCount(); i++)
 		{
@@ -98,6 +103,7 @@ void CMIDIMappingDialog::OnMidiMessage(mpt::const_byte_span midiData)
 			}
 		}
 	}
+	return 1;
 }
 
 
@@ -152,7 +158,7 @@ BOOL CMIDIMappingDialog::OnInitDialog()
 
 	GetDlgItem(IDC_CHECK_PATRECORD)->EnableWindow((m_sndFile.GetType() == MOD_TYPE_MPT) ? TRUE : FALSE);
 
-	CMainFrame::GetMainFrame()->SetMidiRecordCallback(this, MidiTransformers::None);
+	CMainFrame::GetMainFrame()->SetMidiRecordWnd(GetSafeHwnd());
 
 	CheckDlgButton(IDC_CHECK_MIDILEARN, BST_CHECKED);
 
@@ -354,7 +360,8 @@ void CMIDIMappingDialog::OnCbnSelchangeComboParam()
 
 void CMIDIMappingDialog::OnCbnSelchangeComboEvent()
 {
-	m_Setting.SetEvent(static_cast<MIDIEvents::EventType>(m_EventCBox.GetItemData(m_EventCBox.GetCurSel())));
+	uint8 eventType = static_cast<uint8>(m_EventCBox.GetItemData(m_EventCBox.GetCurSel()));
+	m_Setting.SetEvent(eventType);
 	UpdateEvent();
 }
 
@@ -492,3 +499,5 @@ void CMIDIMappingDialog::SetModified()
 
 
 OPENMPT_NAMESPACE_END
+
+#endif // NO_PLUGINS

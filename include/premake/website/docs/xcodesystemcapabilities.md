@@ -1,27 +1,24 @@
-Specifies a set of system capabilities to enable in the target.
+xcodesystemcapabilities - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-xcodesystemcapabilities (table)
+xcodesystemcapabilities (value)
 ```
 
 ### Parameters ###
 
-`table` is a table where keys are the capability and values are if they should be enabled or disabled.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project configurations.
+The `project` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-xcodesystemcapabilities {
-    ["com.apple.InAppPurchase"] = "ON",
-    ["com.apple.GameCenter.iOS"] = "OFF",
-}
+xcodesystemcapabilities (value)
 ```
 

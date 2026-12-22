@@ -39,11 +39,11 @@ enum UpdateChannel : uint32
 
 struct UpdateCheckResult
 {
-	mpt::chrono::default_system_clock::time_point CheckTime = mpt::chrono::default_system_clock::time_point{};
+	mpt::Date::Unix CheckTime = mpt::Date::Unix{};
 	std::vector<std::byte> json;
 	bool IsFromCache() const noexcept
 	{
-		return CheckTime == mpt::chrono::default_system_clock::time_point{};
+		return CheckTime == mpt::Date::Unix{};
 	}
 };
 

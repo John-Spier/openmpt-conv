@@ -10,10 +10,8 @@
 #include "SoundDeviceCallback.hpp"
 
 #include "mpt/base/detect.hpp"
-#include "mpt/base/pointer.hpp"
 #include "mpt/base/saturate_round.hpp"
 #include "mpt/osinfo/class.hpp"
-#include "mpt/osinfo/windows_hx_version.hpp"
 #include "mpt/osinfo/windows_version.hpp"
 #include "mpt/osinfo/windows_wine_version.hpp"
 #include "mpt/string/types.hpp"
@@ -312,15 +310,14 @@ struct SysInfo
 public:
 	mpt::osinfo::osclass SystemClass = mpt::osinfo::osclass::Unknown;
 	mpt::osinfo::windows::Version WindowsVersion = mpt::osinfo::windows::Version::NoWindows();
-	std::optional<mpt::osinfo::windows::hx::version> HXVersion;
-	std::optional<mpt::osinfo::windows::wine::version> WineVersion;
+	bool IsWine = false;
 	mpt::osinfo::osclass WineHostClass = mpt::osinfo::osclass::Unknown;
+	mpt::osinfo::windows::wine::version WineVersion;
 
 public:
-	bool IsOriginal() const { return !HXVersion.has_value() && !WineVersion.has_value(); }
-	bool IsWindowsOriginal() const { return !HXVersion.has_value() && !WineVersion.has_value(); }
-	bool IsWindowsHX() const { return HXVersion.has_value(); }
-	bool IsWindowsWine() const { return WineVersion.has_value(); }
+	bool IsOriginal() const { return !IsWine; }
+	bool IsWindowsOriginal() const { return !IsWine; }
+	bool IsWindowsWine() const { return IsWine; }
 
 public:
 	SysInfo() = delete;
@@ -336,18 +333,12 @@ public:
 	{
 		return;
 	}
-	SysInfo(mpt::osinfo::osclass systemClass, mpt::osinfo::windows::Version windowsVersion, mpt::osinfo::windows::hx::version hxVersion)
+	SysInfo(mpt::osinfo::osclass systemClass, mpt::osinfo::windows::Version windowsVersion, bool isWine, mpt::osinfo::osclass wineHostClass, mpt::osinfo::windows::wine::version wineVersion)
 		: SystemClass(systemClass)
 		, WindowsVersion(windowsVersion)
-		, HXVersion(hxVersion)
-	{
-		return;
-	}
-	SysInfo(mpt::osinfo::osclass systemClass, mpt::osinfo::windows::Version windowsVersion, mpt::osinfo::windows::wine::version wineVersion, mpt::osinfo::osclass wineHostClass)
-		: SystemClass(systemClass)
-		, WindowsVersion(windowsVersion)
-		, WineVersion(wineVersion)
+		, IsWine(isWine)
 		, WineHostClass(wineHostClass)
+		, WineVersion(wineVersion)
 	{
 		return;
 	}
@@ -393,12 +384,12 @@ struct AppInfo
 #if MPT_OS_WINDOWS
 	AppInfo &SetHWND(HWND hwnd)
 	{
-		UIHandle = mpt::pointer_cast<std::uintptr_t>(hwnd);
+		UIHandle = reinterpret_cast<uintptr_t>(hwnd);
 		return *this;
 	}
 	HWND GetHWND() const
 	{
-		return mpt::pointer_cast<HWND>(UIHandle);
+		return reinterpret_cast<HWND>(UIHandle);
 	}
 #endif  // MPT_OS_WINDOWS
 };

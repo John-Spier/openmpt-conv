@@ -1,39 +1,36 @@
-Specifies the type of shader.
+shadertype - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-shadertype ("value")
+shadertype (value)
 ```
 
 ### Parameters ###
 
 `value` is one of:
 
-| Value | Description |
-|-------|-------------|
-| Effect | Effect shader |
-| Vertex | Vertex shader |
-| Pixel | Pixel / fragment shader |
-| Geometry | Geometry shader |
-| Hull | Hull (tessellation control) shader |
-| Domain | Domain (tessellation evaluation) shader |
-| Compute | Compute shader |
-| Library | Shader library |
-| Mesh | Mesh shader |
-| Amplification | Amplification shader (task amplification stage) |
-| Texture | Texture shader |
-| RootSignature | Root signature resource (Direct3D 12 root signature) |
+* `Effect`: needs documentation
+* `Vertex`: needs documentation
+* `Pixel`: needs documentation
+* `Geometry`: needs documentation
+* `Hull`: needs documentation
+* `Domain`: needs documentation
+* `Compute`: needs documentation
+* `Mesh`: needs documentation
+* `Amplification`: needs documentation
+* `Texture`: needs documentation
+* `RootSignature`: needs documentation
 
 ## Applies To ###
 
-Project and file configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-shadertype "Vertex"
+shadertype (value)
 ```
 

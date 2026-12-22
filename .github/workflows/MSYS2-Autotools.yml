@@ -2,9 +2,7 @@ name: MSYS2 Autotools
 
 on:
   push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
+    branches: [ OpenMPT-1.32 ]
 
 jobs:
   build:
@@ -20,7 +18,7 @@ jobs:
           - { sys: UCRT64,  rep: ucrt64,  env: ucrt-x86_64 }
           - { sys: CLANG64, rep: clang64, env: clang-x86_64 }
     concurrency:
-      group: ${{github.ref}}-${{github.workflow}}-autotools-${{matrix.sys}}-${{matrix.rep}}-${{matrix.env}}-r2
+      group: ${{github.ref}}-${{github.workflow}}-autotools-${{matrix.sys}}-${{matrix.rep}}-${{matrix.env}}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7

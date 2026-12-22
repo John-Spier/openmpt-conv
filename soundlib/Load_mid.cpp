@@ -25,7 +25,7 @@
 
 OPENMPT_NAMESPACE_BEGIN
 
-#if defined(MODPLUG_TRACKER) || defined(MPT_FUZZ_TRACKER)
+#if defined(MODPLUG_TRACKER) || defined(MPT_FUZZ_TRACKER) || defined(MPT_BUILD_CONVERTER)
 
 #ifdef LIBOPENMPT_BUILD
 struct CDLSBank { static int32 DLSMidiVolumeToLinear(uint32) { return 256; } };
@@ -1094,7 +1094,7 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 				midiChnStatus[midiCh].SetPitchbend(data1 | (track.ReadUint8() << 7));
 				break;
 			case 0xF0: // General / Immediate
-				switch(command)
+				switch(command & 0x0F)
 				{
 				case MIDIEvents::sysExStart: // SysEx
 				case MIDIEvents::sysExEnd: // SysEx (continued)
@@ -1102,7 +1102,7 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 						uint32 len;
 						track.ReadVarInt(len);
 						FileReader sysex = track.ReadChunk(len);
-						if(command == MIDIEvents::sysExEnd)
+						if((command & 0x0F) == MIDIEvents::sysExEnd)
 							break;
 
 						if(sysex.ReadMagic("\x7F\x7F\x04\x01"))
@@ -1282,6 +1282,18 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 	}
 	Order.SetSequence(0);
 
+#ifdef MPT_BUILD_CONVERTER
+	// Tempo and global volume events can occupy channels with no MIDI notes.
+	auto hasEvents = [&](CHANNELINDEX chn)
+	{
+		for(const auto &pat : Patterns)
+			if(pat.IsValid())
+				for(ROWINDEX row = 0; row < pat.GetNumRows(); ++row)
+					if(!pat.GetpModCommand(row, chn)->IsEmpty())
+						return true;
+		return false;
+	};
+#endif
 	std::vector<CHANNELINDEX> channels;
 	channels.reserve(GetNumChannels());
 	for(CHANNELINDEX i = 0; i < GetNumChannels(); i++)
@@ -1289,6 +1301,8 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 		if(modChnStatus[i].midiCh != ModChannelState::NOMIDI
 #ifdef MODPLUG_TRACKER
 			|| (GetpModDoc() != nullptr && !GetpModDoc()->IsChannelUnused(i))
+#elif defined(MPT_BUILD_CONVERTER)
+			|| ((i == tempoChannel || i == globalVolChannel) && hasEvents(i))
 #endif // MODPLUG_TRACKER
 			)
 		{
@@ -1408,6 +1422,25 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 			}
 		}
 	}
+#elif defined(MPT_BUILD_CONVERTER)
+	// Pack the active channels before writing to formats with fewer channels.
+	const auto oldChannels = GetNumChannels();
+	auto settings = ChnSettings;
+	ChnSettings.resize(channels.size());
+	for(size_t c = 0; c < channels.size(); ++c)
+		ChnSettings[c] = settings[channels[c]];
+	for(auto &pat : Patterns)
+	{
+		if(!pat.IsValid())
+			continue;
+		std::vector<ModCommand> data;
+		data.reserve(pat.GetNumRows() * channels.size());
+		for(ROWINDEX row = 0; row < pat.GetNumRows(); ++row)
+			for(auto chn : channels)
+				data.push_back(pat.GetData()[row * oldChannels + chn]);
+		pat.SetData(std::move(data));
+	}
+	AddToLog(LogWarning, U_("MIDI import does not load a sound bank. Instruments may be silent."));
 #endif // MODPLUG_TRACKER
 	return true;
 }

@@ -6,7 +6,7 @@ import { Column, Container, Row } from '../components/Grid';
 import Sponsors from '../components/Sponsors';
 
 
-const LATEST_VERSION = '5.0.0';
+const LATEST_VERSION = '5.0.0-beta2';
 
 
 const DownloadLink = ({ arch }) => {
@@ -21,6 +21,11 @@ const DownloadLink = ({ arch }) => {
 		filename = 'linux.tar.gz';
 		label = 'Linux';
 		icon = 'fa-linux';
+		break;
+	case 'src':
+		filename = 'src.zip';
+		label = 'Source Code';
+		icon = 'fa-code';
 		break;
 	case 'windows':
 		filename = 'windows.zip';
@@ -48,7 +53,7 @@ const Download = () =>
 						<h1>Download Premake</h1>
 						<p>
 							Premake is a self-contained, single file command line executable which should build and run pretty much everywhere.
-							See <Link to="/docs/Using-Premake">Using Premake</Link> for usage instructions and help getting started.
+							See <Link to="/docs/using-premake">Using Premake</Link> for usage instructions and help getting started.
 						</p>
 						<p>
 							The latest released version is <b>v{LATEST_VERSION}</b>. <Link to="https://github.com/premake/premake-core/releases">See all releases</Link>.
@@ -69,6 +74,14 @@ const Download = () =>
 					</Column>
 					<Column>
 						<h3>Build It Yourself</h3>
+						<p>
+							The source code package includes project files for all supported toolsets.
+							See <Link to="https://github.com/premake/premake-core/blob/master/BUILD.txt">BUILD.txt</Link> for
+							build instructions.
+						</p>
+						<ul className="download-links">
+							<DownloadLink arch="src" />
+						</ul>
 						<p>
 							The latest sources (without prebuilt project files) are available
 							on <Link to="https://github.com/premake/premake-core">GitHub</Link>.

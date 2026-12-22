@@ -8,23 +8,8 @@ buildaction ("action")
 
 For C/C++, `action` is the name of the MSBuild action as defined by the vcxproj format; eg: `ClCompile`, `FxCompile`, `None`, etc, and may refer to any such action available to MSBuild.
 
-| Action          | Description                                                                      |
-|-----------------|----------------------------------------------------------------------------------|
-| ClInclude       | Treat the file as an include file.                                               |
-| ClCompile       | Treat the file as source code; compile and link it.                              |
-| FxCompile       | Treat the file as HLSL shader source code; compile and link it.                  |
-| None            | Do nothing with this file.                                                       |
-| ResourceCompile | Copy/embed the file with the project resources.                                  |
-| CustomBuild     | Treat the file as custom build code; compile and optionally link it.             |
-| Midl            | Treat the file as MIDL source code; compile and link it.                         |
-| Masm            | Treat the file as MASM source code; compile and link it.                         |
-| Image           | Treat the file as an Image.                                                      |
-| Natvis          | Treat the file as Natvis source; use it for custom data layouts while debugging. |
-| AppxManifest    | Treat the file as AppX Manifest; required for UWP applications.                  |
-| Copy            | Copy the file to the target directory.                                           |
-
 For C# projects, `buildaction` behaviour is special to support legacy implementation.
-In C#, `action` can be one of
+In C#, `action` is one of
 
 | Action      | Description                                                           |
 |-------------|-----------------------------------------------------------------------|
@@ -37,9 +22,6 @@ In C#, `action` can be one of
 | None        | Do nothing with this file.                                            |
 | Resource    | Copy/embed the file with the project resources.                       |
 | UserControl | Treat the source file as [visual user control][2].                    |
-| custom:{str}| Use contents of {str} verbatim as the build action.                   |
-
-If not matched by any of the above, the Action falls back to None.
 
 The descriptive actions such as **Component**, **Form*, and **UserControl** are only recognized by Visual Studio, and may be considered optional as Visual Studio will automatically deduce the types when it first examines the project. You only need to specify these actions to avoid unnecessary modifications to the project files on save.
 
@@ -51,7 +33,7 @@ File configurations.
 
 Build actions are currently supported for C/C++ and C# projects.
 
-`Compile`, `Copy`, `Embed`, and `None` are available in Premake 4.4 or later. All actions are available in Premake 5.0.0-alpha1 or later.
+`Compile`, `Copy`, `Embed`, and `None` are available in Premake 4.4 or later. All actions are available in Premake 5.0 or later.
 
 ## Examples ##
 

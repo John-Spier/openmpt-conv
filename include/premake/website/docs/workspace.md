@@ -32,6 +32,6 @@ workspace "MyWorkspace"
 
 * [project](project.md)
 * [group](group.md)
-* [filter](filter.md)
+* [configuration](configuration.md)
 * [location](location.md)
 * [filename](filename.md)

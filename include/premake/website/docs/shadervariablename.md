@@ -1,20 +1,20 @@
-Specifies a name for the variable name in the header file.
+shadervariablename - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-shadervariablename ("value")
+shadervariablename (value)
 ```
 
 ### Parameters ###
 
-`value` name of the variable name in the header file.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project and file configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 

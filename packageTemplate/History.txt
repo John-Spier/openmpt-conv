@@ -33,6 +33,338 @@ Got questions, comments or bug reports? Visit https://openmpt.org/ where you can
 find our issue tracker and forums.
 
 
+v1.32.13.00 (19 December 2026, revision 26333)
+----------------------------------------------
+Pattern tab:
+- [Fix] <js> Volume column tone portamento effect memory was not applied properly during seeking, causing notes to play at the wrong pitch when resuming playback.
+
+Sample tab
+- [Fix] <js> Fixed icon and button size mismatch in waveform view toolbar on high-DPI displays.
+- [Fix] <js> Fixed possible crash when trying to read FLAC samples containing truncated RIFF WAVE metadata, or FLAC files containing frames with fewer or more channels than the file header indicated.
+- [Fix] <js> Fixed possible crash with malformed OGG Vorbis files.
+- [Fix] <js> Fixed possible crash when decoding samples through Media Foundation.
+
+Instrument tab
+- [Fix] <js> Fixed icon and button size mismatch in envelope view toolbar on high-DPI displays.
+- [Fix] <js> OpenMPT crashed when running out of free sample slots while reading ITI or XI instruments.
+- [Fix] <js> Fixed potential crashes when reading SFZ files.
+
+VST / DMO Plugins
+- [Fix] <js> Cached shell ID wasn't updated after loading a plugin in cases where the ID no longer matched, potentially causing the wrong plugin to be loaded when reopening the module file.
+- [Fix] <js> The MIDI Mapping dialog did not display mappings for the last plugin slot correctly.
+- [Fix] <js> Receiving MIDI data from a plugin whose output was routed to an empty plugin slot (e.g. missing plugin) or otherwise invalid plugin slot could lead to a crash.
+- [Fix] <js> Module files containing malformed plugin routing information could lead to a crash when moving / cloning plugins.
+- [Fix] <js> Fixed crash when applying legacy plugin pitch bend behaviour to an instrument with a pitch wheel depth of 0.
+- [Fix] <js> For DMO parameters with more than two enum values, the wrong parameter value could be displayed in the editor.
+
+MPTM
+- [Fix] <js> Possible crash when trying to play a malicious file with extremely high ticks per row count.
+
+IT
+- [Fix] <js> When changing between samples within a multisampled instrument using a note without instrument number, the global volume of the new sample was not applied (http://bugs.openmpt.org/view.php?id=1999).
+
+XM
+- [Imp] <js> Detect files saved with UNMO3 and IT2XM, which were previously identified as saved with ModPlug Tracker. Fixes playback of zabutom's "where do i start" (MO3 extracted from iHyper musicdisk, converted to XM) in particular on the last pattern.
+- [Fix] <js> Better emulation of FT2's period clamping / wrap-around behaviour with Portamento Down effects.
+
+Other formats
+- [Imp] <js> STK: Improve detection heuristics for command 0 arpeggio. Fixes "This is Funk" by Future Freak, and various other files (http://bugs.openmpt.org/view.php?id=1996).
+- [Fix] <js> AMS: A shadow instrument reference to an instrument after some other sample-less instrument caused the wrong sample data to be copied.
+- [Fix] <js> UNIC: Order list length was incorrect for modules where the pattern count and order list length didn't match up.
+- [Fix] <js> Fixed possible crash with malformed OGG Vorbis samples in MO3 and OXM files.
+- [Fix] <js> MDL: Pattern names were not imported properly in early MDL files.
+- [Fix] <js> MED: Fixed possible crash with MED arpeggio after switching to a new instrument with tone portamento.
+- [Fix] <js> MID: In overly long MIDI files, pattern contents that would be placed past the 65536th order could overwrite previous orders, and sometimes also cause a crash.
+- [Fix] <js> MT2: Fixed possible hang when reading malformed files.
+
+Misc
+- [New] <js> Added hidden setting "Display.ShowQuickStart" to hide the Quick Start / Project Assistant window (http://bugs.openmpt.org/view.php?id=2002).
+- [Fix] <js> Song length estimation could disturb real-time playback in songs using modern tempo mode (and vice versa).
+
+Bundled plugins
+- [Imp] <js> LFO Plugin: Duplicate MIDI CC values are no longer sent to avoid congestion when routing to a physical MIDI output (http://bugs.openmpt.org/view.php?id=2000).
+- [Fix] <js> MIDI I/O Plugin: When "Internal OpenMPT Output" was used, it was no longer visibly selected when re-opening the plugin editor.
+- [Fix] <js> MIDI I/O Plugin: The MIDI dump edit field was limited to 32767 characters. Longer dumps could be loaded, but not be edited.
+
+Third-Party Libraries
+- [Imp] Update LAME (v4.1), mpg123 (v1.34.1), unrar (v7.3.3) and zlib (v1.4)
+
+
+v1.32.12.00 (31 October 2026, revision 25836)
+---------------------------------------------
+Pattern tab:
+- [Fix] <js> Volume column portamento effect memory was not updated properly during seeking, causing notes to play at the wrong pitch when resuming playback.
+
+Sample tab
+- [Fix] <js> Mix paste / Insert paste didn't keep the sample path of the original sample.
+- [Fix] <jh & js> Fixed potential crash when loading malformed IMA ADPCM encoded WAV samples, and improved correctness of IMA ADPCM decoder, including broken stereo samples written with libsndfile.
+- [Fix] <jh> FLAC samples with a non-multiple-of-8 bit depth were loaded too quietly.
+- [Fix] <jh> Fixed potential crash when loading FLAC samples containing bit depth changes mid-stream.
+
+Instrument tab
+- [Fix] <js> Fixed crash when receiving pitch bend messages via MIDI (tx pastel).
+
+MPTM
+- [Fix] <jh> Fixed potential crash when reading malformed Geometric tunings (old format).
+
+Stream Export
+- [Fix] <jh> When writing ID3v2.3 tags using LAME API (this is not the default configuration), write full UTF-16 instead of truncating to ISO8859-1 encoding.
+
+Misc
+- [Fix] <js> SF2: Allow loading samples with undefined "linked" sample type (http://bugs.openmpt.org/view.php?id=1988).
+- [Fix] <js> Fixed crash when launching OpenMPT with a file as command-line parameter that fails to load, while then also trying to open a second file (e.g. via Explorer).
+
+Third-Party Libraries
+- [Imp] Update LAME (v4.0)
+
+
+v1.32.11.00 (15 August 2026, revision 25566)
+--------------------------------------------
+General Tab
+- [Fix] <js> Fixed possible crash when hovering unavailable channel controls (with fewer than four channels active on the tab).
+
+Pattern tab
+- [Fix] <js> Parameter Editor: The display of rows that were not visible in the pattern editor was not updated properly while modifying (http://bugs.openmpt.org/view.php?id=1982).
+
+IT
+- [Fix] <js> Due to an Impulse Tracker bug in Compatible Gxx mode, Envelope Carry may not resume the envelope from the correct position when there is both an instrument number and tone portamento next to a note.
+
+XM
+- [Imp] <js> NitroTracker ignores instrument numbers where there is no note next to them, so they are no longer imported. Fixes various NitroTracker-made XMs such as notominous-a19.xm.
+
+Other formats
+- [Mod] <js> STK: Loosen heuristics a bit to allow STK.CRB-GreatMuzaxs6 to load.
+- [Fix] <js> GT2: Loading file versions 6 and later was broken since OpenMPT 1.32.01.00.
+
+Misc
+- [Imp] <js> Enforce Windows 11's MIDI service to start up when OpenMPT launches, to avoid UI hangs when the user tries to use some MIDI functionality for the first time.
+
+Third-Party Libraries
+- [Imp] Update lhasa (v0.6.0) and mpg123 (v1.33.7)
+
+
+v1.32.10.00 (17 May 2026, revision 25321)
+-----------------------------------------
+Pattern tab
+- [Fix] <js> Fixed possible crash when trying to display a very long plugin parameter name in the status bar.
+
+Sample tab
+- [Imp] <js> Add Silence / Resize: Entered milliseconds values can now be fractional.
+- [Fix] <js> Resampling with r8brain could introduce unwanted ringing artifacts at the end of the sample.
+
+VST / DMO Plugins
+- [Fix] <js> OpenMPT 1.32.09.00 reported incorrect PPQ positions to plugins, resulting in wild position fluctuations (http://forum.openmpt.org/index.php?topic=7465.0).
+
+Other formats
+- [Fix] <js> ULT: Sustain loops were stopped after a portamento (http://bugs.openmpt.org/view.php?id=1967).
+
+Audio I/O
+- [Fix] <js> When using ASIO with hardware timing, it was possible that GUI updates were not synchronized properly with audio.
+
+Misc
+- [Imp] <js> Improved screen reader accessibility in Add Silence / Resize and various Export dialogs.
+- [Fix] <js> Fixed potential input focus issues in various parts of the user interface.
+
+Bundled plugins
+- [Fix] <jh> FXP preset files for the SymMOD echo could not be restored, and preset files for the DigiBooster Pro Echo could only be restored in 32-bit builds of OpenMPT (http://bugs.openmpt.org/view.php?id=1966).
+- [Fix] <js> MIDI I/O Plugin: Editing a MIDI macro during playback could potentially cause nonsensical MIDI messages to be sent or even a crash.
+
+Third-Party Libraries
+- [Imp] Update mpg123 (v1.33.5) and unrar(v7.2.6)
+
+
+v1.32.09.00 (1 April 2026, revision 25160)
+------------------------------------------
+VST / DMO Plugins
+- [Fix] <js> In OpenMPT 1.32.07.00 and 1.32.08.00, trying to play notes from a bridged plugin window could cause a crash (http://bugs.openmpt.org/view.php?id=1962).
+- [Fix] <js> The PPQ position reported to plugins was not updated if a module tick spanned multiple VST processing calls.
+
+Other formats
+- [Fix] <js> MID: Continued SysEx events on a MIDI track currently mapped to anything but the first MIDI port were treated like the start of a SysEx message instead.
+
+Misc
+- [Fix] <js> Since OpenMPT 1.32.01.00, spin buttons in the main toolbar could disappear when locking the screen or invoking a UAC prompt (http://bugs.openmpt.org/view.php?id=1929).
+
+Bundled plugins
+- [Fix] <js> MIDI I/O Plugin: Sometimes, multiple duplicate Song Position Pointer messages were sent.
+
+
+v1.32.08.00 (24 March 2026, revision 25097)
+-------------------------------------------
+Playback
+- [Fix] <js> A regression in OpenMPT 1.32.07.00 caused some chip sample loops to be detuned, most notably in MOD files.
+
+
+v1.32.07.00 (22 March 2026, revision 25055)
+-------------------------------------------
+Pattern tab
+- [Mod] <js> Effect info now shows volume and panning volume command parameters as both hex and decimal if hex volume column was enabled (http://bugs.openmpt.org/view.php?id=1943).
+- [Fix] <js> Effect info for volume command panning was shown in decimal even if hex volume column was enabled (http://bugs.openmpt.org/view.php?id=1943).
+- [Fix] <js> Choosing "Copy Pattern" from the order list context menu always copied the currently displayed pattern, not the one on which the context menu was invoked.
+
+VST / DMO Plugins
+- [Imp] <js> Plugin editors can now receive SysEx messages from OpenMPT's MIDI recording.
+- [Fix] <js> Work around apparently broken channel negotiation in MaxSynths DR-910 plugin (http://forum.openmpt.org/index.php?topic=7442.0).
+
+Playback
+- [Fix] <js> Avoid potential read past end of sample data in a specific combination of reverse sample playback + offset past sample loop.
+
+MOD
+- [Fix] <js> ProTracker arpeggio wraparound results in an effective period of 65536 on Paula, not pausing the sample entirely (tx eightbitbubsy).
+
+Other formats
+- [Fix] <js> ULT: Loop points were incorrectly limited for 16-bit samples (http://bugs.openmpt.org/view.php?id=1953).
+
+Misc
+- [Fix] <js> MIDI Recording: On recent versions of Windows 11, MIDI recording stopped working after receiving a SysEx message (http://forum.openmpt.org/index.php?topic=7456.0).
+- [Fix] <js> MIDI Export: Exporting from MOD or S3M did not correctly export implicit note-offs when playing a new note on the same channel (http://bugs.openmpt.org/view.php?id=1946).
+- [Fix] <js> Keyboard Settings: The instrument note map category was missing (http://bugs.openmpt.org/view.php?id=1945).
+- [Fix] <js> Display Settings: Changing DPI awareness didn't mark the settings page as modified.
+
+Third-Party Libraries
+- [Imp] Update libopusenc (v0.3), mpg123 (v1.33.4), opus (v1.6.1), unrar(v7.2.4) and zlib (v1.3.2)
+
+
+v1.32.06.00 (14 December 2025, revision 24626)
+----------------------------------------------
+Sample tab
+- [Imp] <js> Shift-clicking the loop start / end spin buttons now moves the loop points finely, instead of snapping to the next self-similar point (tx Platonist).
+- [Fix] <js> Using Shift to move loop or cue points when zoomed into the sample actually accelerated mouse movement, so it was no longer "fine" movement as intended.
+
+Other formats
+- [Fix] <js> PT36: Some MODs with samples larger than 64k inside PT36 containers were not read correctly (tx AliceLR).
+
+Stream Export
+- [Fix] <js> Exporting the same module multiple times (or exporting individual instruments / channels) could lead to files differing in length by one sample when using modern tempo mode.
+
+Misc
+- [Fix] <jh> Fixed crash when saving IT / MPTM files and shutting down OpenMPT on Wine 10.20 and potentially Wine 11.1 (http://bugs.openmpt.org/view.php?id=1933).
+- [Fix] <js> MIDI Export: Choosing the percussion channel for an instrument and then keeping "Mapped" mode selected and never manually touching the dropdown menu resulted in wrong MIDI percussion notes to be exported.
+
+
+v1.32.05.00 (9 November 2025, revision 24406)
+---------------------------------------------
+Pattern tab
+- [Fix] <js> Since OpenMPT 1.31, having both "Continuous scroll" and "Cursor wrap in pattern editor" disabled, jumping by beat or measure no longer jumped to the first or last row of the pattern and instead stayed on the current row if it was close to the start / end than a beat / measure (http://forum.openmpt.org/index.php?topic=7374.0).
+- [Fix] <js> Transposing a selection didn't refresh the (potentially changed) default volume display if the selection of the last channel didn't contain the volume column.
+- [Fix] <js> Automatically hiding the volume column didn't work for newly-created MODs (http://bugs.openmpt.org/view.php?id=1928).
+
+Sample tab
+- [New] <js> Added option to slice a sample at grid points instead of cue points, including a keyboard shortcut (http://forum.openmpt.org/index.php?topic=7376.0).
+- [Fix] <js> Since OpenMPT 1.31.14.00, fine adjustment of sustain loop start / end was broken.
+
+Instrument tab
+- [Fix] <js> Sample Map dialog: Fixed font scaling in the keyboard display when moving the window between screens with different DPI settings.
+
+IT
+- [Mod] <js> Files are no longer interpreted as ModPlug-made (thus disabling all compatibility settings) just because instrument extensions are found (no such files are currently known to exist in the wild).
+
+Third-Party Libraries
+- [Imp] Update ancient (v2.3.0), mpg123 (v1.33.3) and unrar (v7.2.1)
+
+
+v1.32.04.00 (6 September 2025, revision 24138)
+----------------------------------------------
+Pattern tab
+- [Fix] <js> Find & Replace: Selecting a Transpose value of -4 or -5 caused the replace tab to assume that the replacement note was a PC event (tx cs127).
+- [Fix] <js> Find & Replace: When finding a PC event and replacing it with a regular note, the instrument / volume fields were not always updated correctly (tx cs127).
+- [Fix] <js> Quick Channel Settings: Avoid keyboard focus trap when navigating to the first or last channel and the keyboard focus was on one of the previous / next channel controls.
+- [Fix] <js> The order list focus rectangle was sometimes not drawn with the correct colors.
+
+Sample tab
+- [Imp] <js> Added keyboard shortcuts for toggling loop types (http://forum.openmpt.org/index.php?topic=7354.0).
+- [Fix] <js> Sample slicing did not adjust the sustain loop points in the sliced samples, and did not reset the "Keep sample on disk" setting.
+
+IT
+- [Fix] <js> Even when the filter cutoff envelope is stopped before its first tick is applied, the filter should still be activated (http://bugs.openmpt.org/view.php?id=1914).
+
+Audio I/O
+- [Fix] <js> It was possible that OpenMPT could crash when stopping playback of a module when using bridged plugins in combination with certain ASIO drivers, likely since OpenMPT 1.31.10.00 (tx coda).
+
+Misc
+- [Imp] <js> Quick Start Dialog: Collapsed status of item groups is now memorized (http://bugs.openmpt.org/view.php?id=1916).
+- [Imp] <jh> On Windows XP and Wine 3.12 and older, messages with "don't show again" option now offer control over whether they should be shown again.
+- [Imp] <jh> Wine integration now supports RtAudio 6.
+- [Imp] <js> Several numeric input fields no longer allow arbitrary text to be entered into them.
+- [Mod] <js> In export dialogs, the currently active subsong is now chosen for export by default.
+- [Fix] <jh> Wine integration was broken on Wine 10.13 due to a Wine regression.
+
+Third-Party Libraries
+- [Imp] Update lhasa (v0.5.0), mpg123 (v1.33.2) and unrar (v7.1.10)
+
+
+v1.32.03.00 (19 July 2025, revision 23823)
+------------------------------------------
+Playback
+- [Fix] <js> Avoid potential read past end of sample data in a specific combination of reverse sample playback + offset past sample loop.
+- [Fix] <js> Since OpenMPT 1.32.01.00, swapping between samples on the rear channels could introduce a click on the front channels.
+
+IT
+- [Fix] <js> Volume column slides no longer propagate their effect memory to the regular effect column volume slides.
+
+Other formats
+- [Imp] <js> FC: Allow files with a sequence size of 0 to load (fixes a broken copy of cult.smod).
+
+Misc
+- [Mod] <js> To improve accessibility, keyboard focus is now only returned to the lower editor views if the last input method before an interaction in the upper view was done through the mouse. If the last interaction was through the keyboard instead, the keyboard focus remains there (http://forum.openmpt.org/index.php?msg=51008).
+- [Mod] <js> Keyboard Settings: A pointless warning sound was played when adding the first shortcut for a command
+- [Fix] <js> Keyboard Settings: Since OpenMPT 1.32.01.00, the first command in the command list was no longer selected for keyboard navigation (http://bugs.openmpt.org/view.php?id=1908).
+- [Fix] <jh> Wine Integration is no longer offered on Wine 10.11 due to a Wine bug breaking it (http://bugs.openmpt.org/view.php?id=1904).
+
+Third-Party Libraries
+- [Imp] Update UnRAR (v7.1.8)
+
+
+v1.32.02.00 (29 June 2025, revision 23657)
+------------------------------------------
+Tree view
+- [Fix] <js> Since OpenMPT 1.32.01.00, the MIDI input focus remained on the tree view after dragging an instrument to a sample or instrument editor, while keyboard input focus was on the editor (http://bugs.openmpt.org/view.php?id=1899).
+
+Pattern tab
+- [Imp] <js> Added keyboard shortcuts for expanding and shrinking patterns (default: Ctrl + Alt + E / D).
+
+Sample tab
+- [Imp] <jh> FLAC encoding can now be configured to be multithreaded, using all available CPU cores, by toggling the hidden setting "Sample Editor.FLACMultithreading".
+
+Instrument tab
+- [Fix] <cs127> When saving an ITI file, parts of the volume envelope were damaged (http://github.com/OpenMPT/openmpt/pull/32).
+- [Fix] <js> Switching between envelopes using keyboard shortcuts didn't update accessible announcements (http://bugs.openmpt.org/view.php?id=1892).
+
+Playback
+- [Fix] <js> Previewing a sample, instrument or pattern note after pausing playback in a module using synth instruments continued playing those synth instruments (tx squeaktoy).
+
+MPTM
+- [Fix] <js> Inserting / duplicating / moving sequences reset the default tempo and speed for all sequences (http://forum.openmpt.org/index.php?topic=7345.0).
+
+IT
+- [Fix] <js> Picking up a note after a Note Cut effect through a lone instrument number restores the original note pitch without any portamento slides, as if there was a note.
+- [Fix] <js> If there is a note and a tone portamento next to a Note Cut effect, the Note Cut is not executed - unless there is also a row delay effect and we are on the second repetition of the row.
+
+S3M
+- [Mod] <js> Old ModPlug Tracker versions allowed the 28th character of sample names to be used. Such sample names are now displayed correctly again.
+
+Other formats
+- [Fix] <js> MED: When triggering a synth note with a Synth Jump command on the same row, the initial speed command was not executed (http://www.un4seen.com/forum/?msg=145046).
+
+Stream Export
+- [Imp] <js> The currently active subsong is now selected by default for the single subsong export mode. This also applies to OPL and MIDI export (http://forum.openmpt.org/index.php?topic=7340.0).
+- [Imp] <js> In export dialogs, the song index within the selected sequence is now also shown (http://forum.openmpt.org/index.php?topic=7340.0).
+- [Imp] <jh> FLAC encoding is now multithreaded by default, using all available CPU cores. Can be disabled by toggling the hidden setting "Export.FLACMultithreading".
+
+Misc
+- [Imp] <js> Main toolbar: Icon groups can now be hidden as well. At least one icon group needs to be always visible, though (http://bugs.openmpt.org/view.php?id=1889).
+- [Imp] <js> Added help button to Setup dialog title bar.
+- [Imp] <js> A few more icons are now inverted when using dark themes.
+- [Imp] <js> Added a default key binding for Toggle Between Upper / Lower View (Ctrl + Shift + Tab).
+- [Imp] <js> TCB has been added to list of recognized file extensions for TCB Tracker modules. Both ModLand and Fujiology use .TCB instead of the canonical .MOD extension.
+- [Fix] <js> Estimate Song Length: Subsong start order format was not adhering to the "Display rows / orders in hex" setting.
+- [Fix] <js> Large parts of the GUI were broken in XP / Vista builds when running them on Windows 10 version 1607 or newer. (http://bugs.openmpt.org/view.php?id=1887).
+- [Fix] <js> On Windows XP / Vista and Wine versions older 3.13, message boxes there were supposed to only show once were always shown instead.
+
+Third-Party Libraries
+- [Imp] Update miniz (v3.0.2), mpg123 (v1.33.0) and ogg (v1.3.6)
+
+
 v1.32.01.00 (31 May 2025, revision 23242)
 -----------------------------------------
 Tree view
@@ -384,7 +716,7 @@ Stream Export
 - [Fix] <js> Aborting was not possible during the normalization step.
 
 Misc
-- [Imp] <js> Keyboard Config Dialog: New shortcuts are now accepted by pressing the new "Set" button or by double-clicking into the shortcut field to improve accesibility (http://bugs.openmpt.org/view.php?id=1825).
+- [Imp] <js> Keyboard Settings: New shortcuts are now accepted by pressing the new "Set" button or by double-clicking into the shortcut field to improve accesibility (http://bugs.openmpt.org/view.php?id=1825).
 - [Mod] <js> "Find MPT Hacks" now detects IT instruments with fadeout values that are not multiples of 32, and warns about patterns shorter than 32 rows.
 - [Fix] <js> The "update available" tooltip could cause a really long hang if the previous OpenMPT session was ended in a minimized window state (http://bugs.openmpt.org/view.php?id=1723).
 - [Fix] <js> Prevent "Close All" keyboard shortcut from being activated when a dialog is open. It was not possible to close any files in this situation, but the modified status of all files was reset.
@@ -629,7 +961,7 @@ Misc
 - [Fix] <js> Opening links through the Open File / Save File dialogs could lead to a crash (http://bugs.openmpt.org/view.php?id=1739).
 - [Fix] <js> Allow end-of-tune optimizations for XM F00 command to also work with MIDI / OPL export (http://bugs.openmpt.org/view.php?id=1741).
 - [Fix] <jh> OpenMPT no longer ran on Windows N editions without the Media Feature Pack installed since OpenMPT 1.31.01.00 (http://bugs.openmpt.org/view.php?id=1749).
-- [Fix] <js> Keyboard configuration: Switching between categories broke in OpenMPT 1.31.04.00.
+- [Fix] <js> Keyboard Settings: Switching between categories broke in OpenMPT 1.31.04.00.
 - [Fix] <js> Moving a plugin didn't update its MIDI mapping directives.
 - [Fix] <js> MIDI Export: Exported drum keys were off by one since OpenMPT 1.30.03.00 unless Mapped mode was chosen.
 - [Fix] <js> Copying an instrument from another module (through the tree view or when appending modules) that referenced a tuning didn't copy that tuning over to the current module, eventually leading to a crash when the other module was closed.
@@ -662,7 +994,7 @@ Bundled plugins
 Misc
 - [Imp] <js> MIDI pitch bend is now applied to samples outside of the pattern view as well (e.g. sample / instrument / comments tab).
 - [Fix] <js> Improve scrolling support for laptops with precision touchpads (http://bugs.openmpt.org/view.php?id=1638).
-- [Fix] <js> Clear find text boxes in keyboard configuration when manually switching categories dropdown to avoid inconsistent display.
+- [Fix] <js> Clear find text boxes in keyboard settings when manually switching categories dropdown to avoid inconsistent display.
 
 Third-Party Libraries
 - [Imp] Update ancient (v2.1.1), Crypto++ (v8.8.0), FLAC (v1.4.3), unrar (v6.2.10) and zlib (v.1.3)
@@ -964,7 +1296,7 @@ Stream Export
 
 Misc
 - [New] <js> Added Play / Stop shortcut (http://bugs.openmpt.org/view.php?id=1619).
-- [Imp] <js> Keyboard configuration: If no choices are set, the Restore button now restores all default choices for the given shortcut (http://bugs.openmpt.org/view.php?id=1630).
+- [Imp] <js> Keyboard Settings: If no choices are set, the Restore button now restores all default choices for the given shortcut (http://bugs.openmpt.org/view.php?id=1630).
 - [Fix] <js> OPL Export: Pressing the Cancel button didn't abort the conversion process.
 - [Fix] <kk & js> Most keyboard shortcuts were not accessible with Microsoft's RDP client for iOS and potentially other virtual keyboards (http://bugs.openmpt.org/view.php?id=1634).
 
@@ -1731,7 +2063,7 @@ Other formats
 Misc
 - [Imp] <js> When inverting icons in high contrast / dark themes, only invert their brightness but keep the hue.
 - [Fix] <js> Since OpenMPT 1.29.01.00, Note Off / Cut / Fade shortcuts were missing in new installations, when resetting keys to defaults or when importing very old OpenMPT keyboard configurations (http://bugs.openmpt.org/view.php?id=1385).
-- [Fix] <js> Keyboard configuration: Fixed possible crash in the keyboard setup when resetting a key mapping while a separator item was focussed.
+- [Fix] <js> Keyboard Settings: Fixed possible crash in the keyboard setup when resetting a key mapping while a separator item was focussed.
 - [Fix] <js> MIDI Export: In "Melodic (any)" mode, exported MIDI channels were inconsistent between notes / tracker events and Zxx macros past channel 10 (http://forum.openmpt.org/index.php?topic=6504.0).
 
 Third-Party Libraries
@@ -5607,7 +5939,7 @@ Misc
 - [New] <js> Added "Close All" shortcut + menu item (tx Wayfinder).
 - [New] <js> Added Finnish FT2 style keymap by cce.
 - [Imp] <js> Shortcuts are not processed anymore when a message box is shown.
-- [Imp] <js> Keyboard Config Dialog: Added a button to restore default configuration and a text field for searching keyboard shortcuts by name.
+- [Imp] <js> Keyboard Settings: Added a button to restore default configuration and a text field for searching keyboard shortcuts by name.
 - [Imp] <js> Added "/Portable" command line switch, which saves all settings in OpenMPT's directory (just like "UseAppDataDirectory=0" in the [Paths] section of mptrack.ini).
 - [Imp] <js> Compatibility export menu item is now greyed out for S3M and MPTM modules.
 - [Imp] <js> Plugin Manager: Buttons have mnemonics now, keyboard handler is disabled while the dialog is open, and the plugin list does not collapse anymore when removing a plugin (http://bugs.openmpt.org/view.php?id=186).
@@ -7504,7 +7836,7 @@ v1.16.0214a
 - [New] <ec> polyphase resampler tuning and fixes (enabled polyphase on filtered samples...)
 - [New] <rf> Added "copy and lose selection" command as a general pattern command, for those who like the cursor to be restored when they copy.
              You obviously don't have to map a key to this command if you don't want to use it.
-- [New] <rf> Automatic chord detection, a la Ericus: Assuming you're in a channel with note recording enabled and you have other channels with note recording enabled, if you hit two note keys within a given time, MPT should put the notes on the same row. You can set the interval time in keyboard config dialog.
+- [New] <rf> Automatic chord detection, a la Ericus: Assuming you're in a channel with note recording enabled and you have other channels with note recording enabled, if you hit two note keys within a given time, MPT should put the notes on the same row. You can set the interval time in keyboard settings.
 - [Mod] <rf> added button on wave writer dialog to open player settings rather than checkbox to enable "HQ resampling".
 - [Mod] <ec> new internal instrument format
 - [Mod] <rf> MIDI-In now uses same note entry code as normal keyboard note entry. (tx Squirrel Havoc)

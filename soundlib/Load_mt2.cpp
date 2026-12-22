@@ -756,6 +756,7 @@ bool CSoundFile::ReadMT2(FileReader &file, ModLoadingFlags loadFlags)
 		}
 	}
 
+#ifndef NO_PLUGINS
 	// Now that we have both the track settings and plugins, establish the track routing by applying the same plugins to the source track as to the target track:
 	for(CHANNELINDEX c = 0; c < GetNumChannels(); c++)
 	{
@@ -780,6 +781,7 @@ bool CSoundFile::ReadMT2(FileReader &file, ModLoadingFlags loadFlags)
 			}
 		}
 	}
+#endif // NO_PLUGINS
 
 	// Read drum channels
 	INSTRUMENTINDEX drumMap[8] = { 0 };
@@ -982,13 +984,11 @@ bool CSoundFile::ReadMT2(FileReader &file, ModLoadingFlags loadFlags)
 			{
 				// VSTi / MIDI synth enabled
 				mptIns->nMidiChannel = synthData.midiChannel + 1;
+				mptIns->nMixPlug = static_cast<PLUGINDEX>(synthData.device + 1);
 				if(synthData.device < 0)
 				{
 					// TODO: This is a MIDI device - maybe use MIDI I/O plugin to emulate those?
 					mptIns->nMidiProgram = synthData.midiProgram + 1;	// MT2 only seems to use this for MIDI devices, not VSTis!
-				} else MPT_MAYBE_CONSTANT_IF(synthData.device < MAX_MIXPLUGINS)
-				{
-					mptIns->nMixPlug = static_cast<PLUGINDEX>(synthData.device + 1);
 				}
 				if(synthData.transpose)
 				{

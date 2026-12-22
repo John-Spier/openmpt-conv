@@ -125,10 +125,9 @@ void GlobalLogger::SendLogMessage(const mpt::source_location &loc, LogLevel leve
 	#if defined(MODPLUG_TRACKER) && !defined(MPT_BUILD_WINESUPPORT)
 #if MPT_OS_WINDOWS
 		static uint64 s_lastlogtime = 0;
-		mpt::chrono::default_system_clock::time_point cur = mpt::chrono::default_system_clock::now();
-		int64 cur_ms = mpt::chrono::default_system_clock::to_unix_nanoseconds(cur) / 1'000'000;
-		uint64 diff = cur_ms - s_lastlogtime;
-		s_lastlogtime = cur_ms ;
+		uint64 cur = mpt::Date::ANSI::Now();
+		uint64 diff = cur/10000 - s_lastlogtime;
+		s_lastlogtime = cur/10000;
 #else
 		uint64 cur = 0;
 		uint64 diff = 0;
@@ -143,7 +142,7 @@ void GlobalLogger::SendLogMessage(const mpt::source_location &loc, LogLevel leve
 			if(s_logfile)
 			{
 				mpt::IO::WriteText(*s_logfile, mpt::transcode<std::string>(mpt::logfile_encoding, MPT_UFORMAT("{}+{} {}({}): {} [{}]\n")
-					( mpt::Date::ToISO8601(mpt::Date::UTC_from_default(cur))
+					( mpt::Date::ANSI::ToUString(cur)
 					, mpt::ufmt::right(6, mpt::ufmt::dec(diff))
 					, file
 					, line
@@ -217,7 +216,7 @@ struct Entry {
 	Direction    Direction;
 };
 
-MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE static bool operator < (const Entry &a, const Entry &b) noexcept
+static MPT_FORCEINLINE bool operator < (const Entry &a, const Entry &b) noexcept
 {
 /*
 	return false
@@ -268,7 +267,7 @@ void Disable()
 	g_Enabled = false;
 }
 
-MPT_ATTR_NOINLINE MPT_DECL_NOINLINE void Trace(const mpt::source_location & loc, Direction direction) noexcept
+MPT_NOINLINE void Trace(const mpt::source_location & loc, Direction direction) noexcept
 {
 	// This will get called in realtime contexts and hot paths.
 	// No blocking allowed here.
@@ -320,8 +319,7 @@ bool Dump(const mpt::PathString &filename)
 	LARGE_INTEGER qpcNow;
 	qpcNow.QuadPart = 0;
 	QueryPerformanceCounter(&qpcNow);
-	mpt::chrono::default_system_clock::time_point time_system = mpt::chrono::default_system_clock::now();
-	uint64 time_unix_ns = mpt::chrono::default_system_clock::to_unix_nanoseconds(time_system);
+	uint64 ftNow = mpt::Date::ANSI::Now();
 
 	// sort according to index in case of overflows
 	std::stable_sort(Entries.begin(), Entries.end());
@@ -340,7 +338,7 @@ bool Dump(const mpt::PathString &filename)
 		qpcValid = true;
 	}
 
-	f << "Dump: " << mpt::transcode<std::string>(mpt::logfile_encoding, mpt::Date::ToISO8601(mpt::Date::UTC_from_default(time_system))) << std::endl;
+	f << "Dump: " << mpt::transcode<std::string>(mpt::logfile_encoding, mpt::Date::ANSI::ToUString(ftNow)) << std::endl;
 	f << "Captured events: " << Entries.size() << std::endl;
 	if(qpcValid && (Entries.size() > 0))
 	{
@@ -357,7 +355,7 @@ bool Dump(const mpt::PathString &filename)
 		std::string time;
 		if(qpcValid)
 		{
-			time = mpt::transcode<std::string>(mpt::logfile_encoding, mpt::Date::ToISO8601( mpt::Date::UTC_from_default( mpt::chrono::default_system_clock::from_unix_nanoseconds( time_unix_ns - static_cast<int64>( static_cast<double>(qpcNow.QuadPart - entry.Timestamp) * (1'000'000'000.0 / static_cast<double>(qpcFreq.QuadPart) ) ) ) ) ) );
+			time = mpt::transcode<std::string>(mpt::logfile_encoding, mpt::Date::ANSI::ToUString( ftNow - static_cast<int64>( static_cast<double>(qpcNow.QuadPart - entry.Timestamp) * (10000000.0 / static_cast<double>(qpcFreq.QuadPart) ) ) ) );
 		} else
 		{
 			time = MPT_AFORMAT("0x{}")(mpt::afmt::hex0<16>(entry.Timestamp));

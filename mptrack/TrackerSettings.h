@@ -463,7 +463,7 @@ template<> inline SettingValue ToSettingValue(const SampleEditorDefaultFormat &v
 }
 template<> inline SampleEditorDefaultFormat FromSettingValue(const SettingValue &val)
 {
-	mpt::ustring format = mpt::ToLowerCaseLocale(val.as<mpt::ustring>());
+	mpt::ustring format = mpt::ToLowerCase(val.as<mpt::ustring>());
 	if(format == U_("wav"))
 		return dfWAV;
 	if(format == U_("raw"))
@@ -564,14 +564,14 @@ template<> inline ProcessPriorityClass FromSettingValue(const SettingValue &val)
 }
 
 
-template<> inline SettingValue ToSettingValue(const mpt::chrono::default_system_clock::time_point &val)
+template<> inline SettingValue ToSettingValue(const mpt::Date::Unix &val)
 {
-	return SettingValue(mpt::ufmt::val(mpt::chrono::default_system_clock::to_unix_seconds(val)), "UnixTime");
+	return SettingValue(mpt::ufmt::val(mpt::Date::UnixAsSeconds(val)), "UnixTime");
 }
-template<> inline mpt::chrono::default_system_clock::time_point FromSettingValue(const SettingValue &val)
+template<> inline mpt::Date::Unix FromSettingValue(const SettingValue &val)
 {
 	MPT_ASSERT(val.GetTypeTag() == "UnixTime");
-	return mpt::chrono::default_system_clock::from_unix_seconds(mpt::parse<int64>(val.as<mpt::ustring>()));
+	return mpt::Date::UnixFromSeconds(mpt::parse<int64>(val.as<mpt::ustring>()));
 }
 
 struct FontSetting
@@ -987,7 +987,6 @@ public:
 
 	// Broken Plugins Workarounds
 
-	Setting<bool> BrokenPluginsWorkaroundSyncStartupCrashRecovery;
 	Setting<bool> BrokenPluginsWorkaroundVSTMaskAllCrashes;
 	Setting<bool> BrokenPluginsWorkaroundVSTNeverUnloadAnyPlugin;
 
@@ -997,7 +996,7 @@ public:
 
 	Setting<bool> UpdateEnabled;
 	Setting<bool> UpdateInstallAutomatically;
-	Setting<mpt::chrono::default_system_clock::time_point> UpdateLastUpdateCheck;
+	Setting<mpt::Date::Unix> UpdateLastUpdateCheck;
 	Setting<int32> UpdateUpdateCheckPeriod_DEPRECATED;
 	Setting<int32> UpdateIntervalDays;
 	Setting<uint32> UpdateChannel;
@@ -1010,7 +1009,6 @@ public:
 	Setting<CString> UpdateIgnoreVersion;
 	Setting<bool> UpdateSkipSignatureVerificationUNSECURE;
 	Setting<std::vector<mpt::ustring>> UpdateSigningKeysRootAnchors;
-	Setting<int32> UpdatePortableBackend;
 
 #endif // MPT_ENABLE_UPDATE
 

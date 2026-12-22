@@ -13,11 +13,9 @@
 
 #include "openmpt/all/BuildSettings.hpp"
 #include "Globals.h"
-#include "MidiInputCallback.h"
 #include "Moddoc.h"
 #include "TrackerSettings.h"
 #include "../soundlib/modsmp_ctrl.h"
-#include "../tracklib/Types.h"
 
 
 OPENMPT_NAMESPACE_BEGIN
@@ -25,10 +23,10 @@ OPENMPT_NAMESPACE_BEGIN
 #define SMP_LEFTBAR_BUTTONS		8
 class OPLInstrDlg;
 
-class CViewSample: public CModScrollView, public IMidiInputCallback
+class CViewSample: public CModScrollView
 {
 public:
-	enum Flags : uint8
+	enum Flags
 	{
 		SMPSTATUS_MOUSEDRAG  = 0x01,
 		SMPSTATUS_KEYDOWN    = 0x02,
@@ -38,14 +36,14 @@ public:
 	};
 
 protected:
-	enum class PasteMode : uint8
+	enum class PasteMode
 	{
 		Replace,
 		MixPaste,
 		Insert
 	};
 
-	enum class HitTestItem : uint8
+	enum class HitTestItem
 	{
 		Nothing,
 		SampleData,
@@ -59,7 +57,7 @@ protected:
 		CuePointLast = CuePointFirst + mpt::array_size<decltype(ModSample::cues)>::size - 1,
 	};
 
-	enum class ScrollTarget : uint8
+	enum class ScrollTarget
 	{
 		Left,
 		Right,
@@ -79,40 +77,33 @@ protected:
 	int m_timelineInterval = 0;
 	decltype(ModSample::nC5Speed) m_cachedSampleRate = 8363;
 	FlagSet<Flags> m_dwStatus;
+	SmpLength m_dwBeginSel, m_dwEndSel, m_dwBeginDrag, m_dwEndDrag;
+	SmpLength m_dwMenuParam;
+	SmpLength m_nGridSegments = 0;
 	SAMPLEINDEX m_nSample = 1;
-	SmpLength m_dwMenuParam = 0;
-	SmpLength m_dwBeginSel = 0, m_dwEndSel = 0, m_dwBeginDrag = 0, m_dwEndDrag = 0;
-	SampleChannelSelection m_channelSelection = SampleChannelSelection::Both;
-	SampleChannelSelection m_menuChannelSelection = SampleChannelSelection::Both;
-
-	// Drag & Drop
 	HitTestItem m_dragItem = HitTestItem::Nothing;
-	SampleChannelSelection m_startDragChannelSelection = SampleChannelSelection::Both;
 	CPoint m_startDragPoint;
 	SmpLength m_startDragValue = MAX_SAMPLE_LENGTH;
 	bool m_dragPreparedUndo = false, m_fineDrag = false, m_forceRedrawWaveform = true, m_scrolledSinceLastMouseMove = false;
 
-	// Sample grid
-	SampleGridMode m_gridMode = SampleGridMode::NoGrid;
-	double m_gridSegments = 2.0;
-	double m_gridSpacing = 1000.0;
-	SampleLengthUnit m_gridUnit = SampleLengthUnit::Milliseconds;
-
 	// Sample drawing
-	CPoint m_lastDrawPoint{-1, -1};  // For drawing horizontal lines
-	int m_drawChannel = 0;           // Which sample channel are we drawing on?
+	CPoint m_lastDrawPoint;		// For drawing horizontal lines
+	int m_drawChannel;			// Which sample channel are we drawing on?
+
+	// Note-off event buffer for MIDI sustain pedal
+	std::array<std::vector<uint32>, 16> m_midiSustainBuffer;
+	std::bitset<16> m_midiSustainActive;
 
 	DWORD m_NcButtonState[SMP_LEFTBAR_BUTTONS];
 	std::array<SmpLength, MAX_CHANNELS> m_dwNotifyPos;
-	CModDoc::NoteToChannelMap m_noteChannel;  // Note -> Preview channel assignment
+	CModDoc::NoteToChannelMap m_noteChannel;	// Note -> Preview channel assignment
 
 public:
 	CViewSample();
 	DECLARE_SERIAL(CViewSample)
 
 protected:
-	MPT_ATTR_NOINLINE MPT_DECL_NOINLINE void SetModified(SAMPLEINDEX smp, SampleHint hint, bool updateAll, bool waveformModified);
-	void SetModified(SampleHint hint, bool updateAll, bool waveformModified) { SetModified(m_nSample, hint, updateAll, waveformModified); }
+	MPT_NOINLINE void SetModified(SampleHint hint, bool updateAll, bool waveformModified);
 	void UpdateScrollSize() { UpdateScrollSize(m_nZoom, true); }
 	void UpdateScrollSize(int newZoom, bool forceRefresh, SmpLength centeredSample = SmpLength(-1));
 	void UpdateOPLEditor();
@@ -128,16 +119,11 @@ protected:
 	void NoteOff(ModCommand::NOTE note);
 	void InvalidateSample(bool invalidateWaveform = true);
 	void InvalidateTimeline();
-	void SetCurSel(SmpLength begin, SmpLength end) { SetCurSel(begin, end, m_channelSelection); }
-	void SetCurSel(SmpLength begin, SmpLength end, SampleChannelSelection channelSel);
-	bool HasSelection() const noexcept { return m_dwEndSel > m_dwBeginSel; };
-	SampleChannelSelection SelectedChannel() const noexcept { return HasSelection() ? m_channelSelection : SampleChannelSelection::Both; }
+	void SetCurSel(SmpLength nBegin, SmpLength nEnd);
 	void ScrollToPosition(int x);
 	void DrawPositionMarks();
-	template <typename Tsample>
-	void DrawSampleData1(HDC hdc, int ymed, int cx, int cy, SmpLength len, SampleFlags uFlags, const Tsample *psample);
-	template <typename Tsample>
-	void DrawSampleData2(HDC hdc, int ymed, int cx, int cy, SmpLength len, SampleFlags uFlags, const Tsample *psample);
+	void DrawSampleData1(HDC hdc, int ymed, int cx, int cy, SmpLength len, SampleFlags uFlags, const void *pSampleData);
+	void DrawSampleData2(HDC hdc, int ymed, int cx, int cy, SmpLength len, SampleFlags uFlags, const void *pSampleData);
 	void DrawNcButton(CDC *pDC, UINT nBtn);
 	bool GetNcButtonRect(UINT button, CRect &rect) const;
 	UINT GetNcButtonAtPoint(CPoint point, CRect *outRect = nullptr) const;
@@ -156,10 +142,6 @@ protected:
 	template<class T>
 	T GetSampleValueFromPoint(const ModSample &smp, const CPoint &point) const;
 
-	// Returns Left, Right or Both
-	SampleChannelSelection GetChannelSelectionFromPoint(const CPoint &point, const ModSample &sample) const;
-	// Returns Left or Right
-	SampleChannelSelection GetChannelFromPoint(const CPoint &point, const ModSample &sample) const;
 	int GetZoomLevel(SmpLength length) const;
 	void DoZoom(int direction, const CPoint &zoomPoint = CPoint(-1, -1));
 	bool CanZoomSelection() const;
@@ -170,15 +152,10 @@ protected:
 
 	void OnMonoConvert(ctrlSmp::StereoToMonoMode convert);
 	void TrimSample(bool trimToLoopEnd);
-	void Convert8Bit(bool allSamples);
 
 	int CalcScroll(int &currentPos, int amount, int style, int bar);
 
-	int WaveformHeight() const noexcept { return m_rcClient.Height() - m_timelineHeight; }
-
 	SmpLength SnapToGrid(const SmpLength pos) const;
-	// Returns effective grid segment size, in samples
-	double GetGridSegmentSize(const ModSample &sample, const CSoundFile &sndFile) const;
 
 	// Returns index of preview channel if exactly one one is being previewed, CHANNELINDEX_INVALID otherwise.
 	CHANNELINDEX GetPreviewChannel() const;
@@ -191,13 +168,11 @@ public:
 	void OnInitialUpdate() override;
 	void UpdateView(UpdateHint hint, CObject *pObj = nullptr) override;
 	LRESULT OnModViewMsg(WPARAM, LPARAM) override;
-	bool OnDragonDrop(bool doDrop, const DRAGONDROP &dropInfo) override { return GetControlDlg()->OnDragonDrop(doDrop, dropInfo); }
+	BOOL OnDragonDrop(BOOL, const DRAGONDROP *) override;
 	LRESULT OnPlayerNotify(Notification *) override;
 	BOOL PreTranslateMessage(MSG *pMsg) override;
 	BOOL OnScrollBy(CSize sizeScroll, BOOL bDoScroll = TRUE) override;
 	INT_PTR OnToolHitTest(CPoint point, TOOLINFO *pTI) const override;
-	bool PreFilterMidiMessage(mpt::const_byte_span midiData) override;
-	void OnMidiMessage(mpt::const_byte_span midiData) override;
 	//}}AFX_VIRTUAL
 
 protected:
@@ -237,7 +212,6 @@ protected:
 	afx_msg void OnMonoConvertLeft() { OnMonoConvert(ctrlSmp::onlyLeft); }
 	afx_msg void OnMonoConvertRight() { OnMonoConvert(ctrlSmp::onlyRight); }
 	afx_msg void OnMonoConvertSplit() { OnMonoConvert(ctrlSmp::splitSample); }
-	afx_msg void OnStereoConvert();
 	afx_msg void OnSampleTrim() { TrimSample(false); }
 	afx_msg void OnPrevInstrument();
 	afx_msg void OnNextInstrument();
@@ -258,6 +232,7 @@ protected:
 	afx_msg void OnAddSilence();
 	afx_msg void OnChangeGridSize();
 	afx_msg void OnQuickFade();
+	afx_msg LRESULT OnMidiMsg(WPARAM, LPARAM);
 	afx_msg LRESULT OnCustomKeyMsg(WPARAM, LPARAM); //rewbs.customKeys
 	// cppcheck-suppress duplInheritedMember
 	afx_msg BOOL OnMouseWheel(UINT nFlags, short zDelta, CPoint pt);
@@ -269,7 +244,6 @@ protected:
 	void OnSampleSlice(mpt::span<SmpLength> slicePoints);
 	afx_msg void OnSampleInsertCuePoint();
 	afx_msg void OnSampleDeleteCuePoint();
-	afx_msg void OnSendSelectionToNewSlot();
 	afx_msg void OnTimelineFormatSeconds() { SetTimelineFormat(TimelineFormat::Seconds); }
 	afx_msg void OnTimelineFormatSamples() { SetTimelineFormat(TimelineFormat::Samples); }
 	afx_msg void OnTimelineFormatSamplesPow2() { SetTimelineFormat(TimelineFormat::SamplesPow2); }

@@ -10,9 +10,9 @@ One or more sibling project names.
 
 ### Applies To ###
 
-Project configurations.
+Projects.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
+5.0 or later.
 

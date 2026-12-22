@@ -39,27 +39,27 @@
 
 #if defined(MODPLUG_TRACKER)
 
-#if MPT_OS_WINDOWS
-#if MPT_WINNT_AT_LEAST(MPT_WIN_11)
-#define OPENMPT_BUILD_VARIANT "Standard"
-#define OPENMPT_BUILD_VARIANT_MONIKER ""
-#elif MPT_WINNT_AT_LEAST(MPT_WIN_7)
-#define OPENMPT_BUILD_VARIANT "Legacy"
-#define OPENMPT_BUILD_VARIANT_MONIKER ""
-#else
+#if defined(MPT_BUILD_RETRO)
 #define OPENMPT_BUILD_VARIANT "Retro"
 #define OPENMPT_BUILD_VARIANT_MONIKER " RETRO"
+#else
+#if MPT_OS_WINDOWS
+#if MPT_WINNT_AT_LEAST(MPT_WIN_10)
+#define OPENMPT_BUILD_VARIANT "Standard"
+#define OPENMPT_BUILD_VARIANT_MONIKER ""
+#else
+#define OPENMPT_BUILD_VARIANT "Legacy"
+#define OPENMPT_BUILD_VARIANT_MONIKER ""
 #endif
 #else
 #define OPENMPT_BUILD_VARIANT "Unknown"
 #define OPENMPT_BUILD_VARIANT_MONIKER ""
 #endif
+#endif
 
-#if MPT_OS_WINDOWS
-#if MPT_WINNT_AT_LEAST(MPT_WIN_7)
-#define MPT_ENABLE_SYSTEM_SUPPORT_CHECK
-#endif
-#endif
+#define MPT_WITH_DMO
+
+#define MPT_WITH_VST
 
 #if MPT_OS_WINDOWS
 #if MPT_WINNT_AT_LEAST(MPT_WIN_7)
@@ -137,6 +137,9 @@
 // Disable the built-in automatic gain control
 //#define NO_AGC
 
+// (HACK) Define to build without any plugin support
+//#define NO_PLUGINS
+
 #endif // MODPLUG_TRACKER
 
 
@@ -158,7 +161,7 @@
 #if defined(LIBOPENMPT_BUILD_TEST)
 #define ENABLE_TESTS
 #define MPT_ENABLE_PLAYBACK_TRACE
-#else
+#elif !defined(MPT_BUILD_CONVERTER)
 #define MODPLUG_NO_FILESAVE
 #endif
 #if defined(MPT_BUILD_ANALZYED) || defined(MPT_BUILD_DEBUG) || defined(MPT_BUILD_CHECKED) || defined(ENABLE_TESTS)
@@ -174,7 +177,8 @@
 #else
 //#define MPT_ENABLE_CHARSET_LOCALE
 #endif
-#define MPT_ENABLE_ARCH_INTRINSICS
+// Do not use architecture-specifid intrinsics in library builds. There is just about no codepath which would use it anyway.
+//#define MPT_ENABLE_ARCH_INTRINSICS
 #if defined(MPT_BUILD_HACK_ARCHIVE_SUPPORT)
 //#define NO_ARCHIVE_SUPPORT
 #else
@@ -184,6 +188,7 @@
 #define NO_DSP
 #define NO_EQ
 #define NO_AGC
+//#define NO_PLUGINS
 
 #endif // LIBOPENMPT_BUILD
 
@@ -277,6 +282,13 @@
 
 #if defined(MPT_EXTERNAL_SAMPLES) && !defined(MPT_ENABLE_FILEIO)
 #define MPT_ENABLE_FILEIO // External samples require disk file io
+#endif
+
+#if defined(NO_PLUGINS)
+// Any plugin type requires NO_PLUGINS to not be defined.
+#if defined(MPT_WITH_VST)
+#undef MPT_WITH_VST
+#endif
 #endif
 
 

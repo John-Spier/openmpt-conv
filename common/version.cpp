@@ -344,7 +344,9 @@ static mpt::ustring GetBuildFlagsString()
 {
 	mpt::ustring retval;
 	#ifdef MODPLUG_TRACKER
-		retval += mpt::ToUnicode(mpt::Charset::ASCII, OPENMPT_BUILD_VARIANT_MONIKER);
+		#if defined(MPT_BUILD_RETRO)
+			retval += UL_(" RETRO");
+		#endif // MPT_BUILD_RETRO
 		if(Version::Current().IsTestVersion())
 		{
 			retval += UL_(" TEST");
@@ -392,6 +394,11 @@ mpt::ustring GetBuildFeaturesString()
 		#if !(defined(MPT_WITH_OGG) && defined(MPT_WITH_VORBIS) && defined(MPT_WITH_VORBISFILE)) && !defined(MPT_WITH_STBVORBIS)
 			UL_(" -VORBIS")
 		#endif
+		#if !defined(NO_PLUGINS)
+			UL_(" +PLUGINS")
+		#else
+			UL_(" -PLUGINS")
+		#endif
 		#if defined(MPT_WITH_DMO)
 			UL_(" +DMO")
 		#endif
@@ -409,6 +416,9 @@ mpt::ustring GetBuildFeaturesString()
 		#endif
 		#ifndef MPT_WITH_DMO
 			UL_(" NO_DMO")
+		#endif
+		#ifdef NO_PLUGINS
+			UL_(" NO_PLUGINS")
 		#endif
 			;
 	#endif
@@ -647,9 +657,6 @@ mpt::ustring GetFullCreditsString()
 		"Ben \"GreaseMonkey\" Russell for IT sample compression code\n"
 		"https://github.com/iamgreaser/it2everything/\n"
 		"\n"
-		"asle for ProWizard\n"
-		"http://asle.free.fr/prowiz/\n"
-		"\n"
 		"Antti S. Lankila for Amiga resampler implementation\n"
 		"https://web.archive.org/web/20221228071135/https://bel.fi/alankila/modguide/\n"
 		"\n"
@@ -659,11 +666,6 @@ mpt::ustring GetFullCreditsString()
 		"Ryuhei Mori for TinyFFT\n"
 		"https://github.com/ryuhei-mori/tinyfft\n"
 		"\n"
-#ifdef MPT_WITH_PITCH_DETECTION
-		"Sevag Hanssian for McLeod Pitch Detection\n"
-		"https://github.com/sevagh/pitch-detection\n"
-		"\n"
-#endif
 #ifdef MPT_WITH_ZLIB
 		"Jean-loup Gailly and Mark Adler for zlib\n"
 		"https://zlib.net/\n"

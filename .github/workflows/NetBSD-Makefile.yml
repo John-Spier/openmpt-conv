@@ -2,9 +2,7 @@ name: NetBSD Makefile
 
 on:
   push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
+    branches: [ OpenMPT-1.32 ]
 
 jobs:
   build:
@@ -14,15 +12,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: '11.1', variant: 'microvm', deps: sys   }
-          - { version: '11.1', variant: 'microvm', deps: local }
-          - { version: '11.1', variant: 'microvm', deps: small }
-          - { version: '10.2', variant: 'default', deps: sys   }
-          - { version: '10.2', variant: 'default', deps: local }
-          - { version: '10.2', variant: 'default', deps: small }
-          - { version: '9.5' , variant: 'default', deps: sys   }
-          - { version: '9.5' , variant: 'default', deps: local }
-          - { version: '9.5' , variant: 'default', deps: small }
+          - { version: '11.1', deps: sys   }
+          - { version: '11.1', deps: local }
+          - { version: '11.1', deps: small }
+          - { version: '10.2', deps: sys   }
+          - { version: '10.2', deps: local }
+          - { version: '10.2', deps: small }
+          - { version: '9.5' , deps: sys   }
+          - { version: '9.5' , deps: local }
+          - { version: '9.5' , deps: small }
 
     concurrency:
       group: ${{github.ref}}-${{github.workflow}}-${{matrix.version}}-${{matrix.deps}}
@@ -40,7 +38,6 @@ jobs:
         memory: 4G
         operating_system: netbsd
         version: ${{matrix.version}}
-        variant: ${{matrix.variant}}
         shell: bash
         sync_files: false
     - name: Sync files to VM

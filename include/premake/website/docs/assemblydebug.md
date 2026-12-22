@@ -1,29 +1,24 @@
-Specifies if assembly debug features should be turned on.
+assemblydebug - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-assemblydebug ("value")
+assemblydebug (value)
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Assembly debug features are turned on |
-| Off   | Assembly debug features are turned off |
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha16 or later for Visual Studio projects.
+Premake 5.0.0 alpha 16 or later.
 
 ### Examples ###
 
 ```lua
-assemblydebug ("On")
+assemblydebug (value)
 ```
 

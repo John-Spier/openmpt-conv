@@ -1,7 +1,7 @@
 Starts a "workspace group", a virtual folder to contain one or more projects.
 
 ```lua
-group ("name")
+group("name")
 ```
 
 ### Parameters ###
@@ -10,11 +10,11 @@ group ("name")
 
 ### Applies To ###
 
-Workspace configurations.
+Workspaces.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
+5.0 or later.
 
 ### Examples ###
 

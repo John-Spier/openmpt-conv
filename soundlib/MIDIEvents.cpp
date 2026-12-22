@@ -17,167 +17,113 @@ namespace MIDIEvents
 {
 
 // Build a generic MIDI event
-std::array<std::byte, 3> Event(EventType eventType, uint8 midiChannel, uint8 dataByte1, uint8 dataByte2)
+uint32 Event(EventType eventType, uint8 midiChannel, uint8 dataByte1, uint8 dataByte2)
 {
-	MPT_ASSERT(!(dataByte1 & 0x80));
-	MPT_ASSERT(!(dataByte2 & 0x80));
-	return {
-		mpt::byte_cast<std::byte>(static_cast<uint8>((eventType & 0xF0) | (midiChannel & 0x0F))),
-		mpt::byte_cast<std::byte>(dataByte1),
-		mpt::byte_cast<std::byte>(dataByte2)
-	};
-}
-
-
-std::array<std::byte, 2> Event(EventType eventType, uint8 midiChannel, uint8 dataByte)
-{
-	MPT_ASSERT(!(dataByte & 0x80));
-	return {
-		mpt::byte_cast<std::byte>(static_cast<uint8>((eventType & 0xF0) | (midiChannel & 0x0F))),
-		mpt::byte_cast<std::byte>(dataByte)
-	};
+	return (eventType << 4) | (midiChannel & 0x0F) | (dataByte1 << 8) | (dataByte2 << 16);
 }
 
 
 // Build a MIDI CC event
-std::array<std::byte, 3> CC(MidiCC midiCC, uint8 midiChannel, uint8 param)
+uint32 CC(MidiCC midiCC, uint8 midiChannel, uint8 param)
 {
 	return Event(evControllerChange, midiChannel, static_cast<uint8>(midiCC), param);
 }
 
 
 // Build a MIDI Pitchbend event
-std::array<std::byte, 3> PitchBend(uint8 midiChannel, uint16 bendAmount)
+uint32 PitchBend(uint8 midiChannel, uint16 bendAmount)
 {
-	MPT_ASSERT(!(bendAmount & 0xC000));
-	return Event(evPitchBend, midiChannel, static_cast<uint8>(bendAmount & 0x7F), static_cast<uint8>((bendAmount >> 7) & 0x7F));
+	return Event(evPitchBend, midiChannel, static_cast<uint8>(bendAmount & 0x7F), static_cast<uint8>(bendAmount >> 7));
 }
 
 
 // Build a MIDI Program Change event
-std::array<std::byte, 2> ProgramChange(uint8 midiChannel, uint8 program)
+uint32 ProgramChange(uint8 midiChannel, uint8 program)
 {
-	return Event(evProgramChange, midiChannel, program);
+	return Event(evProgramChange, midiChannel, program, 0);
 }
 
 
 // Build a MIDI Note Off event
-std::array<std::byte, 3> NoteOff(uint8 midiChannel, uint8 note, uint8 velocity)
+uint32 NoteOff(uint8 midiChannel, uint8 note, uint8 velocity)
 {
 	return Event(evNoteOff, midiChannel, note, velocity);
 }
 
 
 // Build a MIDI Note On event
-std::array<std::byte, 3> NoteOn(uint8 midiChannel, uint8 note, uint8 velocity)
+uint32 NoteOn(uint8 midiChannel, uint8 note, uint8 velocity)
 {
 	return Event(evNoteOn, midiChannel, note, velocity);
 }
 
 
 // Build a MIDI System Event
-std::array<std::byte, 1> System(SystemEvent eventType)
+uint8 System(SystemEvent eventType)
 {
-	return {mpt::byte_cast<std::byte>(static_cast<uint8>(eventType))};
+	return static_cast<uint8>((evSystem << 4) | eventType);
 }
 
 
 // Build a MIDI Song Position Event
-std::array<std::byte, 3> SongPosition(uint16 quarterNotes)
+uint32 SongPosition(uint16 quarterNotes)
 {
-	MPT_ASSERT(!(quarterNotes & 0xC000));
 	return Event(evSystem, sysPositionPointer, static_cast<uint8>(quarterNotes & 0x7F), static_cast<uint8>((quarterNotes >> 7) & 0x7F));
 }
 
 
 // Get MIDI channel from a MIDI event
-uint8 GetChannelFromEvent(mpt::const_byte_span midiMsg)
+uint8 GetChannelFromEvent(uint32 midiMsg)
 {
-	MPT_ASSERT(midiMsg.size() >= 1);
-	return static_cast<uint8>((mpt::byte_cast<uint8>(midiMsg[0]) & 0x0F));
+	return static_cast<uint8>((midiMsg & 0xF));
 }
 
 
 // Get MIDI Event type from a MIDI event
-EventType GetTypeFromEvent(mpt::const_byte_span midiMsg)
+EventType GetTypeFromEvent(uint32 midiMsg)
 {
-	MPT_ASSERT(midiMsg.size() >= 1);
-	return static_cast<EventType>((mpt::byte_cast<uint8>(midiMsg[0]) & 0xF0));
+	return static_cast<EventType>(((midiMsg >> 4) & 0xF));
 }
 
 
 // Get first data byte from a MIDI event
-uint8 GetDataByte1FromEvent(mpt::const_byte_span midiMsg)
+uint8 GetDataByte1FromEvent(uint32 midiMsg)
 {
-	return midiMsg.size() >= 2 ? mpt::byte_cast<uint8>(midiMsg[1]) : uint8{0};
+	return static_cast<uint8>(((midiMsg >> 8) & 0xFF));
 }
+
 
 // Get second data byte from a MIDI event
-uint8 GetDataByte2FromEvent(mpt::const_byte_span midiMsg)
+uint8 GetDataByte2FromEvent(uint32 midiMsg)
 {
-	return midiMsg.size() >= 3 ? mpt::byte_cast<uint8>(midiMsg[2]) : uint8{0};
-}
-
-
-// True if message is a Song Position/Clock/Start/Continue/Stop system message
-bool IsTransportEvent(mpt::const_byte_span midiMsg)
-{
-	if(GetTypeFromEvent(midiMsg) != evSystem)
-		return false;
-	switch(static_cast<MIDIEvents::SystemEvent>(midiMsg[0]))
-	{
-	case MIDIEvents::sysPositionPointer:
-	case MIDIEvents::sysMIDIClock:
-	case MIDIEvents::sysStart:
-	case MIDIEvents::sysContinue:
-	case MIDIEvents::sysStop:
-		return true;
-	default:
-		return false;
-	}
-}
-
-
-// True only for note-on events with velocity > 0
-bool IsNoteOnEvent(mpt::const_byte_span midiMsg)
-{
-	return midiMsg.size() >= 3 && GetTypeFromEvent(midiMsg) == evNoteOn && GetDataByte2FromEvent(midiMsg) > 0;
-}
-
-
-// True for note-off events and note-on events with velocity == 0
-bool IsNoteOffEvent(mpt::const_byte_span midiMsg)
-{
-	return midiMsg.size() >= 3 && (GetTypeFromEvent(midiMsg) == evNoteOff || (GetTypeFromEvent(midiMsg) == evNoteOn && GetDataByte2FromEvent(midiMsg) == 0));
+	return static_cast<uint8>(((midiMsg >> 16) & 0xFF));
 }
 
 
 // Get the length of a MIDI event in bytes
-uint8 GetEventLength(std::byte firstByte)
+uint8 GetEventLength(uint8 firstByte)
 {
 	uint8 msgSize = 3;
-	switch(static_cast<EventType>((mpt::byte_cast<uint8>(firstByte) & 0xF0)))
+	switch(firstByte & 0xF0)
 	{
-	case evProgramChange:
-	case evChannelAftertouch:
+	case 0xC0:
+	case 0xD0:
 		msgSize = 2;
 		break;
-	case evSystem:
-		switch(static_cast<SystemEvent>(mpt::byte_cast<uint8>(firstByte)))
+	case 0xF0:
+		switch(firstByte)
 		{
-		case sysQuarterFrame:
-		case sysSongSelect:
+		case 0xF1:
+		case 0xF3:
 			msgSize = 2;
 			break;
-		case sysPositionPointer:
+		case 0xF2:
 			msgSize = 3;
 			break;
 		default:
 			msgSize = 1;
 			break;
 		}
-		break;
-	default:
 		break;
 	}
 	return msgSize;

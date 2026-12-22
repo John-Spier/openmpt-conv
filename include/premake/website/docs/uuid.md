@@ -14,7 +14,7 @@ Premake automatically assigns a UUID to each project, which is used by the Visua
 
 ### Applies To ###
 
-Project configurations.
+Projects.
 
 ### Return Value ###
 

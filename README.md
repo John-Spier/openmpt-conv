@@ -1,3 +1,5 @@
+**[openmpt-conv command-line converter](converter/README.md)** converts tracker modules to MOD, S3M, XM, IT and MPTM.
+
 
 README
 ======

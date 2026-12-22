@@ -1,30 +1,27 @@
-Specifies the shared library type for Apple targets.
+sharedlibtype
 
 ```lua
-sharedlibtype ("value")
+sharedlibtype "value"
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| OSXBundle | Shared library is an OSX Bundle |
-| OSXFramework | Shared library is an OSX Framework |
-| XCTest | Shared library is an XCode test |
+`value` one of:
+* `OSXBundle` - needs documentation.
+* `OSXFramework` - needs documentation.
+* `XCTest` - needs documentation.
 
 ### Applies To ###
 
-Project configurations.
+The `project` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha12 or later.
+Premake 5.0.0 alpha 12 or later.
 
 ### Examples ###
 
 ```lua
-sharedlibtype "OSXBundle"
+sharedlibtype "value"
 ```
 

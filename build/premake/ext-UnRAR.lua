@@ -134,27 +134,28 @@
    "../../include/unrar/volume.hpp",
   }
 	filter {}
-	if MPT_COMPILER_MSVC or MPT_COMPILER_CLANGCL then
+	filter { "action:vs*" }
 		buildoptions { "/wd4996" }
+	filter {}
+	filter { "action:vs*" }
 		buildoptions {
 			"/wd6031",
 			"/wd6262",
 			"/wd28159",
 		} -- analyze
-	end
 	filter {}
-	if MPT_COMPILER_CLANGCL or MPT_COMPILER_CLANG then
-		buildoptions {
-			"-Wno-dangling-else",
-			"-Wno-logical-not-parentheses",
-			"-Wno-logical-op-parentheses",
-			"-Wno-missing-braces",
-			"-Wno-switch",
-			"-Wno-unused-but-set-variable",
-			"-Wno-unused-function",
-			"-Wno-unused-variable",
-		}
-	end
+		if _OPTIONS["clang"] then
+			buildoptions {
+				"-Wno-dangling-else",
+				"-Wno-logical-not-parentheses",
+				"-Wno-logical-op-parentheses",
+				"-Wno-missing-braces",
+				"-Wno-switch",
+				"-Wno-unused-but-set-variable",
+				"-Wno-unused-function",
+				"-Wno-unused-variable",
+			}
+		end
 	filter {}
   filter { "kind:SharedLib" }
    files { "../../include/unrar/dll_nocrypt.def" }
@@ -162,9 +163,14 @@
 
 function mpt_use_unrar ()
 	filter {}
-	dependencyincludedirs {
-		"../../include",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include",
+		}
 	filter {}
 	links {
 		"UnRAR",

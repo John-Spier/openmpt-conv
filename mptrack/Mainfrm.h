@@ -13,8 +13,6 @@
 #include "openmpt/all/BuildSettings.hpp"
 #include "CImageListEx.h"
 #include "Mainbar.h"
-#include "MidiInputCallback.h"
-#include "MidiTransformer.h"
 #include "Notification.h"
 #include "openmpt/soundbase/Dither.hpp"
 #include "Settings.h"
@@ -29,7 +27,6 @@
 
 #include <Msctf.h>
 
-#include <atomic>
 #include <functional>
 
 OPENMPT_NAMESPACE_BEGIN
@@ -38,8 +35,6 @@ class CAutoSaver;
 class CDLSBank;
 class CInputHandler;
 class CModDoc;
-class MidiInputHandle;
-class MidiMessage;
 class QuickStartDlg;
 struct UpdateCheckResult;
 struct UpdateHint;
@@ -148,8 +143,6 @@ class CMainFrame
 	, public SoundDevice::CallbackBufferHandler<DithersOpenMPT>
 	, public SoundDevice::IMessageReceiver
 	, public TfLanguageProfileNotifySink
-	, public IMidiInputCallbackDestroyedNotifySink
-	, public IMidiInputCallback
 {
 	DECLARE_DYNAMIC(CMainFrame)
 	// static data
@@ -181,6 +174,23 @@ public:
 	DWORD m_AudioThreadId = 0;
 	bool m_InNotifyHandler = false;
 
+	// Midi Input
+public:
+	struct MidiInData
+	{
+		struct SysExBuffer
+		{
+			MIDIHDR header;
+			std::vector<std::byte> data;
+		};
+
+		std::vector<SysExBuffer> sysexBuffers;
+		mpt::mutex dataMutex;
+		HMIDIIN inHandle = nullptr;
+	};
+
+	MidiInData midiInData;
+
 public:
 	CImageListEx m_MiscIcons, m_MiscIconsDisabled;			// Misc Icons
 	CImageListEx m_PatternIcons, m_PatternIconsDisabled;	// Pattern icons (includes some from sample editor as well...)
@@ -192,26 +202,12 @@ protected:
 	CStatusBar m_wndStatusBar;
 	CMainToolBar m_wndToolBar;
 	CSoundFile *m_pSndFile = nullptr; // != NULL only when currently playing or rendering
-
-	// MIDI Input
-	std::unique_ptr<MidiInputHandle> m_midiInputHandle;
-	IMidiInputCallback *m_midiRecordCallback = nullptr;
-	MidiTransposeFilter m_transposeFilter;
-	MidiVolumeFilter m_volumeFilter;
-	MidiSustainFilter m_sustainFilter;
-	mpt::mutex m_midiInputMutex;  // Protects m_midiInputQueue
-#if MPT_COMPILER_MSVC
-	_Guarded_by_(m_midiInputMutex)
-#endif  // MPT_COMPILER_MSVC
-	std::vector<MidiMessage> m_midiInputQueue;
-	std::atomic<bool> m_midiMsgPending = false;
-	void *m_currentMidiSender = nullptr;  // Set during dispatch for feedback prevention
-
+	HWND m_hWndMidi = nullptr;
+	std::function<void(mpt::const_byte_span)> m_midiSysExCallback;
 	samplecount_t m_dwTimeSec = 0;
 	UINT_PTR m_nTimer = 0;
 	UINT m_nAvgMixChn = 0, m_nMixChn = 0;
 	uint32 m_currentSpeed = 0;
-	ROWINDEX m_currentRowsPerBeat = 0, m_currentRowsPerMeasure = 0;
 	// Misc
 	class COptionsSoundcard *m_SoundCardOptionsDialog = nullptr;
 #if defined(MPT_ENABLE_UPDATE)
@@ -225,9 +221,6 @@ protected:
 
 	// Notification Buffer
 	mpt::mutex m_NotificationBufferMutex; // to avoid deadlocks, this mutex should only be taken as a innermost lock, i.e. do not block on anything while holding this mutex
-#if MPT_COMPILER_MSVC
-	_Guarded_by_(m_NotificationBufferMutex)
-#endif  // MPT_COMPILER_MSVC
 	Util::fixed_size_queue<Notification, MAX_UPDATE_HISTORY> m_NotifyBuffer;
 
 	// Instrument preview in tree view
@@ -276,23 +269,22 @@ public:
 	bool IsAudioDeviceOpen() const;
 	bool DoNotification(DWORD dwSamplesRead, int64 streamPosition);
 
+// Midi Input Functions
 public:
-	// MIDI Input Functions
-	bool MidiOpenDevice(bool showSettings = true);
-	void MidiCloseDevice();
-	void OnMidiMessage(mpt::const_byte_span midiData) override { EnqueueMidiMessage(midiData); }
-	void SetMidiRecordCallback(IMidiInputCallback *callback, FlagSet<MidiTransformers> transformers = MidiTransformers::Default);
-	IMidiInputCallback *GetMidiRecordCallback() const { return m_midiRecordCallback; }
-	void OnMidiInputCallbackDestroyed(void *callback) override;
-	// Enqueue a received MIDI message for processing in UI thread
-	void EnqueueMidiMessage(mpt::const_byte_span data, void *sender = nullptr);
-	// Returns the sender of the MIDI message currently being dispatched (for feedback prevention)
-	void *GetCurrentMidiSender() const { return m_currentMidiSender; }
-	static int NoteVolumeFromMidi(mpt::const_byte_span midiData);
-
+	bool midiOpenDevice(bool showSettings = true);
+	void midiCloseDevice();
+	void SetMidiRecordWnd(HWND hwnd, std::function<void(mpt::const_byte_span)> sysExCallback = {})
+	{
+		m_hWndMidi = hwnd;
+		m_midiSysExCallback = std::move(sysExCallback);
+	}
+	HWND GetMidiRecordWnd() const { return m_hWndMidi; }
+	auto GetMidiSysexCallback() const { return m_midiSysExCallback; }
 	void LoadMetronomeSamples();
 	void UpdateMetronomeSamples();
 	void UpdateMetronomeVolume();
+
+	static int ApplyVolumeRelatedSettings(const DWORD &dwParam1, const uint8 midivolume);
 
 // static functions
 public:
@@ -389,9 +381,7 @@ public:
 	void SetupMiscOptions();
 	void SetupPlayer();
 
-	void SetupMidi(FlagSet<MidiSetup> flags, UINT device);
-	void UpdateMidiFilters();
-
+	void SetupMidi(FlagSet<MidiSetup> d, UINT n);
 	HWND GetFollowSong() const;
 	HWND GetFollowSong(const CModDoc *pDoc) const { return (pDoc == GetModPlaying()) ? GetFollowSong() : nullptr; }
 	void ResetNotificationBuffer();
@@ -473,7 +463,6 @@ protected:
 	afx_msg void OnOpenMRUItem(UINT nId);
 	afx_msg void OnUpdateMRUItem(CCmdUI *cmd);
 	afx_msg LRESULT OnInvalidatePatterns(WPARAM, LPARAM);
-	afx_msg LRESULT OnMidiMsgReady(WPARAM, LPARAM);
 	afx_msg LRESULT OnCustomKeyMsg(WPARAM, LPARAM);
 	afx_msg void OnInternetUpdate();
 	afx_msg void OnUpdateAvailable();

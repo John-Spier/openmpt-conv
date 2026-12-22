@@ -1,6 +1,4 @@
 
-include_dependency "ext-mpg123.lua"
-
  project "lame"
   uuid "b545694a-ce2a-44f8-ba88-147c36369308"
   language "C"
@@ -88,17 +86,19 @@ include_dependency "ext-mpg123.lua"
 		"HAVE_CONFIG_H",
 		"HAVE_MPG123",
 	}
+  filter {}
+	filter { "action:vs*" }
 	filter {}
-	if MPT_COMPILER_MSVC or MPT_COMPILER_CLANGCL then
-		if MPT_MSVC_BEFORE(2019) then
+	filter { "action:vs*" }
+		filter { "action:vs*", "action:vs2017" }
 			buildoptions {
 				"/wd4028",
 			}
-		end
+		filter {}
+	filter { "action:vs*" }
 		buildoptions { "/wd6031", "/wd6262" } -- analyze
-	end
 	filter {}
-		if MPT_COMPILER_CLANGCL or MPT_COMPILER_CLANG then
+		if _OPTIONS["clang"] then
 			buildoptions {
 				"-Wno-unused-but-set-variable",
 				"-Wno-unused-const-variable",
@@ -109,9 +109,14 @@ include_dependency "ext-mpg123.lua"
 
 function mpt_use_lame ()
 	filter {}
-	dependencyincludedirs {
-		"../../include/lame/include",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include/lame/include",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include/lame/include",
+		}
 	filter {}
 	links {
 		"lame",

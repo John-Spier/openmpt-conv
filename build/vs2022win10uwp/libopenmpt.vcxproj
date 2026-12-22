@@ -354,181 +354,181 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\x86\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86\Debug\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\x86\Debug\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86\Debug\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\x86_64\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86_64\Debug\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\x86_64\Debug\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86_64\Debug\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\ARM\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm\Debug\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\ARM\Debug\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm\Debug\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\ARM64\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm64\Debug\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\ARM64\Debug\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm64\Debug\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\x86\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86\Release\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\x86\Release\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86\Release\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\x86_64\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86_64\Release\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\x86_64\Release\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86_64\Release\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\ARM\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm\Release\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\ARM\Release\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm\Release\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\ARM64\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm64\Release\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\ARM64\Release\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm64\Release\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|Win32'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\x86\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86\Checked\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\x86\Checked\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86\Checked\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|x64'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\x86_64\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86_64\Checked\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\x86_64\Checked\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86_64\Checked\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\ARM\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm\Checked\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\ARM\Checked\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm\Checked\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM64'">
-    <OutDir>$(ProjectDir)..\lib\vs2022win10uwp\ARM64\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm64\Checked\</IntDir>
+    <OutDir>..\lib\vs2022win10uwp\ARM64\Checked\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm64\Checked\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.lib</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-shared\x86\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86\DebugShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86_64\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-shared\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86_64\DebugShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-shared\arm\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm\DebugShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win10uwp-shared\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm64\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win10uwp-shared\arm64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm64\DebugShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-shared\x86\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86\ReleaseShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86_64\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-shared\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86_64\ReleaseShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-shared\arm\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm\ReleaseShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win10uwp-shared\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm64\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win10uwp-shared\arm64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm64\ReleaseShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-shared\x86\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86\CheckedShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\x86_64\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-shared\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\x86_64\CheckedShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-shared\arm\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm\CheckedShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win10uwp-shared\arm64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win10uwp\libopenmpt\arm64\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win10uwp-shared\arm64\</OutDir>
+    <IntDir>..\obj\vs2022win10uwp\libopenmpt\arm64\CheckedShared\</IntDir>
     <TargetName>libopenmpt</TargetName>
     <TargetExt>.dll</TargetExt>
     <IgnoreImportLibrary>false</IgnoreImportLibrary>
@@ -543,7 +543,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -557,8 +556,6 @@
       <FullProgramDatabaseFile>true</FullProgramDatabaseFile>
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -586,8 +583,6 @@
       <FullProgramDatabaseFile>true</FullProgramDatabaseFile>
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -614,8 +609,6 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -642,8 +635,6 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -676,10 +667,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -711,10 +699,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -746,10 +731,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -781,10 +763,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -819,8 +798,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -854,8 +831,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -889,8 +864,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -924,8 +897,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -940,7 +911,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -959,8 +929,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win10uwp-shared\x86\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -993,8 +961,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win10uwp-shared\amd64\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1027,8 +993,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win10uwp-shared\arm\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1061,8 +1025,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win10uwp-shared\arm64\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1099,12 +1061,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win10uwp-shared\x86\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1140,12 +1099,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win10uwp-shared\amd64\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1181,12 +1137,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win10uwp-shared\arm\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1222,12 +1175,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win10uwp-shared\arm64\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1268,8 +1218,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win10uwp-shared\x86\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1309,8 +1257,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win10uwp-shared\amd64\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1350,8 +1296,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win10uwp-shared\arm\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1391,8 +1335,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win10uwp-shared\arm64\libopenmpt.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1403,6 +1345,7 @@
     <ClInclude Include="..\..\common\ComponentManager.h" />
     <ClInclude Include="..\..\common\FileReader.h" />
     <ClInclude Include="..\..\common\FileReaderFwd.h" />
+    <ClInclude Include="..\..\common\GzipWriter.h" />
     <ClInclude Include="..\..\common\Logging.h" />
     <ClInclude Include="..\..\common\Profiler.h" />
     <ClInclude Include="..\..\common\misc_util.h" />
@@ -1424,7 +1367,6 @@
     <ClInclude Include="..\..\common\stdafx.h" />
     <ClInclude Include="..\..\common\version.h" />
     <ClInclude Include="..\..\common\versionNumber.h" />
-    <ClInclude Include="..\..\common\zlib_helper.h" />
     <ClInclude Include="..\..\libopenmpt\libopenmpt.h" />
     <ClInclude Include="..\..\libopenmpt\libopenmpt.hpp" />
     <ClInclude Include="..\..\libopenmpt\libopenmpt_config.h" />
@@ -1580,8 +1522,6 @@
     <ClInclude Include="..\..\src\mpt\check\libcxx.hpp" />
     <ClInclude Include="..\..\src\mpt\check\mfc.hpp" />
     <ClInclude Include="..\..\src\mpt\check\windows.hpp" />
-    <ClInclude Include="..\..\src\mpt\chrono\system_clock.hpp" />
-    <ClInclude Include="..\..\src\mpt\chrono\unix_clock.hpp" />
     <ClInclude Include="..\..\src\mpt\crc\crc.hpp" />
     <ClInclude Include="..\..\src\mpt\crc\tests\tests_crc.hpp" />
     <ClInclude Include="..\..\src\mpt\detect\dl.hpp" />
@@ -1651,7 +1591,6 @@
     <ClInclude Include="..\..\src\mpt\osinfo\class.hpp" />
     <ClInclude Include="..\..\src\mpt\osinfo\dos_memory.hpp" />
     <ClInclude Include="..\..\src\mpt\osinfo\dos_version.hpp" />
-    <ClInclude Include="..\..\src\mpt\osinfo\windows_hx_version.hpp" />
     <ClInclude Include="..\..\src\mpt\osinfo\windows_version.hpp" />
     <ClInclude Include="..\..\src\mpt\osinfo\windows_wine_version.hpp" />
     <ClInclude Include="..\..\src\mpt\out_of_memory\out_of_memory.hpp" />
@@ -1685,7 +1624,6 @@
     <ClInclude Include="..\..\src\mpt\uuid\tests\tests_uuid.hpp" />
     <ClInclude Include="..\..\src\mpt\uuid\uuid.hpp" />
     <ClInclude Include="..\..\src\openmpt\all\BuildSettings.hpp" />
-    <ClInclude Include="..\..\src\openmpt\all\BuildSettingsCompiler.hpp" />
     <ClInclude Include="..\..\src\openmpt\all\PlatformFixes.hpp" />
     <ClInclude Include="..\..\src\openmpt\base\Endian.hpp" />
     <ClInclude Include="..\..\src\openmpt\base\FlagSet.hpp" />
@@ -1776,7 +1714,6 @@
     <ClCompile Include="..\..\soundlib\Load_mt2.cpp" />
     <ClCompile Include="..\..\soundlib\Load_mtm.cpp" />
     <ClCompile Include="..\..\soundlib\Load_mus_km.cpp" />
-    <ClCompile Include="..\..\soundlib\Load_nru.cpp" />
     <ClCompile Include="..\..\soundlib\Load_okt.cpp" />
     <ClCompile Include="..\..\soundlib\Load_plm.cpp" />
     <ClCompile Include="..\..\soundlib\Load_psm.cpp" />
@@ -1786,7 +1723,6 @@
     <ClCompile Include="..\..\soundlib\Load_rtm.cpp" />
     <ClCompile Include="..\..\soundlib\Load_s3m.cpp" />
     <ClCompile Include="..\..\soundlib\Load_sfx.cpp" />
-    <ClCompile Include="..\..\soundlib\Load_ss.cpp" />
     <ClCompile Include="..\..\soundlib\Load_stk.cpp" />
     <ClCompile Include="..\..\soundlib\Load_stm.cpp" />
     <ClCompile Include="..\..\soundlib\Load_stp.cpp" />

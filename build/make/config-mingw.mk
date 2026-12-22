@@ -14,8 +14,6 @@ endif
 
 ifneq ($(STDCXX),)
 CXXFLAGS_STDCXX = -std=$(STDCXX) -fexceptions -frtti
-else ifeq ($(shell printf '\n' > bin/empty.cpp ; if $(CXX) -std=gnu++26 -c bin/empty.cpp -o bin/empty.out > /dev/null 2>&1 ; then echo 'c++26' ; fi ), c++26)
-CXXFLAGS_STDCXX = -std=gnu++26 -fexceptions -frtti
 else ifeq ($(shell printf '\n' > bin/empty.cpp ; if $(CXX) -std=gnu++23 -c bin/empty.cpp -o bin/empty.out > /dev/null 2>&1 ; then echo 'c++23' ; fi ), c++23)
 CXXFLAGS_STDCXX = -std=gnu++23 -fexceptions -frtti
 else ifeq ($(shell printf '\n' > bin/empty.cpp ; if $(CXX) -std=gnu++20 -c bin/empty.cpp -o bin/empty.out > /dev/null 2>&1 ; then echo 'c++20' ; fi ), c++20)
@@ -38,6 +36,7 @@ CXXFLAGS += $(CXXFLAGS_STDCXX)
 CFLAGS += $(CFLAGS_STDC)
 
 CPPFLAGS += -DNOMINMAX
+CPPFLAGS += -DMPT_BUILD_RETRO
 CXXFLAGS += -mconsole -mthreads
 CFLAGS   += -mconsole -mthreads
 LDFLAGS  += 
@@ -47,25 +46,13 @@ ARFLAGS  := rcs
 ifeq ($(WINDOWS_VERSION),)
 # nothing
 else ifeq ($(WINDOWS_VERSION),win95)
-CPPFLAGS += -DWINVER=0x0400 -D_WIN32_WINDOWS=0x0400 -D_WIN32_IE=0x0000
-else ifeq ($(WINDOWS_VERSION),win95plus)
-CPPFLAGS += -DWINVER=0x0400 -D_WIN32_WINDOWS=0x0400 -D_WIN32_IE=0x0100
-else ifeq ($(WINDOWS_VERSION),win95osr1)
-CPPFLAGS += -DWINVER=0x0400 -D_WIN32_WINDOWS=0x0400 -D_WIN32_IE=0x0200
-else ifeq ($(WINDOWS_VERSION),win95osr2)
-CPPFLAGS += -DWINVER=0x0400 -D_WIN32_WINDOWS=0x0400 -D_WIN32_IE=0x0300
-else ifeq ($(WINDOWS_VERSION),win95osr21)
-CPPFLAGS += -DWINVER=0x0400 -D_WIN32_WINDOWS=0x0401 -D_WIN32_IE=0x0300
-else ifeq ($(WINDOWS_VERSION),win95c)
-CPPFLAGS += -DWINVER=0x0400 -D_WIN32_WINDOWS=0x0403 -D_WIN32_IE=0x0400
+CPPFLAGS += -DWINVER=0x0400 -D_WIN32_WINDOWS=0x0400
 else ifeq ($(WINDOWS_VERSION),win98)
-CPPFLAGS += -DWINVER=0x0410 -D_WIN32_WINDOWS=0x0410 -D_WIN32_IE=0x0400
-else ifeq ($(WINDOWS_VERSION),win98se)
-CPPFLAGS += -DWINVER=0x0410 -D_WIN32_WINDOWS=0x0410 -D_WIN32_IE=0x0500
+CPPFLAGS += -DWINVER=0x0410 -D_WIN32_WINDOWS=0x0410
 else ifeq ($(WINDOWS_VERSION),winme)
-CPPFLAGS += -DWINVER=0x0490 -D_WIN32_WINDOWS=0x0490 -D_WIN32_IE=0x0500
+CPPFLAGS += -DWINVER=0x0490 -D_WIN32_WINDOWS=0x0490
 else ifeq ($(WINDOWS_VERSION),winnt4)
-CPPFLAGS += -D_WIN32_WINNT=0x0400 -D_WIN32_IE=0x0200
+CPPFLAGS += -D_WIN32_WINNT=0x0400
 else ifeq ($(WINDOWS_VERSION),win2000)
 CPPFLAGS += -D_WIN32_WINNT=0x0500
 else ifeq ($(WINDOWS_VERSION),winxp)
@@ -74,7 +61,7 @@ else
 $(error unknown WINDOWS_VERSION)
 endif
 
-LDLIBS_LIBOPENMPTTEST += -ladvapi32 -lole32 -lrpcrt4
+LDLIBS_LIBOPENMPTTEST += -lole32 -lrpcrt4
 LDLIBS_OPENMPT123 += -lwinmm
 
 LDFLAGS  += -static -static-libgcc -static-libstdc++
@@ -92,7 +79,7 @@ MPT_COMPILER_NOALLOCAH=1
 CXXFLAGS += -march=i586 -m80387 -mtune=pentium
 CFLAGS   += -march=i586 -m80387 -mtune=pentium
 
-PC_LIBS_PRIVATE += -ladvapi32 -lole32 -lrpcrt4
+PC_LIBS_PRIVATE += -lole32 -lrpcrt4
 
 # See <https://gcc.gnu.org/bugzilla/show_bug.cgi?id=115049>.
 MPT_COMPILER_NOIPARA=1

@@ -1,29 +1,24 @@
-Specifies if tailcalls should be enabled in Visual Studio F# projects.
+tailcalls - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-tailcalls ("value")
+tailcalls (value)
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Enable tail calls |
-| Off   | Disable tail calls |
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project and file configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio F# Projects.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-tailcalls "On"
+tailcalls (value)
 ```
 

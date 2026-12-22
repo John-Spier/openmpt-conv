@@ -153,29 +153,6 @@ bool CViewPattern::UpdateSizes()
 }
 
 
-void CViewPattern::ChangeFontSize(bool increase)
-{
-	FontSetting font = TrackerSettings::Instance().patternFont;
-	const bool isSmall = font.name == PATTERNFONT_SMALL || font.name.empty(), isLarge = font.name == PATTERNFONT_LARGE;
-	if(isSmall || isLarge)
-	{
-		// Order: Small, Large, Small x2, Large x2, Small x3, Large x3
-		const int32 maxIndex = 5;
-		int32 index = std::clamp(font.size, int32{0}, maxIndex / 2) * 2 + (isLarge ? 1 : 0);
-		index = std::clamp(index + (increase ? 1 : -1), int32{0}, maxIndex);
-		font.name = (index % 2) ? PATTERNFONT_LARGE : PATTERNFONT_SMALL;
-		font.size = index / 2;
-	} else
-	{
-		font.size = std::max(font.size + (increase ? 10 : -10), int32{10});
-	}
-	if(font == TrackerSettings::Instance().patternFont)
-		return;
-	TrackerSettings::Instance().patternFont = font;
-	theApp.UpdateAllViews(UpdateHint().MPTOptions());
-}
-
-
 UINT CViewPattern::GetColumnOffset(PatternCursor::Columns column) const
 {
 	const PATTERNFONT *pfnt = PatternFont::currentFont;
@@ -404,7 +381,7 @@ void CViewPattern::DrawLetter(int x, int y, char8_t letter, int sizex, int ofsx)
 }
 #endif
 
-MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE static void DrawPadding(CFastBitmap &dib, const PATTERNFONT *pfnt, int x, int y, PatternCursor::Columns col)
+static MPT_FORCEINLINE void DrawPadding(CFastBitmap &dib, const PATTERNFONT *pfnt, int x, int y, PatternCursor::Columns col)
 {
 	if(pfnt->padding[col])
 		dib.TextBlt(x + pfnt->nEltWidths[col] - pfnt->padding[col], y, pfnt->padding[col], pfnt->spacingY, pfnt->nClrX + pfnt->nEltWidths[col] - pfnt->padding[col], pfnt->nClrY, pfnt->dib);

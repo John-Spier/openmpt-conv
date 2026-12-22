@@ -1,24 +1,24 @@
-Specifies defines to pass to shader compilation.
+shaderdefines - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-shaderdefines { "defines" }
+shaderdefines (value)
 ```
 
 ### Parameters ###
 
-`defines` is a list of preprocessor definitions to pass to the shader compiler.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project and file configurations
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-shaderdefines { "HELLO_WORLD" }
+shaderdefines (value)
 ```
 

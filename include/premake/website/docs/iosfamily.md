@@ -1,30 +1,28 @@
-Specifies the family of iOS device to be targeted.
+iosfamily - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-iosfamily ("value")
+iosfamily (value)
 ```
 
 ### Parameters ###
 
 `value` is one of:
 
-| Value | Description |
-|-------|-------------|
-| `iPhone/iPod touch` | iPhones or iPod Touch Devices |
-| `iPad` | iPad Devices |
-| `Universal` | Universal device target |
+* `iPhone/iPod touch`: needs documentation
+* `iPad`: needs documentation
+* `Universal`: needs documentation
 
 ## Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for XCode.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-iosfamily "iPhone/iPod touch"
+iosfamily (value)
 ```
 

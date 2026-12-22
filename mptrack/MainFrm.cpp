@@ -27,7 +27,6 @@
 #include "InputHandler.h"
 #include "IPCWindow.h"
 #include "KeyConfigDlg.h"
-#include "MidiDeviceManager.h"
 #include "Moddoc.h"
 #include "ModDocTemplate.h"
 #include "Mpdlgs.h"
@@ -57,9 +56,6 @@
 #include "mpt/io_file/fstream.hpp"
 #include "mpt/io_file/inputfile.hpp"
 #include "mpt/io_file_read/inputfile_filecursor.hpp"
-#include "mpt/profiler/clock.hpp"
-#include "mpt/profiler/frequency.hpp"
-#include "mpt/profiler/profiler.hpp"
 #include "mpt/string/utility.hpp"
 #include "openmpt/sounddevice/SoundDevice.hpp"
 #include "openmpt/sounddevice/SoundDeviceBuffer.hpp"
@@ -67,7 +63,7 @@
 
 #ifdef MPT_ENABLE_PLAYBACK_TEST_MENU
 #include "../unarchiver/ungzip.h"
-#include "../misc/GzipWriter.h"
+#include "../common/GzipWriter.h"
 #endif
 
 #include <HtmlHelp.h>
@@ -122,7 +118,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWnd)
 
 	ON_MESSAGE(WM_MOD_UPDATEPOSITION,     &CMainFrame::OnUpdatePosition)
 	ON_MESSAGE(WM_MOD_INVALIDATEPATTERNS, &CMainFrame::OnInvalidatePatterns)
-	ON_MESSAGE(WM_MOD_MIDIMSG,            &CMainFrame::OnMidiMsgReady)
 	ON_MESSAGE(WM_MOD_KEYCOMMAND,         &CMainFrame::OnCustomKeyMsg)
 	ON_MESSAGE(WM_MOD_MIDIMAPPING,        &CMainFrame::OnViewMIDIMapping)
 	ON_MESSAGE(WM_MOD_UPDATEVIEWS,        &CMainFrame::OnUpdateViews)
@@ -221,7 +216,9 @@ void CMainFrame::Initialize()
 	//Adding version number to the frame title
 	CString title = GetTitle();
 	title += _T(" ") + mpt::cfmt::val(Version::Current());
-	title += mpt::ToCString(mpt::Charset::ASCII, OPENMPT_BUILD_VARIANT_MONIKER);
+	#if defined(MPT_BUILD_RETRO)
+		title += _T(" RETRO");
+	#endif // MPT_BUILD_RETRO
 	if(Build::IsDebugBuild())
 	{
 		title += _T(" DEBUG");
@@ -231,6 +228,9 @@ void CMainFrame::Initialize()
 	#endif
 	#ifndef MPT_WITH_DMO
 		title += _T(" NO_DMO");
+	#endif
+	#ifdef NO_PLUGINS
+		title += _T(" NO_PLUGINS");
 	#endif
 	SetTitle(title);
 	OnUpdateFrameTitle(false);
@@ -330,7 +330,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	UpdateColors();
 
 	if(TrackerSettings::Instance().midiSetup & MidiSetup::EnableMidiInOnStartup)
-		MidiOpenDevice(false);
+		midiOpenDevice(false);
 
 #if MPT_COMPILER_MSVC
 #pragma warning(push)
@@ -428,8 +428,8 @@ BOOL CMainFrame::DestroyWindow()
 		KillTimer(m_nTimer);
 		m_nTimer = 0;
 	}
-	if(m_midiInputHandle)
-		MidiCloseDevice();
+	if(midiInData.inHandle)
+		midiCloseDevice();
 	// Delete bitmaps
 	delete bmpNotes;
 	bmpNotes = nullptr;
@@ -501,11 +501,12 @@ void CMainFrame::OnClose()
 
 BOOL CMainFrame::OnDeviceChange(UINT nEventType, DWORD_PTR dwData)
 {
-	if(nEventType == DBT_DEVNODES_CHANGED && m_midiInputHandle)
+	if(nEventType == DBT_DEVNODES_CHANGED && midiInData.inHandle)
 	{
-		// Check if USB MIDI device was disconnected
-		if(!MidiDeviceManager::CheckDeviceStatus(*m_midiInputHandle))
-			SendMessage(WM_COMMAND, ID_MIDI_RECORD);
+		// Calling this (or most other MIDI input related functions) makes the MIDI driver realize
+		// that the connection to USB MIDI devices was lost and send a MIM_CLOSE message.
+		// Otherwise, after disconnecting a USB MIDI device, the MIDI callback will stay alive forever but return no data.
+		midiInGetNumDevs();
 	}
 	return CMDIFrameWnd::OnDeviceChange(nEventType, dwData);
 }
@@ -784,7 +785,6 @@ void CMainFrame::SoundDeviceMessage(LogLevel level, const mpt::ustring &str)
 void CMainFrame::SoundCallbackPreStart()
 {
 	MPT_TRACE();
-	MidiDeviceManager::Instance().ResetSyncPoint();
 	m_SoundDeviceClock.SetResolution(1);
 }
 
@@ -926,7 +926,6 @@ void CMainFrame::SoundCallbackLockedProcessDone(SoundDevice::TimeInfo timeInfo)
 	MPT_ASSERT(InAudioThread());
 	OPENMPT_PROFILE_FUNCTION(Profiler::Notify);
 	MPT_ASSERT((timeInfo.RenderStreamPositionAfter.Frames - timeInfo.RenderStreamPositionBefore.Frames) < std::numeric_limits<samplecount_t>::max());
-	MidiDeviceManager::Instance().UpdateSyncPoint(timeInfo.SyncPointStreamFrames, timeInfo.SyncPointSystemTimestamp, timeInfo.Speed, m_pSndFile->GetSampleRate());
 	samplecount_t framesRendered = static_cast<samplecount_t>(timeInfo.RenderStreamPositionAfter.Frames - timeInfo.RenderStreamPositionBefore.Frames);
 	int64 streamPosition = timeInfo.RenderStreamPositionAfter.Frames;
 	DoNotification(framesRendered, streamPosition);
@@ -1525,7 +1524,6 @@ bool CMainFrame::PlayMod(CModDoc *pModDoc)
 
 	// set mixing parameters in CSoundFile
 	UpdateAudioParameters(sndFile);
-	mpt::reconstruct(sndFile.m_TimingInfo);
 
 	SetPlaybackSoundFile(&sndFile);
 
@@ -1584,10 +1582,9 @@ bool CMainFrame::StopMod(CModDoc *pModDoc)
 	SetElapsedTime(0);
 	GenerateStopNotification();
 
-	CSoundFile &sndFile = *m_pSndFile;
+	m_pSndFile->ResetPlayPos();
+	m_pSndFile->ResetChannels();
 	UnsetPlaybackSoundFile();
-	sndFile.ResetPlayPos();
-	sndFile.ResetChannels();
 
 	StopPlayback();
 
@@ -1961,29 +1958,17 @@ void CMainFrame::SetupMiscOptions()
 }
 
 
-void CMainFrame::SetupMidi(FlagSet<MidiSetup> flags, UINT device)
+void CMainFrame::SetupMidi(FlagSet<MidiSetup> d, UINT n)
 {
-	bool deviceChanged = (TrackerSettings::Instance().m_nMidiDevice != device);
-	TrackerSettings::Instance().midiSetup = flags;
-	TrackerSettings::Instance().SetMIDIDevice(device);
-	if(deviceChanged && m_midiInputHandle)
+	bool deviceChanged = (TrackerSettings::Instance().m_nMidiDevice != n);
+	TrackerSettings::Instance().midiSetup = d;
+	TrackerSettings::Instance().SetMIDIDevice(n);
+	if(deviceChanged && midiInData.inHandle)
 	{
 		// Device has changed, close the old one.
-		MidiCloseDevice();
-		MidiOpenDevice();
+		midiCloseDevice();
+		midiOpenDevice();
 	}
-
-	UpdateMidiFilters();
-}
-
-
-void CMainFrame::UpdateMidiFilters()
-{
-	FlagSet<MidiSetup> midiSetup = TrackerSettings::Instance().midiSetup;
-	m_volumeFilter.SetRecordVelocity(midiSetup[MidiSetup::RecordVelocity]);
-	m_volumeFilter.SetApplyChannelVolumeToVelocity(midiSetup[MidiSetup::ApplyChannelVolumeToVelocity]);
-	m_volumeFilter.SetVelocityAmplification(TrackerSettings::Instance().midiVelocityAmp);
-	m_transposeFilter.SetTranspose(mpt::saturate_cast<int16>(midiSetup[MidiSetup::TransposeKeyboard] ? (GetBaseOctave() - 4) * 12 : 0));
 }
 
 
@@ -2164,6 +2149,7 @@ void CMainFrame::OnViewOptions()
 
 void CMainFrame::OnPluginManager()
 {
+#ifndef NO_PLUGINS
 	PLUGINDEX nPlugslot = PLUGINDEX_INVALID;
 	CModDoc* pModDoc = GetActiveDoc();
 
@@ -2191,6 +2177,7 @@ void CMainFrame::OnPluginManager()
 		CChildFrame *pActiveChild = (CChildFrame *)MDIGetActive();
 		pActiveChild->ForceRefresh();
 	}
+#endif // NO_PLUGINS
 }
 
 
@@ -2287,13 +2274,8 @@ void CMainFrame::OnTimerGUI()
 		m_SoundCardOptionsDialog->UpdateStatistics();
 	}
 
-	{
-		mpt::profiler::estimate_all_frequencies();
-	}
-
 #ifdef USE_PROFILER
 	{
-
 		Profiler::Update();
 
 		CWnd * cwnd = CWnd::FromHandle(this->m_hWndMDIClient);
@@ -2313,123 +2295,19 @@ void CMainFrame::OnTimerGUI()
 			cwnd->GetClientRect(&rect);
 			rect.left += width;
 			rect.top += i * height;
-			CString s = MPT_CFORMAT("{}{} {}")(mpt::cfmt::right(6, mpt::cfmt::fix(cats[i] * 100.0, 3)), TEXT("%"), mpt::ToCString(mpt::Charset::ASCII, catnames[i]));
-			dc.DrawText(s, -1, &rect, DT_LEFT);
+			auto s = mpt::ToCString(mpt::Charset::ASCII, mpt::afmt::right(6, mpt::afmt::fix(cats[i] * 100.0, 3)) + "% " + catnames[i]);
+			dc.DrawText(s, s.GetLength(), &rect, DT_LEFT);
 		}
 
-		CString text;
-
-		dc.SetBkMode(OPAQUE);
-		dc.SetBkColor(RGB(192,192,192));
-
-		text += mpt::ToCString(mpt::Charset::ASCII, Profiler::DumpProfiles());
-
-		{
-			auto measure =
-				[&](auto s, auto f) {
-					mpt::profiler::default_clock::rep sum{};
-					std::size_t count = 1000;
-					volatile std::invoke_result<decltype(f)>::type dummy = 0;
-					for (std::size_t i = 0; i < count; ++i) {
-						mpt::profiler::default_clock::rep beg = mpt::profiler::default_clock::now_raw();
-						dummy = std::invoke(f);
-						mpt::profiler::default_clock::rep end = mpt::profiler::default_clock::now_raw();
-						sum += (end - beg);
-					}
-					text += MPT_CFORMAT("{} {}\r\n")(mpt::cfmt::dec0<8>(sum / count), s);
-				};
-			uint32 dummy{};
-			measure(TEXT("default       "), []() { return mpt::profiler::default_clock::now_raw(); });
-			measure(TEXT("highres       "), []() { return mpt::profiler::highres_clock::now_raw(); });
-			measure(TEXT("exact         "), []() { return mpt::profiler::exact_clock::now_raw(); });
-			measure(TEXT("fast          "), []() { return mpt::profiler::fast_clock::now_raw(); });
-#if MPT_PROFILER_CLOCK_TSC_RUNTIME
-			measure(TEXT("tsc rt        "), []() { return mpt::profiler::clock::tsc_runtime::now_raw(); });
-			measure(TEXT("tsc rt relaxed"), []() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_relaxed); });
-			measure(TEXT("tsc rt consume"), []() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_consume); });
-			measure(TEXT("tsc rt acquire"), []() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_acquire); });
-			measure(TEXT("tsc rt release"), []() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_release); });
-			measure(TEXT("tsc rt acq_rel"), []() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_acq_rel); });
-			measure(TEXT("tsc rt seq_cst"), []() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_seq_cst); });
-			measure(TEXT("tscprt relaxed"), [&]() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_relaxed, &dummy); });
-			measure(TEXT("tscprt consume"), [&]() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_consume, &dummy); });
-			measure(TEXT("tscprt acquire"), [&]() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_acquire, &dummy); });
-			measure(TEXT("tscprt release"), [&]() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_release, &dummy); });
-			measure(TEXT("tscprt acq_rel"), [&]() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_acq_rel, &dummy); });
-			measure(TEXT("tscprt seq_cst"), [&]() { return mpt::profiler::clock::tsc_runtime::now_raw(std::memory_order_seq_cst, &dummy); });
-#endif
-#if MPT_PROFILER_CLOCK_TSC
-			measure(TEXT("tsc           "), []() { return mpt::profiler::clock::tsc::now_raw(); });
-			measure(TEXT("tsc  relaxed  "), []() { return mpt::profiler::clock::tsc::now_raw(std::memory_order_relaxed); });
-			measure(TEXT("tsc  consume  "), []() { return mpt::profiler::clock::tsc::now_raw(std::memory_order_consume); });
-			measure(TEXT("tsc  acquire  "), []() { return mpt::profiler::clock::tsc::now_raw(std::memory_order_acquire); });
-			measure(TEXT("tsc  release  "), []() { return mpt::profiler::clock::tsc::now_raw(std::memory_order_release); });
-			measure(TEXT("tsc  acq_rel  "), []() { return mpt::profiler::clock::tsc::now_raw(std::memory_order_acq_rel); });
-			measure(TEXT("tsc  seq_cst  "), []() { return mpt::profiler::clock::tsc::now_raw(std::memory_order_seq_cst); });
-#endif
-#if MPT_PROFILER_CLOCK_QUERY_PERFORMANCE_COUNTER
-			measure(TEXT("qpc           "), []() { return mpt::profiler::clock::query_performance_counter::now_raw(); });
-#endif
-#if MPT_PROFILER_CLOCK_GET_TICK_COUNT
-			measure(TEXT("gtc           "), []() { return mpt::profiler::clock::get_tick_count::now_raw(); });
-#endif
-#if MPT_PROFILER_CLOCK_STD_CHRONO
-			measure(TEXT("stdhighres    "), []() { return mpt::profiler::clock::chrono_high_resolution::now_raw(); });
-			measure(TEXT("stdsteady     "), []() { return mpt::profiler::clock::chrono_steady::now_raw(); });
-			measure(TEXT("stdsystem     "), []() { return mpt::profiler::clock::chrono_system::now_raw(); });
-#endif
-#if MPT_PROFILER_CLOCK_SYSTEM
-			measure(TEXT("system        "), []() { return mpt::profiler::clock::system::now_raw(); });
-#endif
-		}
-		{
-			auto format_frequency =
-				[](mpt::somefloat64 f) {
-					if (f >= 1'000'000'000.0_sf64) {
-						return MPT_CFORMAT("{} GHz")(mpt::cfmt::fix(f * 0.000'000'001, 3));
-					} else if (f >= 1'000'000.0_sf64) {
-						return MPT_CFORMAT("{} MHz")(mpt::cfmt::fix(f * 0.000'001, 3));
-					} else if (f >= 1'000.0_sf64) {
-						return MPT_CFORMAT("{} kHz")(mpt::cfmt::fix(f * 0.001, 3));
-					} else {
-						return MPT_CFORMAT("{} Hz")(mpt::cfmt::fix(f * 1.0, 3));
-					}
-				};
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("default   "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::default_clock>().value_or(0.0_sf64)));
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("highres   "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::highres_clock>().value_or(0.0_sf64)));
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("exact     "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::exact_clock>().value_or(0.0_sf64)));
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("fast      "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::fast_clock>().value_or(0.0_sf64)));
-#if MPT_PROFILER_CLOCK_TSC_RUNTIME
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("TSCruntime"), format_frequency(mpt::profiler::get_frequency<mpt::profiler::clock::tsc_runtime>().value_or(0.0_sf64)));
-#endif
-#if MPT_PROFILER_CLOCK_TSC
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("TSC       "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::clock::tsc>().value_or(0.0_sf64)));
-#endif
-#if MPT_PROFILER_CLOCK_QUERY_PERFORMANCE_COUNTER
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("QPC       "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::clock::query_performance_counter>().value_or(0.0_sf64)));
-#endif
-#if MPT_PROFILER_CLOCK_GET_TICK_COUNT
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("GTC       "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::clock::get_tick_count>().value_or(0.0_sf64)));
-#endif
-#if MPT_PROFILER_CLOCK_STD_CHRONO
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("stdhighres"), format_frequency(mpt::profiler::get_frequency<mpt::profiler::clock::chrono_high_resolution>().value_or(0.0_sf64)));
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("stdsteady "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::clock::chrono_steady>().value_or(0.0_sf64)));
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("stdsystem "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::clock::chrono_system>().value_or(0.0_sf64)));
-#endif
-#if MPT_PROFILER_CLOCK_SYSTEM
-			text += MPT_CFORMAT("{} Frequency: {}\r\n")(TEXT("system    "), format_frequency(mpt::profiler::get_frequency<mpt::profiler::clock::system>().value_or(0.0_sf64)));
-#endif
-		}
-		
 		RECT rect;
 		cwnd->GetClientRect(&rect);
 		rect.top += Profiler::CategoriesCount * height;
-		dc.DrawText(text, -1, &rect, DT_LEFT);
+		auto s = mpt::ToCString(mpt::Charset::ASCII, Profiler::DumpProfiles());
+		dc.DrawText(s, s.GetLength(), &rect, DT_LEFT);
 
 		cwnd->Detach();
-
 	}
-#endif // USE_PROFILER
+#endif
 
 }
 
@@ -2586,128 +2464,6 @@ LRESULT CMainFrame::OnInvalidatePatterns(WPARAM, LPARAM)
 }
 
 
-bool CMainFrame::MidiOpenDevice(bool showSettings)
-{
-	if(m_midiInputHandle)
-		return true;
-
-	UpdateMidiFilters();
-
-	MidiDeviceManager &manager = MidiDeviceManager::Instance();
-	m_midiInputHandle = manager.OpenInput(TrackerSettings::Instance().GetCurrentMIDIDevice(), this);
-
-	if(!m_midiInputHandle && showSettings)
-	{
-		// Show MIDI configuration on fail
-		CMainFrame::m_nLastOptionsPage = OPTIONS_PAGE_MIDI;
-		OnViewOptions();
-
-		// Let's see if the user updated the settings successfully
-		m_midiInputHandle = manager.OpenInput(TrackerSettings::Instance().GetCurrentMIDIDevice(), this);
-	}
-
-	return m_midiInputHandle != nullptr;
-}
-
-
-void CMainFrame::MidiCloseDevice()
-{
-	m_midiInputHandle.reset();
-	m_sustainFilter.Reset();
-	m_volumeFilter.Reset();
-	m_transposeFilter.Reset();
-}
-
-
-void CMainFrame::OnMidiRecord()
-{
-	if(m_midiInputHandle)
-		MidiCloseDevice();
-	else
-		MidiOpenDevice();
-}
-
-
-void CMainFrame::OnUpdateMidiRecord(CCmdUI *pCmdUI)
-{
-	if(pCmdUI)
-		pCmdUI->SetCheck(m_midiInputHandle ? TRUE : FALSE);
-}
-
-
-void CMainFrame::SetMidiRecordCallback(IMidiInputCallback *callback, FlagSet<MidiTransformers> transformers)
-{
-	m_sustainFilter.SetBypassed(!transformers[MidiTransformers::Sustain]);
-	m_volumeFilter.SetBypassed(!transformers[MidiTransformers::Volume]);
-	m_transposeFilter.SetBypassed(!transformers[MidiTransformers::Transpose]);
-
-	m_midiRecordCallback = callback;
-	if(callback)
-		callback->SetDestroyNotifySink(this);
-}
-
-
-void CMainFrame::OnMidiInputCallbackDestroyed(void *callback)
-{
-	if(m_midiRecordCallback == callback)
-		m_midiRecordCallback = nullptr;
-}
-
-
-void CMainFrame::EnqueueMidiMessage(mpt::const_byte_span data, void *sender)
-{
-	{
-		mpt::lock_guard<mpt::mutex> lock{m_midiInputMutex};
-		m_midiInputQueue.emplace_back(0, data, sender);
-	}
-	if(!m_midiMsgPending.exchange(true))
-		PostMessage(WM_MOD_MIDIMSG, 0, 0);
-}
-
-
-LRESULT CMainFrame::OnMidiMsgReady(WPARAM, LPARAM)
-{
-	m_midiMsgPending = false;
-
-	std::vector<MidiMessage> localQueue;
-	{
-		mpt::lock_guard<mpt::mutex> lock{m_midiInputMutex};
-		std::swap(localQueue, m_midiInputQueue);
-		m_midiInputQueue.reserve(localQueue.capacity());
-	}
-
-	for(auto &msg : localQueue)
-	{
-		m_currentMidiSender = msg.m_sender;
-
-		if(m_midiRecordCallback)
-		{
-			if(m_midiRecordCallback->PreFilterMidiMessage(msg))
-				continue;
-
-			m_sustainFilter.SetNextCallback(&m_volumeFilter);
-			m_volumeFilter.SetNextCallback(&m_transposeFilter);
-			m_transposeFilter.SetNextCallback(m_midiRecordCallback);
-
-			m_sustainFilter.OnMidiMessage(msg);
-		} else
-		{
-			// No recording target, just handle keyboard shortcuts
-			GetInputHandler()->HandleMIDIMessage(kCtxAllContexts, msg);
-		}
-	}
-	m_currentMidiSender = nullptr;
-
-	return 0;
-}
-
-
-int CMainFrame::NoteVolumeFromMidi(mpt::const_byte_span midiData)
-{
-	return GetMainFrame()->m_volumeFilter.ApplyVolumeSettings(midiData);
-}
-
-
 LRESULT CMainFrame::OnUpdatePosition(WPARAM, LPARAM lParam)
 {
 	OPENMPT_PROFILE_FUNCTION(Profiler::GUI);
@@ -2720,8 +2476,6 @@ LRESULT CMainFrame::OnUpdatePosition(WPARAM, LPARAM lParam)
 		{
 			PostMessage(WM_COMMAND, ID_PLAYER_STOP);
 			m_currentSpeed = 0;
-			m_currentRowsPerBeat = 0;
-			m_currentRowsPerMeasure = 0;
 		}
 		//Log("OnUpdatePosition: row=%d time=%lu\n", pnotify->nRow, pnotify->TimestampSamples);
 		if(CModDoc *modDoc = GetModPlaying(); modDoc != nullptr)
@@ -2739,13 +2493,9 @@ LRESULT CMainFrame::OnUpdatePosition(WPARAM, LPARAM lParam)
 				m_pSndFile->m_pluginDryWetRatioChanged.reset();
 			}
 			// Update envelope views if speed has changed
-			const auto &playState = m_pSndFile->m_PlayState;
-			if(playState.m_nMusicSpeed != m_currentSpeed || playState.m_nCurrentRowsPerBeat != m_currentRowsPerBeat || playState.m_nCurrentRowsPerMeasure != m_currentRowsPerMeasure)
+			if(m_pSndFile->m_PlayState.m_nMusicSpeed != m_currentSpeed)
 			{
-				// TODO: These should be communicated to the instrument view through position notifications when the song is playing - but that would only update the currently active instrument view.
-				m_currentSpeed = playState.m_nMusicSpeed;
-				m_currentRowsPerBeat = playState.m_nCurrentRowsPerBeat;
-				m_currentRowsPerMeasure = playState.m_nCurrentRowsPerMeasure;
+				m_currentSpeed = m_pSndFile->m_PlayState.m_nMusicSpeed;
 				modDoc->UpdateAllViews(InstrumentHint().Envelope());
 			}
 		}
@@ -3320,7 +3070,7 @@ LRESULT CMainFrame::OnUpdateCheckSuccess(WPARAM wparam, LPARAM lparam)
 	const bool isAutoUpdate = CUpdateCheck::IsAutoUpdateFromMessage(wparam, lparam);
 	const UpdateCheckResult &result = CUpdateCheck::MessageAsResult(wparam, lparam);
 	CUpdateCheck::AcknowledgeSuccess(result);
-	if(result.CheckTime != mpt::chrono::default_system_clock::time_point{})
+	if(result.CheckTime != mpt::Date::Unix{})
 	{
 		TrackerSettings::Instance().UpdateLastUpdateCheck = result.CheckTime;
 	}
@@ -3506,23 +3256,25 @@ void CMainFrame::UpdateMetronomeSamples()
 
 void CMainFrame::UpdateMetronomeVolume()
 {
-	const float linear = CModDoc::DecibelsToLinear(TrackerSettings::Instance().metronomeVolume, 256.0f);
-	const uint16 volume = std::clamp(mpt::saturate_round<uint16>(linear), uint16(0), uint16(256));
+	const float linear = std::pow(10.0f, TrackerSettings::Instance().metronomeVolume / 20.0f);
+	const uint16 volume = std::clamp(mpt::saturate_round<uint16>(linear * 256.0f), uint16(0), uint16(256));
 	CriticalSection cs;
 	m_metronomeBeat.nVolume = m_metronomeMeasure.nVolume = volume;
 }
 
 
-HMENU CMainFrame::CreateFileMenu(const size_t maxCount, std::vector<mpt::PathString> &paths, const mpt::PathString &folderName, const uint16 idRangeBegin)
+HMENU CMainFrame::CreateFileMenu(const size_t maxCount, std::vector<mpt::PathString>& paths, const mpt::PathString &folderName, const uint16 idRangeBegin)
 {
 	paths.clear();
 
-	std::vector<mpt::PathString> basePaths{theApp.GetInstallPath()};
-	if(mpt::PathString configPath = theApp.GetConfigPath(); mpt::PathCompareNoCase(basePaths.front(), configPath))
-		basePaths.push_back(std::move(configPath));
-
-	for(mpt::PathString basePath : basePaths)
+	for(size_t i = 0; i < 2; i++)  // 0: app items, 1: user items
 	{
+		// To avoid duplicates, check whether app path and config path are the same.
+		if(i == 1 && mpt::PathCompareNoCase(theApp.GetInstallPath(), theApp.GetConfigPath()) == 0)
+			break;
+
+		mpt::PathString basePath;
+		basePath = (i == 0) ? theApp.GetInstallPath() : theApp.GetConfigPath();
 		basePath += folderName;
 		if(!mpt::native_fs{}.is_directory(basePath))
 			continue;
@@ -3827,20 +3579,10 @@ void CMainFrame::OnConvertMixerDumpToText()
 		MPT_LOG_GLOBAL(LogDebug, "info", U_("Loading ") + fileName.ToUnicode());
 		try
 		{
-			mpt::IO::InputFile testFile{fileName};
-			if(!testFile.IsValid())
-				throw std::runtime_error{"Cannot open test data file: " + fileName.ToUTF8()};
-
-			FileReader testFileReader = GetFileReader(testFile);
-			CGzipArchive archive{testFileReader};
-			if(archive.IsArchive())
-			{
-				if(!archive.ExtractFile(0))
-					throw std::runtime_error{"Cannot extract test data file!"};
-				testFileReader = archive.GetOutputFile();
-			}
-
-			PlaybackTest playTest{testFileReader};
+			mpt::IO::InputFile f(fileName);
+			if(!f.IsValid())
+				throw std::runtime_error{"Cannot open test data file!"};
+			PlaybackTest playTest{GetFileReader(f)};
 			mpt::IO::ofstream output(fileName.ReplaceExtension(P_(".tsv")), std::ios::binary);
 			playTest.ToTSV(output);
 		} catch(const std::exception &e)

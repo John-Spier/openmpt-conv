@@ -34,14 +34,16 @@ OPENMPT_NAMESPACE_BEGIN
 BEGIN_MESSAGE_MAP(CCustEdit, CEdit)
 	ON_WM_SETFOCUS()
 	ON_WM_KILLFOCUS()
+	ON_MESSAGE(WM_MOD_MIDIMSG, &CCustEdit::OnMidiMsg)
 END_MESSAGE_MAP()
 
 
-void CCustEdit::OnMidiMessage(mpt::const_byte_span midiData)
+LRESULT CCustEdit::OnMidiMsg(WPARAM dwMidiDataParam, LPARAM)
 {
-	if(midiData.empty())
-		return;
+	if(!m_isFocussed)
+		return 1;
 
+	uint32 midiData = static_cast<uint32>(dwMidiDataParam);
 	const auto byte1 = MIDIEvents::GetDataByte1FromEvent(midiData), byte2 = MIDIEvents::GetDataByte2FromEvent(midiData);
 	switch(MIDIEvents::GetTypeFromEvent(midiData))
 	{
@@ -62,6 +64,8 @@ void CCustEdit::OnMidiMessage(mpt::const_byte_span midiData)
 	default:
 		break;
 	}
+
+	return 1;
 }
 
 
@@ -100,16 +104,18 @@ void CCustEdit::OnSetFocus(CWnd *pOldWnd)
 	// Lock the input handler
 	CMainFrame::GetInputHandler()->Bypass(true);
 	// Accept MIDI input
-	CMainFrame::GetMainFrame()->SetMidiRecordCallback(this, MidiTransformers::None);
+	CMainFrame::GetMainFrame()->SetMidiRecordWnd(m_hWnd);
+
+	m_isFocussed = true;
 }
 
 
 void CCustEdit::OnKillFocus(CWnd *pNewWnd)
 {
 	CEdit::OnKillFocus(pNewWnd);
-	// Unlock the input handler
+	//unlock the input handler
 	CMainFrame::GetInputHandler()->Bypass(false);
-	CMainFrame::GetMainFrame()->SetMidiRecordCallback(nullptr);
+	m_isFocussed = false;
 	m_pOptKeyDlg->OnCancelKeyChoice(this);
 }
 

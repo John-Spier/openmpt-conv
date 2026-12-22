@@ -12,15 +12,20 @@
    "../../include/minimp3/minimp3.c",
    "../../include/minimp3/minimp3.h",
   }
-  filter { "kind:SharedLib" }
+  filter { "action:vs*", "kind:SharedLib" }
     files { "../../build/premake/def/ext-minimp3.def" }
   filter {}
 
 function mpt_use_minimp3 ()
 	filter {}
-	dependencyincludedirs {
-		"../../include",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include",
+		}
 	filter {}
 	links {
 		"minimp3",

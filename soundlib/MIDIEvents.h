@@ -21,38 +21,38 @@ namespace MIDIEvents
 {
 
 	// MIDI Event Types
-	enum EventType : uint8
+	enum EventType
 	{
-		evNoteOff           = 0x80,  // Note Off event
-		evNoteOn            = 0x90,  // Note On event
-		evPolyAftertouch    = 0xA0,  // Poly Aftertouch / Poly Pressure event
-		evControllerChange  = 0xB0,  // Controller Change (see MidiCC enum)
-		evProgramChange     = 0xC0,  // Program Change
-		evChannelAftertouch = 0xD0,  // Channel Aftertouch
-		evPitchBend         = 0xE0,  // Pitchbend event (see PitchBend enum)
-		evSystem            = 0xF0,  // System event (see SystemEvent enum)
+		evNoteOff			= 0x8,	// Note Off event
+		evNoteOn			= 0x9,	// Note On event
+		evPolyAftertouch	= 0xA,	// Poly Aftertouch / Poly Pressure event
+		evControllerChange	= 0xB,	// Controller Change (see MidiCC enum)
+		evProgramChange		= 0xC,	// Program Change
+		evChannelAftertouch	= 0xD,	// Channel Aftertouch
+		evPitchBend			= 0xE,	// Pitchbend event (see PitchBend enum)
+		evSystem			= 0xF,	// System event (see SystemEvent enum)
 	};
 
 	// System Events (Fx ...)
-	enum SystemEvent : uint8
+	enum SystemEvent
 	{
-		sysExStart         = 0xF0,  // Begin of System Exclusive message
-		sysQuarterFrame    = 0xF1,  // Quarter Frame Message
-		sysPositionPointer = 0xF2,  // Song Position Pointer
-		sysSongSelect      = 0xF3,  // Song Select
-		sysTuneRequest     = 0xF6,  // Tune Request
-		sysExEnd           = 0xF7,  // End of System Exclusive message
-		sysMIDIClock       = 0xF8,  // MIDI Clock event
-		sysMIDITick        = 0xF9,  // MIDI Tick event
-		sysStart           = 0xFA,  // Start Song
-		sysContinue        = 0xFB,  // Continue Song
-		sysStop            = 0xFC,  // Stop Song
-		sysActiveSense     = 0xFE,  // Active Sense Message
-		sysReset           = 0xFF,  // Reset Device
+		sysExStart			= 0x0,	// Begin of System Exclusive message
+		sysQuarterFrame		= 0x1,	// Quarter Frame Message
+		sysPositionPointer	= 0x2,	// Song Position Pointer
+		sysSongSelect		= 0x3,	// Song Select
+		sysTuneRequest		= 0x6,	// Tune Request
+		sysExEnd			= 0x7,	// End of System Exclusive message
+		sysMIDIClock		= 0x8,	// MIDI Clock event
+		sysMIDITick			= 0x9,	// MIDI Tick event
+		sysStart			= 0xA,	// Start Song
+		sysContinue			= 0xB,	// Continue Song
+		sysStop				= 0xC,	// Stop Song
+		sysActiveSense		= 0xE,	// Active Sense Message
+		sysReset			= 0xF,	// Reset Device
 	};
 
 	// MIDI Pitchbend Constants
-	enum PitchBend : uint16
+	enum PitchBend
 	{
 		pitchBendMin     = 0x00,
 		pitchBendCentre  = 0x2000,
@@ -61,7 +61,7 @@ namespace MIDIEvents
 
 	// MIDI Continuous Controller Codes
 	// http://home.roadrunner.com/~jgglatt/tech/midispec/ctllist.htm
-	enum MidiCC : uint8
+	enum MidiCC
 	{
 		MIDICC_start = 0,
 		MIDICC_BankSelect_Coarse = MIDICC_start,
@@ -138,42 +138,34 @@ namespace MIDIEvents
 	extern const char* const MidiCCNames[MIDICC_end + 1];  // Charset::UTF8
 
 	// Build a generic MIDI event
-	std::array<std::byte, 3> Event(EventType eventType, uint8 midiChannel, uint8 dataByte1, uint8 dataByte2);
-	std::array<std::byte, 2> Event(EventType eventType, uint8 midiChannel, uint8 dataByte1);
+	uint32 Event(EventType eventType, uint8 midiChannel, uint8 dataByte1, uint8 dataByte2);
 	// Build a MIDI CC event
-	std::array<std::byte, 3> CC(MidiCC midiCC, uint8 midiChannel, uint8 param);
+	uint32 CC(MidiCC midiCC, uint8 midiChannel, uint8 param);
 	// Build a MIDI Pitchbend event
-	std::array<std::byte, 3> PitchBend(uint8 midiChannel, uint16 bendAmount);
+	uint32 PitchBend(uint8 midiChannel, uint16 bendAmount);
 	// Build a MIDI Program Change event
-	std::array<std::byte, 2> ProgramChange(uint8 midiChannel, uint8 program);
+	uint32 ProgramChange(uint8 midiChannel, uint8 program);
 	// Build a MIDI Note Off event
-	std::array<std::byte, 3> NoteOff(uint8 midiChannel, uint8 note, uint8 velocity);
+	uint32 NoteOff(uint8 midiChannel, uint8 note, uint8 velocity);
 	// Build a MIDI Note On event
-	std::array<std::byte, 3> NoteOn(uint8 midiChannel, uint8 note, uint8 velocity);
+	uint32 NoteOn(uint8 midiChannel, uint8 note, uint8 velocity);
 	// Build a MIDI System Event
-	std::array<std::byte, 1> System(SystemEvent eventType);
+	uint8 System(SystemEvent eventType);
 	// Build a MIDI Song Position Event
-	std::array<std::byte, 3> SongPosition(uint16 quarterNotes);
+	uint32 SongPosition(uint16 quarterNotes);
 
 	// Get MIDI channel from a MIDI event
-	uint8 GetChannelFromEvent(mpt::const_byte_span midiMsg);
+	uint8 GetChannelFromEvent(uint32 midiMsg);
 	// Get MIDI Event type from a MIDI event
-	EventType GetTypeFromEvent(mpt::const_byte_span midiMsg);
+	EventType GetTypeFromEvent(uint32 midiMsg);
 	// Get first data byte from a MIDI event
-	uint8 GetDataByte1FromEvent(mpt::const_byte_span midiMsg);
+	uint8 GetDataByte1FromEvent(uint32 midiMsg);
 	// Get second data byte from a MIDI event
-	uint8 GetDataByte2FromEvent(mpt::const_byte_span midiMsg);
-
-	// True if message is a Song Position/Clock/Start/Continue/Stop system message
-	bool IsTransportEvent(mpt::const_byte_span midiMsg);
-	// True only for note-on events with velocity > 0
-	bool IsNoteOnEvent(mpt::const_byte_span midiMsg);
-	// True for note-off events and note-on events with velocity == 0
-	bool IsNoteOffEvent(mpt::const_byte_span midiMsg);
+	uint8 GetDataByte2FromEvent(uint32 midiMsg);
 
 	// Get the length of a MIDI event in bytes
-	uint8 GetEventLength(std::byte firstByte);
-	inline uint8 GetEventLength(uint8 firstByte) { return GetEventLength(mpt::byte_cast<std::byte>(firstByte)); }
+	uint8 GetEventLength(uint8 firstByte);
+
 }
 
 

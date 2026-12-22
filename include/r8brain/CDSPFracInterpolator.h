@@ -8,8 +8,7 @@
  *
  * This file includes fractional delay interpolator class.
  *
- * r8brain-free-src Copyright (c) 2013-2025 Aleksey Vaneev
- *
+ * r8brain-free-src Copyright (c) 2013-2022 Aleksey Vaneev
  * See the "LICENSE" file for license.
  */
 
@@ -37,13 +36,13 @@ namespace r8b {
 
 class CDSPFracDelayFilterBank : public R8B_BASECLASS
 {
-	R8BNOCTOR( CDSPFracDelayFilterBank )
+	R8BNOCTOR( CDSPFracDelayFilterBank );
 
 	friend class CDSPFracDelayFilterBankCache;
 
 public:
 	/**
-	 * @brief Initializes the filter bank object.
+	 * Constructor.
 	 *
 	 * @param aFilterFracs The number of fractional delay positions to sample,
 	 * -1 - use default.
@@ -52,10 +51,10 @@ public:
 	 * be set for 3rd order, 3 for 2nd order, 2 for linear interpolation, 1
 	 * for whole-numbered stepping.
 	 * @param aInterpPoints The number of points the interpolation is based
-	 * on. This value should not be confused with the `ElementSize`. Set to 2
+	 * on. This value should not be confused with the ElementSize. Set to 2
 	 * for linear or no interpolation.
 	 * @param aReqAtten Required filter attentuation.
-	 * @param aIsThird `true` if one-third filter is required.
+	 * @param aIsThird "True" if one-third filter is required.
 	 */
 
 	CDSPFracDelayFilterBank( const int aFilterFracs, const int aElementSize,
@@ -65,7 +64,7 @@ public:
 		, InterpPoints( aInterpPoints )
 		, ReqAtten( aReqAtten )
 		, IsThird( aIsThird )
-		, Next( R8B_NULL )
+		, Next( NULL )
 		, RefCount( 1 )
 	{
 		R8BASSERT( ElementSize >= 1 && ElementSize <= 4 );
@@ -194,11 +193,12 @@ public:
 	}
 
 	/**
-	 * @brief Rounds the specified attenuation to the nearest effective value.
+	 * Function "rounds" the specified attenuation to the nearest effective
+	 * value.
 	 *
 	 * @param[in,out] att Required filter attentuation. Will be rounded to the
 	 * nearest value.
-	 * @param aIsThird `true` if one-third filter is required.
+	 * @param aIsThird "True" if one-third filter is required.
 	 */
 
 	static void roundReqAtten( double& att, const bool aIsThird )
@@ -208,8 +208,8 @@ public:
 	}
 
 	/**
-	 * @brief Returns the length of the filter, in samples (taps). Always
-	 * an even number, not less than 6.
+	 * @return The length of the filter, in samples (taps). Always an even
+	 * number, not less than 6.
 	 */
 
 	int getFilterLen() const
@@ -218,7 +218,7 @@ public:
 	}
 
 	/**
-	 * @brief Returns the number of fractional positions sampled by the bank.
+	 * @return The number of fractional positions sampled by the bank.
 	 */
 
 	int getFilterFracs() const
@@ -227,9 +227,8 @@ public:
 	}
 
 	/**
-	 * @brief Returns reference to the filter.
-	 *
-	 * @param i Filter index, in the range 0 to `FilterFracs`, inclusive.
+	 * @param i Filter index, in the range 0 to FilterFracs, inclusive.
+	 * @return Reference to the filter.
 	 */
 
 	const double& operator []( const int i ) const
@@ -240,8 +239,6 @@ public:
 	}
 
 	/**
-	 * @brief Reduces reference count to *this* object.
-	 *
 	 * This function should be called when the filter bank obtained via the
 	 * filter bank cache is no longer needed.
 	 */
@@ -256,23 +253,23 @@ private:
 	int ElementSize; ///< Filter element size.
 	int InterpPoints; ///< Interpolation points to use.
 	double ReqAtten; ///< Filter's attentuation.
-	bool IsThird; ///< `true` if one-third filter is in use.
+	bool IsThird; ///< "True" if one-third filter is in use.
 	int FilterSize; ///< This constant specifies the "size" of a single filter
 		///< in "double" elements.
 	CFixedBuffer< double > Table; ///< The table of fractional delay filters
 		///< for all discrete fractional x = 0..1 sample positions, and
 		///< interpolation coefficients.
 	CDSPFracDelayFilterBank* Next; ///< Next filter bank in cache's list.
-	int RefCount; ///< The number of references made to *this* filter bank.
+	int RefCount; ///< The number of references made to *this filter bank.
 		///< Not considered for "static" filter bank objects.
 
 	/**
-	 * @brief Returns windowing function parameters for the specified
+	 * Function returns windowing function parameters for the specified
 	 * attenuation and filter type.
 	 *
 	 * @param[in,out] att Required filter attentuation. Will be rounded to the
 	 * nearest value.
-	 * @param aIsThird `true` if one-third filter is required.
+	 * @param aIsThird "True" if one-third filter is required.
 	 * @param[out] fltlen Resulting filter length.
 	 */
 
@@ -341,7 +338,7 @@ private:
 	}
 
 	/**
-	 * @brief Shuffles 2 order-2 filter points for SIMD operation.
+	 * Function shuffles 2 order-2 filter points for SIMD operation.
 	 *
 	 * @param p Filter table start pointer.
 	 * @param pe Filter table end pointer.
@@ -360,7 +357,7 @@ private:
 	}
 
 	/**
-	 * @brief Shuffles 2 order-3 filter points for SIMD operation.
+	 * Function shuffles 2 order-3 filter points for SIMD operation.
 	 *
 	 * @param p Filter table start pointer.
 	 * @param pe Filter table end pointer.
@@ -384,7 +381,7 @@ private:
 	}
 
 	/**
-	 * @brief Shuffles 2 order-4 filter points for SIMD operation.
+	 * Function shuffles 2 order-4 filter points for SIMD operation.
 	 *
 	 * @param p Filter table start pointer.
 	 * @param pe Filter table end pointer.
@@ -420,13 +417,25 @@ private:
 
 class CDSPFracDelayFilterBankCache : public R8B_BASECLASS
 {
-	R8BNOCTOR( CDSPFracDelayFilterBankCache )
+	R8BNOCTOR( CDSPFracDelayFilterBankCache );
 
 	friend class CDSPFracDelayFilterBank;
 
 public:
 	/**
-	 * @brief Calculates or returns reference to a previously calculated
+	 * @return The number of filters present in the cache now. This value can
+	 * be monitored for debugging "forgotten" filters.
+	 */
+
+	static int getObjCount()
+	{
+		R8BSYNC( StateSync );
+
+		return( ObjCount );
+	}
+
+	/**
+	 * Function calculates or returns reference to a previously calculated
 	 * (cached) fractional delay filter bank.
 	 *
 	 * @param aFilterFracs The number of fractional delay positions to sample,
@@ -435,8 +444,8 @@ public:
 	 * @param aInterpPoints The number of points the interpolation is based
 	 * on.
 	 * @param ReqAtten Required filter attentuation.
-	 * @param IsThird `true` if one-third filter is required.
-	 * @param IsStatic `true` if a permanent static filter should be returned
+	 * @param IsThird "True" if one-third filter is required.
+	 * @param IsStatic "True" if a permanent static filter should be returned
 	 * that is never removed from the cache until application terminates.
 	 * @return Reference to a filter bank.
 	 */
@@ -445,23 +454,16 @@ public:
 		const int aElementSize, const int aInterpPoints,
 		double ReqAtten, const bool IsThird, const bool IsStatic )
 	{
-		R8B_EXITDTOR static CPtrKeeper< CDSPFracDelayFilterBank > Objects;
-			// The chain of cached objects.
-		R8B_EXITDTOR static CPtrKeeper< CDSPFracDelayFilterBank > StaticObjects;
-			// The chain of static objects.
-		R8B_EXITDTOR static int ObjCount = 0; // The number of objects
-			// currently present in the Objects cache.
-
 		CDSPFracDelayFilterBank :: roundReqAtten( ReqAtten, IsThird );
 
-		R8BSYNC( getStateSync() );
+		R8BSYNC( StateSync );
 
 		if( IsStatic )
 		{
-			CDSPFracDelayFilterBank* PrevObj = R8B_NULL;
+			CDSPFracDelayFilterBank* PrevObj = NULL;
 			CDSPFracDelayFilterBank* CurObj = StaticObjects;
 
-			while( CurObj != R8B_NULL )
+			while( CurObj != NULL )
 			{
 				if( CurObj -> InitFilterFracs == aFilterFracs &&
 					CurObj -> IsThird == IsThird &&
@@ -469,7 +471,7 @@ public:
 					CurObj -> InterpPoints == aInterpPoints &&
 					CurObj -> ReqAtten == ReqAtten )
 				{
-					if( PrevObj != R8B_NULL )
+					if( PrevObj != NULL )
 					{
 						// Move the object to the top of the list.
 
@@ -498,10 +500,10 @@ public:
 			return( *CurObj );
 		}
 
-		CDSPFracDelayFilterBank* PrevObj = R8B_NULL;
+		CDSPFracDelayFilterBank* PrevObj = NULL;
 		CDSPFracDelayFilterBank* CurObj = Objects;
 
-		while( CurObj != R8B_NULL )
+		while( CurObj != NULL )
 		{
 			if( CurObj -> InitFilterFracs == aFilterFracs &&
 				CurObj -> IsThird == IsThird &&
@@ -512,14 +514,13 @@ public:
 				break;
 			}
 
-			if( CurObj -> Next == R8B_NULL &&
-				ObjCount >= R8B_FRACBANK_CACHE_MAX )
+			if( CurObj -> Next == NULL && ObjCount >= R8B_FRACBANK_CACHE_MAX )
 			{
 				if( CurObj -> RefCount == 0 )
 				{
 					// Delete the last bank which is not used.
 
-					PrevObj -> Next = R8B_NULL;
+					PrevObj -> Next = NULL;
 					delete CurObj;
 					ObjCount--;
 				}
@@ -528,12 +529,12 @@ public:
 					// Move the last bank to the top of the list since it
 					// seems to be in use for a long time.
 
-					PrevObj -> Next = R8B_NULL;
+					PrevObj -> Next = NULL;
 					CurObj -> Next = Objects.unkeep();
 					Objects = CurObj;
 				}
 
-				CurObj = R8B_NULL;
+				CurObj = NULL;
 				break;
 			}
 
@@ -541,11 +542,11 @@ public:
 			CurObj = CurObj -> Next;
 		}
 
-		if( CurObj != R8B_NULL )
+		if( CurObj != NULL )
 		{
 			CurObj -> RefCount++;
 
-			if( PrevObj == R8B_NULL )
+			if( PrevObj == NULL )
 			{
 				return( *CurObj );
 			}
@@ -572,17 +573,14 @@ public:
 		return( *CurObj );
 	}
 
-protected:
-	/**
-	 * @brief Returns reference to global filter bank cache sync object.
-	 */
-
-	static CSyncObject& getStateSync()
-	{
-		R8B_EXITDTOR static CSyncObject StateSync;
-
-		return( StateSync );
-	}
+private:
+	static CSyncObject StateSync; ///< Cache state synchronizer.
+	static CPtrKeeper< CDSPFracDelayFilterBank* > Objects; ///< The chain of
+		///< cached objects.
+	static CPtrKeeper< CDSPFracDelayFilterBank* > StaticObjects; ///< The
+		///< chain of static objects.
+	static int ObjCount; ///< The number of objects currently preset in the
+		///< Objects cache.
 };
 
 // ---------------------------------------------------------------------------
@@ -591,54 +589,54 @@ protected:
 
 inline void CDSPFracDelayFilterBank :: unref()
 {
-	R8BSYNC( CDSPFracDelayFilterBankCache :: getStateSync() );
+	R8BSYNC( CDSPFracDelayFilterBankCache :: StateSync );
 
 	RefCount--;
 }
 
 /**
- * @brief Interatively searches for a greatest common denominator (GCD) of 2
+ * Function interatively searches for a greatest common denominator (GCD) of 2
  * numbers.
  *
  * @param l Number 1.
  * @param s Number 2.
  * @param[out] GCD Resulting GCD.
- * @return `true` if the greatest common denominator of 2 numbers was found.
+ * @return "True" if the greatest common denominator of 2 numbers was
+ * found.
  */
 
 inline bool findGCD( double l, double s, double& GCD )
 {
 	int it = 0;
 
-	while( ++it < 150 )
+	while( it < 50 )
 	{
-		const double r = l - s;
-
-		if( r == 0.0 )
+		if( s <= 0.0 )
 		{
-			GCD = s;
-			return( s > 0.0 );
+			GCD = l;
+			return( true );
 		}
 
+		const double r = l - s;
 		l = s;
-		s = fabs( r );
+		s = ( r < 0.0 ? -r : r );
+		it++;
 	}
 
 	return( false );
 }
 
 /**
- * @brief Evaluates source and destination sample rate ratio and returns
- * the required input and output stepping.
- *
- * Function returns `false` if whole stepping cannot be used to perform
- * interpolation using these sample rates.
+ * Function evaluates source and destination sample rate ratio and returns
+ * the required input and output stepping. Function returns "false" if
+ * whole stepping cannot be used to perform interpolation using these sample
+ * rates.
  *
  * @param SSampleRate Source sample rate.
  * @param DSampleRate Destination sample rate.
  * @param[out] ResInStep Resulting input step.
  * @param[out] ResOutStep Resulting output step.
- * @return `true` if stepping was acquired.
+ * @return "True" if stepping was acquired.
  */
 
 inline bool getWholeStepping( const double SSampleRate,
@@ -646,7 +644,7 @@ inline bool getWholeStepping( const double SSampleRate,
 {
 	double GCD;
 
-	if( !findGCD( SSampleRate, DSampleRate, GCD ))
+	if( !findGCD( SSampleRate, DSampleRate, GCD ) || GCD < 1.0 )
 	{
 		return( false );
 	}
@@ -691,17 +689,17 @@ class CDSPFracInterpolator : public CDSPProcessor
 {
 public:
 	/**
-	 * @brief Initalizes the interpolator. It is important to call the
+	 * Constructor initalizes the interpolator. It is important to call the
 	 * getMaxOutLen() function afterwards to obtain the optimal output buffer
 	 * length.
 	 *
 	 * @param aSrcSampleRate Source sample rate.
 	 * @param aDstSampleRate Destination sample rate.
 	 * @param ReqAtten Required filter attentuation.
-	 * @param IsThird `true` if one-third filter is required.
-	 * @param PrevLatency Latency, in samples (any non-negative value), which
-	 * was left in the output signal by a previous process. This latency will
-	 * be consumed completely.
+	 * @param IsThird "True" if one-third filter is required.
+	 * @param PrevLatency Latency, in samples (any value >=0), which was left
+	 * in the output signal by a previous process. This latency will be
+	 * consumed completely.
 	 */
 
 	CDSPFracInterpolator( const double aSrcSampleRate,
@@ -839,8 +837,7 @@ public:
 		ReadPos = flb; // Set "read" position to account for filter's
 			// latency at zero fractional delay.
 
-		memset( &Buf[ ReadPos ], 0,
-			(size_t) ( BufLen - flb ) * sizeof( Buf[ 0 ]));
+		memset( &Buf[ ReadPos ], 0, ( BufLen - flb ) * sizeof( Buf[ 0 ]));
 
 		if( IsWhole )
 		{
@@ -885,13 +882,12 @@ public:
 			const int b = min( l, min( BufLen - WritePos, flb - BufLeft ));
 
 			double* const wp1 = Buf + WritePos;
-			memcpy( wp1, ip, (size_t) b * sizeof( wp1[ 0 ]));
+			memcpy( wp1, ip, b * sizeof( wp1[ 0 ]));
 			const int ec = flo - WritePos;
 
 			if( ec > 0 )
 			{
-				memcpy( wp1 + BufLen, ip,
-					(size_t) min( b, ec ) * sizeof( wp1[ 0 ]));
+				memcpy( wp1 + BufLen, ip, min( b, ec ) * sizeof( wp1[ 0 ]));
 			}
 
 			ip += b;
@@ -926,7 +922,7 @@ private:
 		///< expressed as Nth power of 2. This value can be reduced if it is
 		///< known that only short input buffers will be passed to the
 		///< interpolator. The minimum value of this parameter is 5, and
-		///< `1 << BufLenBits` should be at least 3 times larger than the
+		///< 1 << BufLenBits should be at least 3 times larger than the
 		///< FilterLen. However, this condition can be easily met if the input
 		///< signal is suitably downsampled first before the interpolation is
 		///< performed.
@@ -957,7 +953,7 @@ private:
 	int LatencyLeft; ///< Input latency left to remove.
 	int BufLeft; ///< The number of samples left in the buffer to process.
 	int WritePos; ///< The current buffer write position. Incremented together
-		///< with the `BufLeft` variable.
+		///< with the BufLeft variable.
 	int ReadPos; ///< The current buffer read position.
 	int InPosFracW; ///< Interpolation position (fractional part) for
 		///< whole-number stepping. Corresponds to the index into the filter
@@ -974,18 +970,18 @@ private:
 
 	CDSPFracDelayFilterBank* FilterBank; ///< Filter bank in use, may be
 		///< whole-number stepping filter bank or static bank.
-	bool IsWhole; ///< `true` if whole-number stepping is in use.
+	bool IsWhole; ///< "True" if whole-number stepping is in use.
 
-	typedef double*( CDSPFracInterpolator ::* CConvolveFn )( double* op ); ///<
+	typedef double*( CDSPFracInterpolator :: *CConvolveFn )( double* op ); ///<
 		///< Convolution function type.
 	CConvolveFn convfn; ///< Convolution function in use.
 
 	/**
-	 * @brief Convolution function for 0th order resampling.
+	 * Convolution function for 0th order resampling.
 	 *
 	 * @param[out] op Output buffer.
-	 * @tparam fltlen Filter length, in taps.
 	 * @return Advanced "op" value.
+	 * @tparam fltlen Filter length, in taps.
 	 */
 
 	template< int fltlen >
@@ -1060,7 +1056,7 @@ private:
 	}
 
 	/**
-	 * @brief Convolution function for 2nd order resampling.
+	 * Convolution function for 2nd order resampling.
 	 *
 	 * @param[out] op Output buffer.
 	 * @return Advanced "op" value.

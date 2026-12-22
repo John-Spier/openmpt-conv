@@ -1,24 +1,24 @@
-Specifies identity for code signing in XCode.
+xcodecodesigningidentity - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-xcodecodesigningidentity ("value")
+xcodecodesigningidentity (value)
 ```
 
 ### Parameters ###
 
-`value` is the identity of the code signing.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project configuration.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for XCode.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-xcodecodesigningidentity "Premake Developers"
+xcodecodesigningidentity (value)
 ```
 

@@ -1,24 +1,24 @@
-Specifies the output file of shader assembly.
+shaderassembleroutput - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-shaderassembleroutput ("path")
+shaderassembleroutput (value)
 ```
 
 ### Parameters ###
 
-`path` to write shader assembly to.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-shaderassembleroutput "path/to/output.fxc"
+shaderassembleroutput (value)
 ```
 

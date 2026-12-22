@@ -1,24 +1,24 @@
-Specifies the generated shader header output file.
+shaderheaderfileoutput - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-shaderheaderfileoutput ("path")
+shaderheaderfileoutput (value)
 ```
 
 ### Parameters ###
 
-`path` to the shader header output file.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project and file configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-shaderheaderfileoutput "output.fx.h"
+shaderheaderfileoutput (value)
 ```
 

@@ -39,10 +39,15 @@
 
 #include "stdafx.h"
 #include "ModConvert.h"
+#ifdef MODPLUG_TRACKER
 #include "InputHandler.h"
 #include "Mainfrm.h"
 #include "Moddoc.h"
 #include "Reporting.h"
+#else
+#include "../soundlib/Sndfile.h"
+#include "../soundlib/AudioCriticalSection.h"
+#endif
 #include "../soundlib/mod_specifications.h"
 #include "../soundlib/modsmp_ctrl.h"
 #include "../tracklib/SampleEdit.h"
@@ -84,8 +89,14 @@ static void UpdateEnvelopes(InstrumentEnvelope &mptEnv, const CModSpecifications
 }
 
 
+#ifdef MODPLUG_TRACKER
 bool CModDoc::ChangeModType(MODTYPE nNewType)
 {
+#else
+bool CSoundFile::ConvertModule(MODTYPE nNewType)
+{
+	auto &m_SndFile = *this;
+#endif
 	std::bitset<wNumWarnings> warnings;
 	warnings.reset();
 	PATTERNINDEX nResizedPatterns = 0;
@@ -117,17 +128,33 @@ bool CModDoc::ChangeModType(MODTYPE nNewType)
 
 	if((m_SndFile.GetNumInstruments() || nResizedPatterns) && (nNewType & (MOD_TYPE_MOD|MOD_TYPE_S3M)))
 	{
+#ifdef MODPLUG_TRACKER
 		if(Reporting::Confirm(
 			"This operation will convert all instruments to samples,\n"
 			"and resize all patterns to 64 rows.\n"
 			"Do you want to continue?", "Warning") != cnfYes) return false;
 		BeginWaitCursor();
+#endif
 		CriticalSection cs;
 
 		// Converting instruments to samples
 		if(m_SndFile.GetNumInstruments())
 		{
+#ifdef MODPLUG_TRACKER
 			ConvertInstrumentsToSamples();
+#else
+			Patterns.ForEachModCommand([&](ModCommand &m)
+			{
+				if(!m.instr || m.IsPcNote())
+					return;
+				const auto *ins = Instruments[m.instr];
+				const auto note = (m.IsNote() ? m.note : NOTE_MIDDLEC) - NOTE_MIN;
+				const auto sample = ins ? ins->Keyboard[note] : 0;
+				m.instr = mpt::in_range<ModCommand::INSTR>(sample) ? static_cast<ModCommand::INSTR>(sample) : 0;
+				if(ins && m.IsNote())
+					m.note = ins->NoteMap[note];
+			});
+#endif
 			warnings.set(wInstrumentsToSamples);
 		}
 
@@ -159,9 +186,13 @@ bool CModDoc::ChangeModType(MODTYPE nNewType)
 		}
 		m_SndFile.m_nInstruments = 0;
 
+#ifdef MODPLUG_TRACKER
 		EndWaitCursor();
+#endif
 	} //End if (((m_SndFile.m_nInstruments) || (b64)) && (nNewType & (MOD_TYPE_MOD|MOD_TYPE_S3M)))
+#ifdef MODPLUG_TRACKER
 	BeginWaitCursor();
+#endif
 
 
 	/////////////////////////////
@@ -346,7 +377,9 @@ bool CModDoc::ChangeModType(MODTYPE nNewType)
 	for(SAMPLEINDEX smp = 1; smp <= m_SndFile.GetNumSamples(); smp++)
 	{
 		ModSample &sample = m_SndFile.GetSample(smp);
+#ifdef MODPLUG_TRACKER
 		GetSampleUndo().PrepareUndo(smp, sundo_none, "Song Conversion");
+#endif
 
 		// Too many samples? Only 31 samples allowed in MOD format...
 		if(newTypeIsMOD && smp > 31 && sample.nLength > 0)
@@ -452,7 +485,7 @@ bool CModDoc::ChangeModType(MODTYPE nNewType)
 	if(newTypeIsMOD)
 	{
 		// Not supported in MOD format
-		auto firstPat = std::find_if(m_SndFile.Order().cbegin(), m_SndFile.Order().cend(), [this](PATTERNINDEX pat) { return m_SndFile.Patterns.IsValidPat(pat); });
+		auto firstPat = std::find_if(m_SndFile.Order().cbegin(), m_SndFile.Order().cend(), [&](PATTERNINDEX pat) { return m_SndFile.Patterns.IsValidPat(pat); });
 		bool firstPatValid = firstPat != m_SndFile.Order().cend();
 		bool lossy = false;
 
@@ -537,7 +570,7 @@ bool CModDoc::ChangeModType(MODTYPE nNewType)
 	}
 
 	// Check whether the new format supports embedding the edit history in the file.
-	if(oldTypeIsIT_MPT && !newTypeIsIT_MPT && GetSoundFile().GetFileHistory().size() > 0)
+	if(oldTypeIsIT_MPT && !newTypeIsIT_MPT && m_SndFile.GetFileHistory().size() > 0)
 	{
 		warnings.set(wEditHistory);
 	}
@@ -591,7 +624,9 @@ bool CModDoc::ChangeModType(MODTYPE nNewType)
 		order.SetDefaultSpeed(Clamp(order.GetDefaultSpeed(), specs.speedMin, specs.speedMax));
 	}
 
+#ifdef MODPLUG_TRACKER
 	ChangeFileExtension(nNewType);
+#endif
 
 	for(INSTRUMENTINDEX i = 1; i <= m_SndFile.GetNumInstruments(); i++) if(m_SndFile.Instruments[i] != nullptr)
 	{
@@ -600,12 +635,25 @@ bool CModDoc::ChangeModType(MODTYPE nNewType)
 		UpdateEnvelopes(m_SndFile.Instruments[i]->PitchEnv, specs, warnings);
 	}
 
+#ifdef MODPLUG_TRACKER
 	// XM requires instruments, so we create them right away.
 	if(newTypeIsXM && GetNumInstruments() == 0)
 	{
 		ConvertSamplesToInstruments();
 	}
 
+#else
+	// SaveXM creates instruments for sample-only songs.
+	auto GlobalVolumeToPattern = [&]()
+	{
+		const auto volume = mpt::saturate_cast<ModCommand::PARAM>(m_nDefaultGlobalVolume * 64 / MAX_GLOBAL_VOLUME);
+		m_nDefaultGlobalVolume = MAX_GLOBAL_VOLUME;
+		for(auto pat : Order())
+			if(Patterns.IsValidPat(pat) && Patterns[pat].WriteEffect(EffectWriter(CMD_GLOBALVOLUME, volume).RetryNextRow()))
+				return true;
+		return false;
+	};
+#endif
 	// XM has no global volume
 	if(newTypeIsXM && m_SndFile.m_nDefaultGlobalVolume != MAX_GLOBAL_VOLUME)
 	{
@@ -671,6 +719,7 @@ bool CModDoc::ChangeModType(MODTYPE nNewType)
 			AddToLog(LogInformation, mpt::ToUnicode(mpt::Charset::UTF8, msg.mesage));
 	}
 
+#ifdef MODPLUG_TRACKER
 	SetModified();
 	GetPatternUndo().ClearUndo();
 	UpdateAllViews(nullptr, GeneralHint().General().ModType());
@@ -678,6 +727,7 @@ bool CModDoc::ChangeModType(MODTYPE nNewType)
 
 	// Update effect key commands
 	CMainFrame::GetInputHandler()->SetEffectLetters(m_SndFile.GetModSpecifications());
+#endif
 
 	return true;
 }

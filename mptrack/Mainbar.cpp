@@ -14,7 +14,6 @@
 #include "ImageLists.h"
 #include "InputHandler.h"
 #include "Mainfrm.h"
-#include "MidiDeviceManager.h"
 #include "Moddoc.h"
 #include "Mptrack.h"
 #include "resource.h"
@@ -567,9 +566,6 @@ void CMainToolBar::SetBaseOctave(UINT octave)
 	wsprintf(s, _T("Octave %d"), octave);
 	m_EditOctave.SetWindowText(s);
 	m_SpinOctave.SetPos(octave);
-
-	if(CMainFrame *mainFrm = CMainFrame::GetMainFrame())
-		mainFrm->UpdateMidiFilters();
 }
 
 
@@ -856,16 +852,19 @@ void CMainToolBar::OnTbnDropDownToolBar(NMHDR *pNMHDR, LRESULT *pResult)
 		// Show a list of MIDI devices
 		{
 			HMENU hMenu = ::CreatePopupMenu();
-			auto ports = MidiDeviceManager::Instance().EnumerateInputPorts();
-			if(ports.size() > MAX_MIDI_DEVICES)
-				ports.resize(MAX_MIDI_DEVICES);
+			MIDIINCAPS mic;
+			UINT numDevs = midiInGetNumDevs();
+			if(numDevs > MAX_MIDI_DEVICES) numDevs = MAX_MIDI_DEVICES;
 			UINT current = TrackerSettings::Instance().GetCurrentMIDIDevice();
-			for(const auto &port : ports)
+			for(UINT i = 0; i < numDevs; i++)
 			{
-				CString displayName = theApp.GetFriendlyMIDIPortName(mpt::ToCString(mpt::Charset::UTF8, port.name), true);
-				::AppendMenu(hMenu, MF_STRING | (port.id == current ? MF_CHECKED : 0), ID_SELECT_MIDI_DEVICE + port.id, displayName);
+				mic.szPname[0] = 0;
+				if(midiInGetDevCaps(i, &mic, sizeof(mic)) == MMSYSERR_NOERROR)
+				{
+					::AppendMenu(hMenu, MF_STRING | (i == current ? MF_CHECKED : 0), ID_SELECT_MIDI_DEVICE + i, theApp.GetFriendlyMIDIPortName(mpt::String::ReadCStringBuf(mic.szPname), true));
+				}
 			}
-			if(ports.empty())
+			if(!numDevs)
 			{
 				::AppendMenu(hMenu, MF_STRING | MF_GRAYED, 0, _T("No MIDI input devices found"));
 			}
@@ -881,9 +880,9 @@ void CMainToolBar::OnTbnDropDownToolBar(NMHDR *pNMHDR, LRESULT *pResult)
 
 void CMainToolBar::OnSelectMIDIDevice(UINT id)
 {
-	CMainFrame::GetMainFrame()->MidiCloseDevice();
+	CMainFrame::GetMainFrame()->midiCloseDevice();
 	TrackerSettings::Instance().SetMIDIDevice(id - ID_SELECT_MIDI_DEVICE);
-	CMainFrame::GetMainFrame()->MidiOpenDevice();
+	CMainFrame::GetMainFrame()->midiOpenDevice();
 }
 
 

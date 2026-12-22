@@ -1,24 +1,24 @@
-Specifies a list of options to pass to the shader compiler.
+shaderoptions - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-shaderoptions { "values" }
+shaderoptions (value)
 ```
 
 ### Parameters ###
 
-`values` are a list of string options to pass to the shader compiler.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project and file configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-shaderoptions { "-opt" }
+shaderoptions (value)
 ```
 

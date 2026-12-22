@@ -13,7 +13,6 @@
 #include "Ctrl_ins.h"
 #include "Childfrm.h"
 #include "dlg_misc.h"
-#include "Dlsbank.h"
 #include "FileDialog.h"
 #include "Globals.h"
 #include "HighDPISupport.h"
@@ -1285,6 +1284,15 @@ LRESULT CCtrlInstruments::OnModCtrlMsg(WPARAM wParam, LPARAM lParam)
 			return OpenInstrument(*reinterpret_cast<const mpt::PathString *>(lParam));
 		break;
 
+	case CTRLMSG_INS_SONGDROP:
+		if(lParam)
+		{
+			const auto &dropInfo = *reinterpret_cast<const DRAGONDROP *>(lParam);
+			if(dropInfo.sndFile)
+				return OpenInstrument(*dropInfo.sndFile, static_cast<INSTRUMENTINDEX>(dropInfo.dropItem));
+		}
+		break;
+
 	case CTRLMSG_INS_NEWINSTRUMENT:
 		return InsertInstrument(false) ? 1 : 0;
 
@@ -1740,148 +1748,6 @@ bool CCtrlInstruments::OpenInstrument(const CSoundFile &sndFile, INSTRUMENTINDEX
 }
 
 
-
-
-bool CCtrlInstruments::OnDragonDrop(bool doDrop, const DRAGONDROP &dropInfo)
-{
-	bool canDrop = false;
-	switch (dropInfo.dropType)
-	{
-	case DRAGONDROP_INSTRUMENT:
-		if(!dropInfo.dropItem)
-			return canDrop;
-		if(dropInfo.sndFile == &m_sndFile)
-			canDrop = dropInfo.dropItem <= m_sndFile.GetNumInstruments();
-		else
-			canDrop = dropInfo.dropParam || dropInfo.sndFile;
-		break;
-
-	case DRAGONDROP_DLS:
-		canDrop = (dropInfo.dropItem < CTrackApp::gpDLSBanks.size()) && CTrackApp::gpDLSBanks[dropInfo.dropItem];
-		break;
-
-	case DRAGONDROP_SOUNDFILE:
-	case DRAGONDROP_MIDIINSTR:
-		canDrop = !dropInfo.GetPath().empty();
-		break;
-
-	default:
-		break;
-	}
-
-	const bool insertNew = m_sndFile.GetNumInstruments() > 0 && ((dropInfo.insertType == DRAGONDROP::InsertType::Unspecified)
-		? CInputHandler::ShiftPressed()
-		: dropInfo.insertType == DRAGONDROP::InsertType::InsertNew);
-
-	if(insertNew && !m_sndFile.CanAddMoreInstruments())
-		canDrop = false;
-
-	if(!canDrop || !doDrop)
-		return canDrop;
-
-	if(!m_sndFile.GetNumInstruments() && m_sndFile.GetModSpecifications().instrumentsMax > 0)
-		InsertInstrument(false);
-	if(!m_nInstrument || m_nInstrument > m_sndFile.GetNumInstruments())
-		return false;
-
-	// Do the drop
-	bool modified = false;
-	BeginWaitCursor();
-	switch (dropInfo.dropType)
-	{
-	case DRAGONDROP_INSTRUMENT:
-		if(dropInfo.sndFile == &m_sndFile)
-		{
-			SetCurrentInstrument(static_cast<INSTRUMENTINDEX>(dropInfo.dropItem));
-		} else if(dropInfo.sndFile)
-		{
-			if(insertNew && !InsertInstrument(false))
-				canDrop = false;
-			else
-				return OpenInstrument(*dropInfo.sndFile, static_cast<INSTRUMENTINDEX>(dropInfo.dropItem));
-		}
-		break;
-
-	case DRAGONDROP_MIDIINSTR:
-		if(CDLSBank::IsDLSBank(dropInfo.GetPath()))
-		{
-			CDLSBank dlsbank;
-			if(dlsbank.Open(dropInfo.GetPath()))
-			{
-				const DLSINSTRUMENT *pDlsIns;
-				UINT nIns = 0, nRgn = 0xFF;
-				if(dropInfo.dropItem & 0x80)
-				{
-					// Drums
-					UINT key = dropInfo.dropItem & 0x7F;
-					pDlsIns = dlsbank.FindInstrument(true, 0xFFFF, 0xFF, key, &nIns);
-					if(pDlsIns)
-						nRgn = dlsbank.GetRegionFromKey(nIns, key);
-				} else
-				{
-					// Melodic
-					pDlsIns = dlsbank.FindInstrument(false, 0xFFFF, dropInfo.dropItem, 60, &nIns);
-					if(pDlsIns)
-						nRgn = dlsbank.GetRegionFromKey(nIns, 60);
-				}
-				canDrop = false;
-				if(pDlsIns)
-				{
-					if(!insertNew || InsertInstrument(false))
-					{
-						CriticalSection cs;
-						m_modDoc.GetInstrumentUndo().PrepareUndo(m_nInstrument, "Replace Instrument");
-						canDrop = modified = dlsbank.ExtractInstrument(m_sndFile, m_nInstrument, nIns, nRgn);
-					}
-				}
-				break;
-			}
-		}
-		// Instrument file -> fall through
-		[[fallthrough]];
-	case DRAGONDROP_SOUNDFILE:
-		if(!insertNew || InsertInstrument(false))
-			OpenInstrument(*reinterpret_cast<const mpt::PathString*>(dropInfo.dropParam));
-		break;
-
-	case DRAGONDROP_DLS:
-	{
-		uint32 drumRgn = uint32_max;
-		// Drums: (0x80000000) | (Region << 16) | (Instrument)
-		if(dropInfo.dropParam & 0x80000000)
-			drumRgn = (dropInfo.dropParam & 0x7FFF0000) >> 16;
-
-		if(!insertNew || InsertInstrument(false))
-		{
-			CriticalSection cs;
-			m_modDoc.GetInstrumentUndo().PrepareUndo(m_nInstrument, "Replace Instrument");
-			canDrop = modified = CTrackApp::gpDLSBanks[dropInfo.dropItem]->ExtractInstrument(m_sndFile, m_nInstrument, dropInfo.dropParam & 0xFFFF, drumRgn);
-		}
-	}
-	break;
-
-	default:
-		break;
-	}
-
-	if(modified)
-	{
-		SetModified(InstrumentHint().Info().Envelope().Names(), true);
-		m_modDoc.UpdateAllViews(nullptr, SampleHint().Info().Names().Data(), this);
-	}
-
-	CMDIChildWnd *pMDIFrame = static_cast<CMDIChildWnd *>(GetParentFrame());
-	if(pMDIFrame)
-	{
-		pMDIFrame->MDIActivate();
-		pMDIFrame->SetActiveView(&m_parent);
-	}
-	SwitchToView();
-	EndWaitCursor();
-	return canDrop;
-}
-
-
 BOOL CCtrlInstruments::EditSample(UINT nSample)
 {
 	if ((nSample > 0) && (nSample < MAX_SAMPLES))
@@ -1953,6 +1819,7 @@ CString CCtrlInstruments::GetToolTipText(UINT uId, HWND) const
 				s = _T("Only available in IT / MPTM format");
 			break;
 
+#ifndef NO_PLUGINS
 		case IDC_EDIT10:
 		case IDC_EDIT11:
 			// Show plugin program name when hovering program or bank edits
@@ -1967,6 +1834,7 @@ CString CCtrlInstruments::GetToolTipText(UINT uId, HWND) const
 				}
 			}
 			break;
+#endif // NO_PLUGINS
 
 		case IDC_PLUGIN_VELOCITYSTYLE:
 		case IDC_PLUGIN_VOLUMESTYLE:
@@ -2359,13 +2227,13 @@ void CCtrlInstruments::OnFadeOutVolChanged()
 	{
 		int minval = 0, maxval = 32767;
 		m_SpinFadeOut.GetRange(minval, maxval);
-		int fadeout = GetDlgItemInt(IDC_EDIT7);
-		Limit(fadeout, minval, maxval);
+		int nVol = GetDlgItemInt(IDC_EDIT7);
+		Limit(nVol, minval, maxval);
 
-		if(fadeout != pIns->nFadeOut)
+		if(nVol != (int)pIns->nFadeOut)
 		{
 			if(!m_startedEdit) PrepareUndo("Set Fade Out");
-			pIns->nFadeOut = static_cast<uint16>(fadeout);
+			pIns->nFadeOut = nVol;
 			SetModified(InstrumentHint().Info(), false);
 		}
 	}
@@ -2383,7 +2251,7 @@ void CCtrlInstruments::OnGlobalVolChanged()
 		{
 			if(!m_startedEdit) PrepareUndo("Set Global Volume");
 			// Live-adjust volume
-			pIns->nGlobalVol = static_cast<uint16>(nVol);
+			pIns->nGlobalVol = nVol;
 			for(auto &chn : m_sndFile.m_PlayState.Chn)
 			{
 				if(chn.pModInstrument == pIns)
@@ -2451,11 +2319,12 @@ void CCtrlInstruments::OnPanningChanged()
 		int nPan = GetDlgItemInt(IDC_EDIT9);
 		if(m_modDoc.GetModType() & MOD_TYPE_IT)	// IT panning ranges from 0 to 64
 			nPan *= 4;
-		Limit(nPan, 0, 256);
+		if (nPan < 0) nPan = 0;
+		if (nPan > 256) nPan = 256;
 		if (nPan != (int)pIns->nPan)
 		{
 			if(!m_startedEdit) PrepareUndo("Set Panning");
-			pIns->nPan = static_cast<uint16>(nPan);
+			pIns->nPan = nPan;
 			SetModified(InstrumentHint().Info(), false);
 		}
 	}
@@ -2640,6 +2509,7 @@ void CCtrlInstruments::OnMixPlugChanged()
 			velocityStyle.SetCheck(pIns->pluginVelocityHandling == PLUGIN_VELOCITYHANDLING_CHANNEL ? BST_CHECKED : BST_UNCHECKED);
 			m_CbnPluginVolumeHandling.SetCurSel(pIns->pluginVolumeHandling);
 
+#ifndef NO_PLUGINS
 			if(pIns->nMixPlug)
 			{
 				// we have selected a plugin that's not "no plugin"
@@ -2699,6 +2569,7 @@ void CCtrlInstruments::OnMixPlugChanged()
 					return;
 				}
 			}
+#endif // NO_PLUGINS
 		}
 
 	}

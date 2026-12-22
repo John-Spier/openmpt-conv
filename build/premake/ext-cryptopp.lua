@@ -7,21 +7,10 @@
   targetname "openmpt-cryptopp"
   includedirs { "../../include/cryptopp" }
 	filter {}
-	if MPT_COMPILER_MSVC or MPT_COMPILER_CLANGCL then
-		filter {}
-		filter { "architecture:x86_64" }
-			defines {
-				"CRYPTOPP_DISABLE_ASM=1",
-			}
-		filter {}
-	end
-	if MPT_MSVC_AT_LEAST(2022) then
-		filter {}
-			defines {
-				"_SILENCE_ALL_MS_EXT_DEPRECATION_WARNINGS",
-			}
-		filter {}
-	end
+	filter { "action:vs*", "architecture:x86_64" }
+		defines {
+			"CRYPTOPP_DISABLE_ASM=1",
+		}
 	filter {}
 	-- cat cryptlib.vcxproj | grep 'ClInclude Include' | awk '{print $2;}' | sed 's/Include=//g' | sed 's/"//g' | sed 's/^/\t\t"..\/..\/include\/cryptopp\//g' | sed 's/$/",/g'
 	files {
@@ -384,9 +373,14 @@
 
 function mpt_use_cryptopp ()
 	filter {}
-	dependencyincludedirs {
-		"../../include",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include",
+		}
 	filter {}
 	defines {
 		"CRYPTOPP_ENABLE_NAMESPACE_WEAK=1",

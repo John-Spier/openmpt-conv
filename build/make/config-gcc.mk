@@ -14,8 +14,6 @@ endif
 
 ifneq ($(STDCXX),)
 CXXFLAGS_STDCXX = -std=$(STDCXX) -fexceptions -frtti -pthread
-else ifeq ($(shell printf '\n' > bin/empty.cpp ; if $(CXX) -std=c++26 -c bin/empty.cpp -o bin/empty.out > /dev/null 2>&1 ; then echo 'c++26' ; fi ), c++26)
-CXXFLAGS_STDCXX = -std=c++26 -fexceptions -frtti -pthread
 else ifeq ($(shell printf '\n' > bin/empty.cpp ; if $(CXX) -std=c++23 -c bin/empty.cpp -o bin/empty.out > /dev/null 2>&1 ; then echo 'c++23' ; fi ), c++23)
 CXXFLAGS_STDCXX = -std=c++23 -fexceptions -frtti -pthread
 else ifeq ($(shell printf '\n' > bin/empty.cpp ; if $(CXX) -std=c++20 -c bin/empty.cpp -o bin/empty.out > /dev/null 2>&1 ; then echo 'c++20' ; fi ), c++20)
@@ -51,20 +49,12 @@ CFLAGS   += -march=native
 endif
 
 ifeq ($(MODERN),1)
-endif
-
-ifneq ($(LINKER),)
-LDFLAGS  += -fuse-ld=$(LINKER)
+LDFLAGS  += -fuse-ld=gold
 endif
 
 ifeq ($(OPTIMIZE_LTO),1)
-CXXFLAGS += -flto=auto -fuse-linker-plugin -fno-fat-lto-objects
-CFLAGS   += -flto=auto -fuse-linker-plugin -fno-fat-lto-objects
-ifeq ($(CACHE),1)
-CACHE_GCC_LTO_INCREMENTAL_DIR=$(CACHE_DIR)/gcc/lto/incremental
-CXXFLAGS += -flto-partition=cache -flto-incremental=$(CACHE_GCC_LTO_INCREMENTAL_DIR) -flto-incremental-cache-size=$(CACHE_COUNT)
-CFLAGS   += -flto-partition=cache -flto-incremental=$(CACHE_GCC_LTO_INCREMENTAL_DIR) -flto-incremental-cache-size=$(CACHE_COUNT)
-endif
+CXXFLAGS += -flto
+CFLAGS   += -flto
 endif
 
 ifeq ($(ANALYZE),1)

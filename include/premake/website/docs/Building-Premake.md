@@ -24,20 +24,14 @@ make -f Bootstrap.mak osx        # for Mac OS X
 make -f Bootstrap.mak linux      # Linux and similar Posix systems
 ```
 
-If you get an error related to building for an unsupported architecture, you may need to select the architecture manually. E.g. to build for Apple Silicon set `PLATFROM` to `ARM64`.
-
-```bash
-make -f Bootstrap.mak osx PLATFORM=ARM64
-```
-
-On Windows you can optionally specify the version of Visual Studio to use for the bootstrap by setting `MSDEV`. To successfully compile on Windows with Visual C++ you must run `vcvars32.bat` first. If you don't have Visual C++ as part of your environment variables then you need to use the full path `C:\Program Files (x86)\Microsoft Visual Studio <version>\VC\bin\vcvars32.bat`. It might be easier to create a batch file with the following contents or copy the contents in appveyor.yml.
+If your system or toolset is not fully supported by the bootstrap Makefile, you will need to create new project files using an existing version of Premake, however on Windows you can optionally specify the version of Visual Studio to use for the bootstrap using the MSDEV macro. To successfully compile on Windows with Visual C++ you must run `vcvars32.bat` first. If you don't have Visual C++ as part of your environment variables then you need to use the full path `C:\Program Files (x86)\Microsoft Visual Studio <version>\VC\bin\vcvars32.bat`. It might be easier to create a batch file with the following contents or copy the contents in appveyor.yml.
 
 ```bash
 call "%VS140COMNTOOLS%\..\..\VC\vcvarsall.bat" # Sets up the necessary environment variables for nmake to run
 nmake -f Bootstrap.mak MSDEV=vs2015 windows    # For Windows with Visual Studio 2015.
 ```
 
-If your system or toolset is not fully supported by the bootstrap Makefile, you will need to create new project files using an existing version of Premake. The easiest way to get one is by [downloading prebuilt binary package](/download). If a binary is not available for your system, or if you would prefer to build one yourself, grab the latest source code package from that same site and follow the steps in **Using a Source Code Package**, above.
+On other platforms, if the bootstrap fails to build, you will need to have a working Premake executable on your system. The easiest way to get one is by [downloading prebuilt binary package](/download). If a binary is not available for your system, or if you would prefer to build one yourself, grab the latest source code package from that same site and follow the steps in **Using a Source Code Package**, above.
 
 Once you have a working Premake available, you can generate the project files for your toolset by running a command like the following in the top-level Premake directory:
 
@@ -85,31 +79,6 @@ Once your changes are complete and you are ready to distribute them to others, e
 bin/release/premake5 embed
 make config=release   # or via Visual Studio, etc.
 ```
-
-## External Dependencies ##
-
-Premake relies on external dependencies. These are bundled in the `contrib` directory. The following table describes if the dependency is required, optional, or if it can be brought in from the system.
-
-| Name | Version | License | Required | Can Use System Install | Source Flag |
-|------|---------|---------|----------|----------------------|-----------|
-| Lua | 5.3.5 | MIT | Yes | Yes | `--lua-src=<contrib/system>` |
-| libzip | 0.11.2 | 3-Clause BSD | No | Yes | `--zlib-src=<contrib/system/none>` |
-| zlib | 1.3.2 | Zlib license | No | Yes | `--zlib-src=<contrib/system/none>` |
-| curl | 8.11 | curl license | No | Yes | `--curl-src=<contrib/system/none>` |
-| mbedtls | 3.6.2 | Apache 2.0 | No | Yes | `--curl-src=<contrib/system/none>` |
-| luasocket | 3.0-rc1 | MIT | No | No | `--no-luasocket` |
-
-Additionally, all of these can be set in a single flag via `--lib-src=<contrib/system/none>`.
-
-* `contrib` - Use the included sources in `contrib/`
-* `system` - Use the system installed version
-* `none` - Do not link against the library (required for luasocket)
-
-:::info
-
-The Premake Lua distribution is modified to add proper UTF-8 support. If you need UTF-8 support, you must build against Premake's Lua distribution or provide your own with UTF-8 support that is 5.3.5 compatible.
-
-:::
 
 ## Stuck? ##
 

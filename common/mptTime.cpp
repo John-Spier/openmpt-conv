@@ -15,9 +15,15 @@
 #include "mpt/osinfo/windows_wine_version.hpp"
 #endif // MODPLUG_TRACKER && MPT_OS_WINDOWS
 
-#if !defined(MPT_LIBCXX_QUIRK_NO_CHRONO)
+#include "mptStringBuffer.h"
+
+#if MPT_CXX_AT_LEAST(20) && !defined(MPT_LIBCXX_QUIRK_NO_CHRONO) && !defined(MPT_LIBCXX_QUIRK_NO_CHRONO_DATE)
 #include <chrono>
 #endif
+
+#if defined(MODPLUG_TRACKER) && MPT_OS_WINDOWS
+#include <optional>
+#endif // MODPLUG_TRACKER && MPT_OS_WINDOWS
 
 #if defined(MPT_FALLBACK_TIMEZONE_C)
 #include <ctime>
@@ -31,22 +37,72 @@
 OPENMPT_NAMESPACE_BEGIN
 
 
-
 namespace mpt
 {
-
-
-
 namespace Date
 {
 
 
 
-namespace detail
+#if defined(MODPLUG_TRACKER)
+
+#if MPT_OS_WINDOWS
+
+namespace ANSI
 {
 
+uint64 Now()
+{
+	FILETIME filetime;
+#if MPT_WIN_AT_LEAST(MPT_WIN_8)
+	GetSystemTimePreciseAsFileTime(&filetime);
+#else
+	GetSystemTimeAsFileTime(&filetime);
+#endif
+	return ((uint64)filetime.dwHighDateTime << 32 | filetime.dwLowDateTime);
+}
 
-	
+mpt::ustring ToUString(uint64 time100ns)
+{
+	constexpr std::size_t bufsize = 256;
+
+	mpt::ustring result;
+
+	FILETIME filetime;
+	SYSTEMTIME systime;
+	filetime.dwHighDateTime = (DWORD)(((uint64)time100ns) >> 32);
+	filetime.dwLowDateTime = (DWORD)((uint64)time100ns);
+	FileTimeToSystemTime(&filetime, &systime);
+
+	TCHAR buf[bufsize];
+
+	GetDateFormat(LOCALE_SYSTEM_DEFAULT, 0, &systime, TEXT("yyyy-MM-dd"), buf, bufsize);
+	result.append(mpt::ToUnicode(mpt::String::ReadWinBuf(buf)));
+
+	result.append(U_(" "));
+
+	GetTimeFormat(LOCALE_SYSTEM_DEFAULT, TIME_FORCE24HOURFORMAT, &systime, TEXT("HH:mm:ss"), buf, bufsize);
+	result.append(mpt::ToUnicode(mpt::String::ReadWinBuf(buf)));
+
+	result.append(U_("."));
+
+	result.append(mpt::ufmt::dec0<3>((unsigned)systime.wMilliseconds));
+
+	return result;
+
+}
+
+} // namespace ANSI
+
+#endif // MPT_OS_WINDOWS
+
+#endif // MODPLUG_TRACKER
+
+
+
+namespace nochrono
+{
+
 static int32 ToDaynum(int32 year, int32 month, int32 day)
 {
 	month = (month + 9) % 12;
@@ -77,56 +133,45 @@ static void FromDaynum(int32 d, int32 & year, int32 & month, int32 & day)
 	day = static_cast<int32>(dd);
 }
 
+Unix UnixFromUTC(UTC timeUtc)
+{
+	int32 daynum = ToDaynum(timeUtc.year, timeUtc.month, timeUtc.day);
+	int64 seconds = static_cast<int64>(daynum - ToDaynum(1970, 1, 1)) * 24 * 60 * 60 + timeUtc.hours * 60 * 60 + timeUtc.minutes * 60 + timeUtc.seconds;
+	return Unix{seconds};
+}
+
+UTC UnixAsUTC(Unix tp)
+{
+	int64 tmp = tp.value;
+	int64 seconds = tmp % 60; tmp /= 60;
+	int64 minutes = tmp % 60; tmp /= 60;
+	int64 hours   = tmp % 24; tmp /= 24;
+	int32 year = 0, month = 0, day = 0;
+	FromDaynum(static_cast<int32>(tmp) + ToDaynum(1970,1,1), year, month, day);
+	UTC result = {};
+	result.year = year;
+	result.month = month;
+	result.day = day;
+	result.hours = static_cast<int32>(hours);
+	result.minutes = static_cast<int32>(minutes);
+	result.seconds = seconds;
+	return result;
+}
+
 #if defined(MODPLUG_TRACKER)
 
 struct tz_error
 {
 };
 
-#endif // MODPLUG_TRACKER
-
-
-
-} // namespace detail
-
-
-
-mpt::chrono::unix_clock::time_point unix_from_UTC(mpt::Date::UTC timeUtc)
-{
-	int32 daynum = mpt::Date::detail::ToDaynum(timeUtc.year, timeUtc.month, timeUtc.day);
-	int64 seconds = static_cast<int64>(daynum - mpt::Date::detail::ToDaynum(1970, 1, 1)) * 24 * 60 * 60 + timeUtc.hours * 60 * 60 + timeUtc.minutes * 60 + timeUtc.seconds;
-	return mpt::chrono::unix_clock::time_point{seconds, timeUtc.nanoseconds};
-}
-
-mpt::Date::UTC UTC_from_unix(mpt::chrono::unix_clock::time_point tp)
-{
-	int64 tmp = tp.seconds;
-	int64 seconds = tmp % 60; tmp /= 60;
-	int64 minutes = tmp % 60; tmp /= 60;
-	int64 hours   = tmp % 24; tmp /= 24;
-	int32 year = 0, month = 0, day = 0;
-	mpt::Date::detail::FromDaynum(static_cast<int32>(tmp) + mpt::Date::detail::ToDaynum(1970,1,1), year, month, day);
-	mpt::Date::UTC result = {};
-	result.year = year;
-	result.month = month;
-	result.day = day;
-	result.hours = static_cast<int32>(hours);
-	result.minutes = static_cast<int32>(minutes);
-	result.seconds = static_cast<int32>(seconds);
-	result.nanoseconds = tp.nanoseconds;
-	return result;
-}
-
-#if defined(MODPLUG_TRACKER)
-
-mpt::chrono::unix_clock::time_point unix_from_local(mpt::Date::Local timeLocal)
+Unix UnixFromLocal(Local timeLocal)
 {
 #if defined(MPT_FALLBACK_TIMEZONE_WINDOWS_HISTORIC)
 	try
 	{
-		MPT_MAYBE_CONSTANT_IF(mpt::osinfo::windows::wine::current_is_wine())
+		if(mpt::osinfo::windows::current_is_wine())
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		SYSTEMTIME sys_local{};
 		sys_local.wYear = static_cast<uint16>(timeLocal.year);
@@ -135,27 +180,27 @@ mpt::chrono::unix_clock::time_point unix_from_local(mpt::Date::Local timeLocal)
 		sys_local.wHour = static_cast<uint16>(timeLocal.hours);
 		sys_local.wMinute = static_cast<uint16>(timeLocal.minutes);
 		sys_local.wSecond = static_cast<uint16>(timeLocal.seconds);
-		sys_local.wMilliseconds = static_cast<uint16>(timeLocal.nanoseconds / 1'000'000);
+		sys_local.wMilliseconds = 0;
 		DYNAMIC_TIME_ZONE_INFORMATION dtzi{};
 		if(GetDynamicTimeZoneInformation(&dtzi) == TIME_ZONE_ID_INVALID) // WinVista
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		SYSTEMTIME sys_utc{};
 		if(TzSpecificLocalTimeToSystemTimeEx(&dtzi, &sys_local, &sys_utc) == FALSE) // Win7/Win8
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		FILETIME ft{};
 		if(SystemTimeToFileTime(&sys_utc, &ft) == FALSE) // Win 2000
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		ULARGE_INTEGER time_value{};
 		time_value.LowPart = ft.dwLowDateTime;
 		time_value.HighPart = ft.dwHighDateTime;
-		return mpt::chrono::unix_clock::from_unix_nanoseconds(static_cast<int64>((time_value.QuadPart - 116444736000000000LL) * 100LL));
-	} catch(const mpt::Date::detail::tz_error &)
+		return UnixFromSeconds(static_cast<int64>((time_value.QuadPart - 116444736000000000LL) / 10000000LL));
+	} catch(const tz_error &)
 	{
 		// nothing
 	}
@@ -170,22 +215,22 @@ mpt::chrono::unix_clock::time_point unix_from_local(mpt::Date::Local timeLocal)
 		sys_local.wHour = static_cast<uint16>(timeLocal.hours);
 		sys_local.wMinute = static_cast<uint16>(timeLocal.minutes);
 		sys_local.wSecond = static_cast<uint16>(timeLocal.seconds);
-		sys_local.wMilliseconds = static_cast<uint16>(timeLocal.nanoseconds / 1'000'000);
+		sys_local.wMilliseconds = 0;
 		SYSTEMTIME sys_utc{};
 		if(TzSpecificLocalTimeToSystemTime(NULL, &sys_local, &sys_utc) == FALSE) // WinXP
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		FILETIME ft{};
 		if(SystemTimeToFileTime(&sys_utc, &ft) == FALSE) // Win 2000
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		ULARGE_INTEGER time_value{};
 		time_value.LowPart = ft.dwLowDateTime;
 		time_value.HighPart = ft.dwHighDateTime;
-		return mpt::chrono::unix_clock::from_unix_nanoseconds(static_cast<int64>((time_value.QuadPart - 116444736000000000LL) * 100LL));
-	} catch(const mpt::Date::detail::tz_error &)
+		return UnixFromSeconds(static_cast<int64>((time_value.QuadPart - 116444736000000000LL) / 10000000LL));
+	} catch(const tz_error &)
 	{
 		// nothing
 	}
@@ -198,49 +243,48 @@ mpt::chrono::unix_clock::time_point unix_from_local(mpt::Date::Local timeLocal)
 	tmp.tm_hour = timeLocal.hours;
 	tmp.tm_min = timeLocal.minutes;
 	tmp.tm_sec = static_cast<int>(timeLocal.seconds);
-	return mpt::chrono::unix_clock::from_unix_seconds(static_cast<int64>(std::mktime(&tmp)));
+	return UnixFromSeconds(static_cast<int64>(std::mktime(&tmp)));
 #endif
 }
 
-mpt::Date::Local local_from_unix(mpt::chrono::unix_clock::time_point tp)
+Local UnixAsLocal(Unix tp)
 {
 #if defined(MPT_FALLBACK_TIMEZONE_WINDOWS_HISTORIC)
 	try
 	{
-		MPT_MAYBE_CONSTANT_IF(mpt::osinfo::windows::wine::current_is_wine())
+		if(mpt::osinfo::windows::current_is_wine())
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		ULARGE_INTEGER time_value{};
-		time_value.QuadPart = (static_cast<int64>(mpt::chrono::unix_clock::to_unix_nanoseconds(tp)) / 100LL) + 116444736000000000LL;
+		time_value.QuadPart = static_cast<int64>(UnixAsSeconds(tp)) * 10000000LL + 116444736000000000LL;
 		FILETIME ft{};
 		ft.dwLowDateTime = time_value.LowPart;
 		ft.dwHighDateTime = time_value.HighPart;
 		SYSTEMTIME sys_utc{};
 		if(FileTimeToSystemTime(&ft, &sys_utc) == FALSE) // WinXP
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		DYNAMIC_TIME_ZONE_INFORMATION dtzi{};
 		if(GetDynamicTimeZoneInformation(&dtzi) == TIME_ZONE_ID_INVALID) // WinVista
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		SYSTEMTIME sys_local{};
 		if(SystemTimeToTzSpecificLocalTimeEx(&dtzi, &sys_utc, &sys_local) == FALSE) // Win7/Win8
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
-		mpt::Date::Local result{};
+		Local result{};
 		result.year = sys_local.wYear;
 		result.month = sys_local.wMonth;
 		result.day = sys_local.wDay;
 		result.hours = sys_local.wHour;
 		result.minutes = sys_local.wMinute;
 		result.seconds = sys_local.wSecond;
-		result.nanoseconds = static_cast<int32>(sys_local.wMilliseconds) * 1'000'000;
 		return result;
-	} catch(const mpt::Date::detail::tz_error&)
+	} catch(const tz_error&)
 	{
 		// nothing
 	}
@@ -249,69 +293,58 @@ mpt::Date::Local local_from_unix(mpt::chrono::unix_clock::time_point tp)
 	try
 	{
 		ULARGE_INTEGER time_value{};
-		time_value.QuadPart = (static_cast<int64>(mpt::chrono::unix_clock::to_unix_nanoseconds(tp)) / 100LL) + 116444736000000000LL;
+		time_value.QuadPart = static_cast<int64>(UnixAsSeconds(tp)) * 10000000LL + 116444736000000000LL;
 		FILETIME ft{};
 		ft.dwLowDateTime = time_value.LowPart;
 		ft.dwHighDateTime = time_value.HighPart;
 		SYSTEMTIME sys_utc{};
 		if(FileTimeToSystemTime(&ft, &sys_utc) == FALSE) // WinXP
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
 		SYSTEMTIME sys_local{};
 		if(SystemTimeToTzSpecificLocalTime(NULL, &sys_utc, &sys_local) == FALSE) // Win2000
 		{
-			throw mpt::Date::detail::tz_error{};
+			throw tz_error{};
 		}
-		mpt::Date::Local result{};
+		Local result{};
 		result.year = sys_local.wYear;
 		result.month = sys_local.wMonth;
 		result.day = sys_local.wDay;
 		result.hours = sys_local.wHour;
 		result.minutes = sys_local.wMinute;
 		result.seconds = sys_local.wSecond;
-		result.nanoseconds = static_cast<int32>(sys_local.wMilliseconds) * 1'000'000;
 		return result;
-	} catch(const mpt::Date::detail::tz_error&)
+	} catch(const tz_error&)
 	{
 		// nothing
 	}
 #endif
 #if defined(MPT_FALLBACK_TIMEZONE_C)
-	std::time_t time_tp = static_cast<std::time_t>(mpt::chrono::unix_clock::to_unix_seconds(tp));
+	std::time_t time_tp = static_cast<std::time_t>(UnixAsSeconds(tp));
 	std::tm *tmp = std::localtime(&time_tp);
 	if(!tmp)
 	{
-		return mpt::Date::Local{};
+		return Local{};
 	}
 	std::tm local = *tmp;
-	mpt::Date::Local result{};
+	Local result{};
 	result.year = local.tm_year + 1900;
 	result.month = local.tm_mon + 1;
 	result.day = local.tm_mday;
 	result.hours = local.tm_hour;
 	result.minutes = local.tm_min;
 	result.seconds = local.tm_sec;
-	result.nanoseconds = 0;
 	return result;
 #endif
 }
 
 #endif // MODPLUG_TRACKER
 
-
-
-} // namespace Date
-
-
-
-namespace Date
-{
-
-
+} // namespace nochrono
 
 template <LogicalTimezone TZ>
-static mpt::ustring ToISO8601Impl(mpt::Date::Gregorian<TZ> date, bool shorten)
+static mpt::ustring ToShortenedISO8601Impl(mpt::Date::Gregorian<TZ> date)
 {
 	mpt::ustring result;
 	mpt::ustring tz;
@@ -325,73 +358,46 @@ static mpt::ustring ToISO8601Impl(mpt::Date::Gregorian<TZ> date, bool shorten)
 	{
 		tz = U_("");
 	}
-	if(shorten && (date.year == 0))
+	if(date.year == 0)
 	{
 		return result;
 	}
 	result += mpt::ufmt::dec0<4>(date.year);
 	result += U_("-") + mpt::ufmt::dec0<2>(date.month);
 	result += U_("-") + mpt::ufmt::dec0<2>(date.day);
-	if(shorten && (date.hours == 0 && date.minutes == 0 && date.seconds))
+	if(date.hours == 0 && date.minutes == 0 && date.seconds)
 	{
 		return result;
 	}
 	result += U_("T");
 	result += mpt::ufmt::dec0<2>(date.hours) + U_(":") + mpt::ufmt::dec0<2>(date.minutes);
-	if(shorten && (date.seconds == 0))
+	if(date.seconds == 0)
 	{
 		return result + tz;
 	}
 	result += U_(":") + mpt::ufmt::dec0<2>(date.seconds);
-	if(shorten)
-	{
-		return result + tz;
-	}
-	result += U_(".") + mpt::ufmt::dec0<9>(date.nanoseconds);
 	result += tz;
 	return result;
 }
 
 mpt::ustring ToShortenedISO8601(mpt::Date::AnyGregorian date)
 {
-	return ToISO8601Impl(date, true);
+	return ToShortenedISO8601Impl(date);
 }
 
 mpt::ustring ToShortenedISO8601(mpt::Date::UTC date)
 {
-	return ToISO8601Impl(date, true);
+	return ToShortenedISO8601Impl(date);
 }
 
 #ifdef MODPLUG_TRACKER
 mpt::ustring ToShortenedISO8601(Local date)
 {
-	return ToISO8601Impl(date, true);
+	return ToShortenedISO8601Impl(date);
 }
 #endif // MODPLUG_TRACKER
-
-mpt::ustring ToISO8601(mpt::Date::AnyGregorian date)
-{
-	return ToISO8601Impl(date, false);
-}
-
-mpt::ustring ToISO8601(mpt::Date::UTC date)
-{
-	return ToISO8601Impl(date, false);
-}
-
-#ifdef MODPLUG_TRACKER
-mpt::ustring ToISO8601(Local date)
-{
-	return ToISO8601Impl(date, false);
-}
-#endif // MODPLUG_TRACKER
-
-
 
 } // namespace Date
-
-
-
 } // namespace mpt
 
 

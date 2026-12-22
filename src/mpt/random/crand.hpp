@@ -41,13 +41,13 @@ public:
 	}
 
 public:
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr static result_type min() {
+	static MPT_CONSTEXPRINLINE result_type min() {
 		return 0;
 	}
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr static result_type max() {
+	static MPT_CONSTEXPRINLINE result_type max() {
 		return RAND_MAX;
 	}
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr static int result_bits() {
+	static MPT_CONSTEXPRINLINE int result_bits() {
 		return mpt::lower_bound_entropy_bits(RAND_MAX);
 	}
 	result_type operator()() {

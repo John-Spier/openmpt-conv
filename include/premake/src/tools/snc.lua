@@ -1,7 +1,7 @@
 --
 -- snc.lua
 -- Provides Sony SNC-specific configuration strings.
--- Copyright (c) 2010-2016 Jess Perkins and the Premake project
+-- Copyright (c) 2010-2016 Jason Perkins and the Premake project
 --
 
 	local p = premake
@@ -16,8 +16,8 @@
 --
 
 	snc.shared = {
-		fatalwarnings = {
-			All = "-Xquit=2",
+		flags = {
+			FatalCompileWarnings = "-Xquit=2",
 		},
 		optimize = {
 			Off = "-O0",
@@ -107,10 +107,7 @@
 	snc.getcppflags = gcc.getcppflags
 	snc.getdefines = gcc.getdefines
 	snc.getincludedirs = gcc.getincludedirs
-	snc.getstructuredincludedirs = gcc.getstructuredincludedirs
-	snc.getstructuredimplicitincludedirs = gcc.getstructuredimplicitincludedirs
 	snc.getrunpathdirs = gcc.getrunpathdirs
-	snc.getsections = gcc.getsections
 	snc.getLibraryDirectories = gcc.getLibraryDirectories
 	snc.getlinks = gcc.getlinks
 

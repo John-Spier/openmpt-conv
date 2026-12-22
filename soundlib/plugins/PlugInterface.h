@@ -12,6 +12,8 @@
 
 #include "openmpt/all/BuildSettings.hpp"
 
+#ifndef NO_PLUGINS
+
 #include "../../soundlib/Snd_defs.h"
 #include "../../soundlib/MIDIEvents.h"
 #include "../../soundlib/Mixer.h"
@@ -148,6 +150,7 @@ public:
 	virtual float RenderSilence(uint32 numSamples);
 
 	// MIDI event handling
+	bool MidiSend(uint32 midiCode);
 	virtual bool MidiSend(mpt::const_byte_span /*midiData*/) { return true; }
 	virtual void MidiCC(MIDIEvents::MidiCC /*nController*/, uint8 /*nParam*/, CHANNELINDEX /*trackChannel*/) { }
 	virtual void MidiPitchBendRaw(int32 /*pitchbend*/, CHANNELINDEX /*trackChannel*/) {}
@@ -306,3 +309,6 @@ protected:
 };
 
 OPENMPT_NAMESPACE_END
+
+#endif // NO_PLUGINS
+

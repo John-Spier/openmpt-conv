@@ -19,7 +19,7 @@
 #include "Undo.h"
 #include "UpdateHints.h"
 #include "../soundlib/SampleIO.h"
-#include "../tracklib/Types.h"
+#include "../tracklib/FadeLaws.h"
 
 OPENMPT_NAMESPACE_BEGIN
 
@@ -37,10 +37,9 @@ protected:
 
 	struct SampleSelectionPoints
 	{
-		SmpLength start = 0;
-		SmpLength end = 0;
-		SampleChannelSelection channels = SampleChannelSelection::None;
-		constexpr bool SelectionActive() const noexcept { return channels != SampleChannelSelection::None; }
+		SmpLength nStart;
+		SmpLength nEnd;
+		bool selectionActive;	// does sample selection exist or not?
 	};
 
 	CModControlBar m_ToolBar1, m_ToolBar2;
@@ -77,13 +76,12 @@ protected:
 
 	void Normalize(bool allSamples);
 	void RemoveDCOffset(bool allSamples);
-	void Resample(bool allSamples);
 
 	void ApplyAmplify(const double amp, const double fadeInStart, const double fadeOutEnd, const bool fadeIn, const bool fadeOut, const Fade::Law fadeLaw);
 	void ApplyResample(SAMPLEINDEX smp, uint32 newRate, ResamplingMode mode, bool ignoreSelection = false, bool updatePatternCommands = false, bool updatePatternNotes = false);
 
 	SampleSelectionPoints GetSelectionPoints();
-	void SetSelectionPoints(SmpLength nStart, SmpLength nEnd, std::optional<SampleChannelSelection> channelSelection = {});
+	void SetSelectionPoints(SmpLength nStart, SmpLength nEnd);
 
 	void PropagateAutoVibratoChanges();
 	void SetFinetune(int step);
@@ -102,7 +100,6 @@ public:
 	CString GetToolTipText(UINT uId, HWND hwnd) const override;
 	BOOL PreTranslateMessage(MSG* pMsg) override;
 	void OnDPIChanged() override;
-	bool OnDragonDrop(bool doDrop, const DRAGONDROP &dropInfo) override;
 	//}}AFX_VIRTUAL
 protected:
 	//{{AFX_MSG(CCtrlSamples)
@@ -161,9 +158,9 @@ protected:
 
 	afx_msg void OnInitOPLInstrument();
 
-	MPT_ATTR_NOINLINE MPT_DECL_NOINLINE void SetModified(SAMPLEINDEX smp, SampleHint hint, bool updateAll, bool waveformModified);
+	MPT_NOINLINE void SetModified(SAMPLEINDEX smp, SampleHint hint, bool updateAll, bool waveformModified);
 	void SetModified(SampleHint hint, bool updateAll, bool waveformModified) { SetModified(m_nSample, hint, updateAll, waveformModified); }
-	void PrepareUndo(const char *description, sampleUndoTypes type = sundo_none, SmpLength start = 0, SmpLength end = 0, SampleChannelSelection channelSelection = SampleChannelSelection::Both);
+	void PrepareUndo(const char *description, sampleUndoTypes type = sundo_none, SmpLength start = 0, SmpLength end = 0);
 
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()

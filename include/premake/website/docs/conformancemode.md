@@ -1,29 +1,24 @@
-Specifies if conformance mode should be enabled.
+conformancemode - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-conformancemode ("value")
+conformancemode (value)
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Enable standard conformance mode |
-| Off   | Disable standard conformance mode |
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-beta1 or later for Visual Studio 2017+.
+Premake 5.0.0 beta 1 or later.
 
 ### Examples ###
 
 ```lua
-conformancemode "Off"
+conformancemode (value)
 ```
 

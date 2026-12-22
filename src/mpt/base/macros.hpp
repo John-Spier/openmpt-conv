@@ -15,97 +15,38 @@
 
 
 
+// Advanced inline attributes
 #if MPT_COMPILER_MSVC
-#if MPT_MSVC_AT_LEAST(2022, 0)
-#define MPT_ATTR_FLATTEN [[msvc::flatten]]
-#else
-#define MPT_ATTR_FLATTEN
-#endif
+#define MPT_FORCEINLINE __forceinline
+#define MPT_NOINLINE    __declspec(noinline)
 #elif MPT_COMPILER_GCC || MPT_COMPILER_CLANG
-#define MPT_ATTR_FLATTEN [[gnu::flatten]]
+#define MPT_FORCEINLINE __attribute__((always_inline)) inline
+#define MPT_NOINLINE    __attribute__((noinline))
 #else
-#define MPT_ATTR_FLATTEN
+#define MPT_FORCEINLINE inline
+#define MPT_NOINLINE
 #endif
 
 
 
-#if MPT_COMPILER_MSVC
-#if MPT_MSVC_AT_LEAST(2019, 1) && MPT_CXX_AT_LEAST(20)
-#define MPT_ATTR_NOINLINE [[msvc::noinline]]
-#else
-#define MPT_ATTR_NOINLINE
-#endif
-#elif MPT_COMPILER_GCC
-// https://godbolt.org/z/1P8758q89
-#if MPT_GCC_AT_LEAST(8, 1, 0)
-#define MPT_ATTR_NOINLINE [[gnu::noinline]] [[gnu::noclone]] [[gnu::no_icf]] [[gnu::noipa]]
-#else
-#define MPT_ATTR_NOINLINE [[gnu::noinline]] [[gnu::noclone]] [[gnu::no_icf]]
-#endif
-#elif MPT_COMPILER_CLANG
-#if MPT_CLANG_AT_LEAST(15, 0, 0)
-#define MPT_ATTR_NOINLINE [[clang::noinline]]
-#else
-#define MPT_ATTR_NOINLINE [[gnu::noinline]]
-#endif
-#else
-#define MPT_ATTR_NOINLINE
-#endif
+// constexpr
 
-
-
-#if MPT_COMPILER_MSVC
-#if MPT_MSVC_AT_LEAST(2019, 1) && MPT_CXX_AT_LEAST(20)
-#define MPT_ATTR_ALWAYSINLINE [[msvc::forceinline]]
-#else
-#define MPT_ATTR_ALWAYSINLINE
-#endif
-#elif MPT_COMPILER_GCC
-#define MPT_ATTR_ALWAYSINLINE [[gnu::always_inline]]
-#elif MPT_COMPILER_CLANG
-#if MPT_CLANG_AT_LEAST(15, 0, 0)
-#define MPT_ATTR_ALWAYSINLINE [[clang::always_inline]]
-#else
-#define MPT_ATTR_ALWAYSINLINE [[gnu::always_inline]]
-#endif
-#else
-#define MPT_ATTR_ALWAYSINLINE
-#endif
-
-
-
-// for compilers that do not support C++ attribute syntax for noinline
-#if MPT_COMPILER_MSVC && (MPT_MSVC_BEFORE(2019, 1) || MPT_CXX_BEFORE(20))
-#define MPT_DECL_NOINLINE __declspec(noinline)
-#else
-#define MPT_DECL_NOINLINE
-#endif
-
-
-
-// for compilers that do not support C++ attribute syntax for forced inline
-#if MPT_COMPILER_MSVC && (MPT_MSVC_BEFORE(2019, 1) || MPT_CXX_BEFORE(20))
-#define MPT_INLINE_FORCE __forceinline
-#else
-#define MPT_INLINE_FORCE inline
-#endif
-
-
+#define MPT_CONSTEXPRINLINE constexpr MPT_FORCEINLINE
 
 #if MPT_CXX_AT_LEAST(23)
-#define MPT_CONSTEXPR20_FUN MPT_INLINE_FORCE constexpr
+#define MPT_CONSTEXPR20_FUN constexpr MPT_FORCEINLINE
 #define MPT_CONSTEXPR20_VAR constexpr
-#define MPT_CONSTEXPR23_FUN MPT_INLINE_FORCE constexpr
+#define MPT_CONSTEXPR23_FUN constexpr MPT_FORCEINLINE
 #define MPT_CONSTEXPR23_VAR constexpr
 #elif MPT_CXX_AT_LEAST(20)
-#define MPT_CONSTEXPR20_FUN MPT_INLINE_FORCE constexpr
+#define MPT_CONSTEXPR20_FUN constexpr MPT_FORCEINLINE
 #define MPT_CONSTEXPR20_VAR constexpr
-#define MPT_CONSTEXPR23_FUN MPT_INLINE_FORCE
+#define MPT_CONSTEXPR23_FUN MPT_FORCEINLINE
 #define MPT_CONSTEXPR23_VAR const
 #else // C++
-#define MPT_CONSTEXPR20_FUN MPT_INLINE_FORCE
+#define MPT_CONSTEXPR20_FUN MPT_FORCEINLINE
 #define MPT_CONSTEXPR20_VAR const
-#define MPT_CONSTEXPR23_FUN MPT_INLINE_FORCE
+#define MPT_CONSTEXPR23_FUN MPT_FORCEINLINE
 #define MPT_CONSTEXPR23_VAR const
 #endif // C++
 
@@ -131,7 +72,7 @@
 #define MPT_CONSTEVAL consteval
 #else // !C++20
 // fallback to constexpr
-#define MPT_CONSTEVAL MPT_INLINE_FORCE constexpr
+#define MPT_CONSTEVAL MPT_CONSTEXPRINLINE
 #endif // C++20
 
 
@@ -220,19 +161,6 @@
 	if (x) \
 		_Pragma("clang diagnostic pop") \
 /**/
-#endif
-
-#if MPT_COMPILER_GENERIC
-#if defined(__clang__)
-#define MPT_MAYBE_CONSTANT_IF(x) \
-	_Pragma("clang diagnostic push") \
-	_Pragma("clang diagnostic ignored \"-Wtautological-constant-out-of-range-compare\"") \
-	if (x) \
-		_Pragma("clang diagnostic pop") \
-/**/
-#elif defined(__GNUC__)
-#elif defined(_MSC_VER)
-#endif
 #endif
 
 #if !defined(MPT_MAYBE_CONSTANT_IF)

@@ -1,30 +1,28 @@
-Specifies the shader assembler output.
+shaderassembler - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-shaderassembler ("value")
+shaderassembler (value)
 ```
 
 ### Parameters ###
 
 `value` is one of:
 
-| Value | Description |
-|-------|-------------|
-| NoListing | No generated assembly. |
-| AssemblyCode | File containing only generated assembly. |
-| AssemblyCodeAndHex | File containing assembly code and corresponding hex code. |
+* `NoListing`: needs documentation
+* `AssemblyCode`: needs documentation
+* `AssemblyCodeAndHex`: needs documentation
 
 ## Applies To ###
 
-Project and file configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-shaderassembler "AssemblyCode"
+shaderassembler (value)
 ```
 

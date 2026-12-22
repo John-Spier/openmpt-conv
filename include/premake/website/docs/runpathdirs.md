@@ -1,4 +1,4 @@
-Specifies the runtime search paths used by the runtime shared library dynamic loader. OSX, Linux and BSD-specific.
+Specifies the runtime search paths used by the runtime shared library dynamic loader. OSX and Linux-specific.
 
 ```lua
 runpathdirs { "paths" }
@@ -14,6 +14,6 @@ Project configurations.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
+Premake 5.0 or later.
 
 ### Examples ###

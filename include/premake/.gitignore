@@ -22,7 +22,6 @@ Makefile
 *.swp
 *.sdf
 *.sln
-*.slnx
 *.suo
 *.ncb
 *.vcproj*
@@ -37,13 +36,6 @@ Makefile
 .cproject
 .settings
 .buildpath
-*.vs
-*.ninja
-*.ninja_deps
-*.ninja_log
-.vscode/
-*compile_commands.json
-.cache/
 
 *.bbprojectsettings
 Scratchpad.txt

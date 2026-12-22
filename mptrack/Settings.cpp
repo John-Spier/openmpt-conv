@@ -14,15 +14,17 @@
 #include "Settings.h"
 
 #include "mpt/binary/hex.hpp"
-#include "mpt/parse/parse.hpp"
 
 #include "../common/misc_util.h"
 #include "../common/mptStringBuffer.h"
-
 #include "Mptrack.h"
 #include "Mainfrm.h"
 
 #include <algorithm>
+#include "mpt/io_file/fstream.hpp"
+#include "mpt/io_file/outputfile.hpp"
+#include "mpt/parse/parse.hpp"
+#include "../common/mptFileIO.h"
 
 
 OPENMPT_NAMESPACE_BEGIN
@@ -118,142 +120,24 @@ void SettingValue::SetFromString(const AnyStringLocale &newVal)
 }
 
 
-SettingsBatching SettingsContainer::BackendsSettingsBatching() const
-{
-	if(std::holds_alternative<ISettingsBackend<SettingsBatching::Single>*>(backend))
-	{
-		return SettingsBatching::Single;
-	} else if(std::holds_alternative<ISettingsBackend<SettingsBatching::Section>*>(backend))
-	{
-		return SettingsBatching::Section;
-	} else if(std::holds_alternative<ISettingsBackend<SettingsBatching::All>*>(backend))
-	{
-		return SettingsBatching::All;
-	} else
-	{
-		MPT_ASSERT_NOTREACHED();
-		throw std::bad_variant_access{};
-	}
-}
-
-void SettingsContainer::BackendsInvalidateCache()
-{
-	const SettingsBatching batching = BackendsSettingsBatching();
-	ASSERT(batching == SettingsBatching::Single || batching == SettingsBatching::Section || batching == SettingsBatching::All);
-	if(batching == SettingsBatching::All)
-	{
-		std::get<ISettingsBackend<SettingsBatching::All>*>(backend)->InvalidateCache();
-		return;
-	} else if(batching == SettingsBatching::Section)
-	{
-		std::get<ISettingsBackend<SettingsBatching::Section>*>(backend)->InvalidateCache();
-		return;
-	}
-	MPT_ASSERT_NOTREACHED();
-}
-
 SettingValue SettingsContainer::BackendsReadSetting(const SettingPath &path, const SettingValue &def) const
 {
-	const SettingsBatching batching = BackendsSettingsBatching();
-	ASSERT(batching == SettingsBatching::Single || batching == SettingsBatching::Section || batching == SettingsBatching::All);
-	if(batching == SettingsBatching::All)
-	{
-		return std::get<ISettingsBackend<SettingsBatching::All>*>(backend)->ReadSetting(path, def);
-	} else if(batching == SettingsBatching::Section)
-	{
-		return std::get<ISettingsBackend<SettingsBatching::Section>*>(backend)->ReadSetting(path, def);
-	} else if(batching == SettingsBatching::Single)
-	{
-		return std::get<ISettingsBackend<SettingsBatching::Single>*>(backend)->ReadSetting(path, def);
-	}
-	MPT_ASSERT_NOTREACHED();
-	throw std::bad_variant_access{};
+	return backend->ReadSetting(path, def);
 }
 
 void SettingsContainer::BackendsWriteSetting(const SettingPath &path, const SettingValue &val)
 {
-	const SettingsBatching batching = BackendsSettingsBatching();
-	ASSERT(batching == SettingsBatching::Single);
-	if(batching == SettingsBatching::Single)
-	{
-		std::get<ISettingsBackend<SettingsBatching::Single>*>(backend)->WriteSetting(path, val);
-		return;
-	}
-	MPT_ASSERT_NOTREACHED();
+	backend->WriteSetting(path, val);
 }
 
 void SettingsContainer::BackendsRemoveSetting(const SettingPath &path)
 {
-	const SettingsBatching batching = BackendsSettingsBatching();
-	ASSERT(batching == SettingsBatching::Single);
-	if(batching == SettingsBatching::Single)
-	{
-		std::get<ISettingsBackend<SettingsBatching::Single>*>(backend)->RemoveSetting(path);
-		return;
-	}
-	MPT_ASSERT_NOTREACHED();
+	backend->RemoveSetting(path);
 }
 
 void SettingsContainer::BackendsRemoveSection(const mpt::ustring &section)
 {
-	const SettingsBatching batching = BackendsSettingsBatching();
-	ASSERT(batching == SettingsBatching::Single);
-	if(batching == SettingsBatching::Single)
-	{
-		std::get<ISettingsBackend<SettingsBatching::Single>*>(backend)->RemoveSection(section);
-		return;
-	}
-	MPT_ASSERT_NOTREACHED();
-}
-
-void SettingsContainer::BackendsWriteRemovedSections(const std::set<mpt::ustring> &removeSections)
-{
-	const SettingsBatching batching = BackendsSettingsBatching();
-	ASSERT(batching == SettingsBatching::Section);
-	if(batching == SettingsBatching::Section)
-	{
-		std::get<ISettingsBackend<SettingsBatching::Section>*>(backend)->WriteRemovedSections(removeSections);
-		return;
-	}
-	MPT_ASSERT_NOTREACHED();
-}
-
-void SettingsContainer::BackendsWriteMultipleSettings(const std::map<SettingPath, std::optional<SettingValue>> &settings)
-{
-	const SettingsBatching batching = BackendsSettingsBatching();
-	ASSERT(batching == SettingsBatching::Section);
-	if(batching == SettingsBatching::Section)
-	{
-		std::get<ISettingsBackend<SettingsBatching::Section>*>(backend)->WriteMultipleSettings(settings);
-		return;
-	}
-	MPT_ASSERT_NOTREACHED();
-}
-
-void SettingsContainer::BackendsWriteAllSettings(const std::set<mpt::ustring> &removeSections, const std::map<SettingPath, std::optional<SettingValue>> &settings, std::optional<Caching> sync_hint)
-{
-	const SettingsBatching batching = BackendsSettingsBatching();
-	ASSERT(batching == SettingsBatching::All);
-	if(batching == SettingsBatching::All)
-	{
-		std::get<ISettingsBackend<SettingsBatching::All>*>(backend)->WriteAllSettings(removeSections, settings, sync_hint.has_value() ? sync_hint : sync_fallback);
-		return;
-	}
-	MPT_ASSERT_NOTREACHED();
-}
-
-void SettingsContainer::BackendsSync(std::optional<Caching> sync_hint)
-{
-	const SettingsBatching batching = BackendsSettingsBatching();
-	ASSERT(batching == SettingsBatching::Single || batching == SettingsBatching::Section);
-	if(batching == SettingsBatching::Section)
-	{
-		return std::get<ISettingsBackend<SettingsBatching::Section>*>(backend)->Sync(sync_hint.has_value() ? sync_hint : sync_fallback);
-	} else if(batching == SettingsBatching::Single)
-	{
-		return std::get<ISettingsBackend<SettingsBatching::Single>*>(backend)->Sync(sync_hint.has_value() ? sync_hint : sync_fallback);
-	}
-	MPT_ASSERT_NOTREACHED();
+	backend->RemoveSection(section);
 }
 
 SettingValue SettingsContainer::ReadSetting(const SettingPath &path, const SettingValue &def) const
@@ -265,11 +149,7 @@ SettingValue SettingsContainer::ReadSetting(const SettingPath &path, const Setti
 	{
 		entry = map.insert(map.begin(), std::make_pair(path, SettingState(def).assign(BackendsReadSetting(path, def), false)));
 	}
-	if(!entry->second.has_value())
-	{
-		entry->second.emplace(SettingState(def).assign(BackendsReadSetting(path, def), false));
-	}
-	return entry->second.value();
+	return entry->second;
 }
 
 bool SettingsContainer::IsDefaultSetting(const SettingPath &path) const
@@ -281,29 +161,28 @@ bool SettingsContainer::IsDefaultSetting(const SettingPath &path) const
 	{
 		return true;
 	}
-	if(!entry->second.has_value())
-	{
-		return true;
-	}
-	return entry->second.value().IsDefault();
+	return entry->second.IsDefault();
 }
 
-void SettingsContainer::WriteSetting(const SettingPath &path, const SettingValue &val)
+void SettingsContainer::WriteSetting(const SettingPath &path, const SettingValue &val, SettingFlushMode flushMode)
 {
 	ASSERT(theApp.InGuiThread());
 	ASSERT(!CMainFrame::GetMainFrame() || (CMainFrame::GetMainFrame() && !CMainFrame::GetMainFrame()->InNotifyHandler())); // This is a slow path, use CachedSetting for stuff that is accessed in notify handler.
 	auto entry = map.find(path);
 	if(entry == map.end())
 	{
-		map[path] = SettingValue();
+		map[path] = val;
 		entry = map.find(path);
-	}
-	if(!entry->second.has_value())
+	} else
 	{
-		entry->second = SettingValue();
+		entry->second = val;
 	}
-	entry->second = val;
 	NotifyListeners(path);
+	if(immediateFlush || flushMode == SettingWriteThrough)
+	{
+		BackendsWriteSetting(path, val);
+		entry->second.Clean();
+	}
 }
 
 void SettingsContainer::ForgetSetting(const SettingPath &path)
@@ -313,29 +192,19 @@ void SettingsContainer::ForgetSetting(const SettingPath &path)
 	map.erase(path);
 }
 
-void SettingsContainer::InvalidateCache()
+void SettingsContainer::ForgetAll()
 {
 	ASSERT(theApp.InGuiThread());
 	ASSERT(!CMainFrame::GetMainFrame() || (CMainFrame::GetMainFrame() && !CMainFrame::GetMainFrame()->InNotifyHandler())); // This is a slow path, use CachedSetting for stuff that is accessed in notify handler.
 	map.clear();
-	if(BackendsSettingsBatching() == SettingsBatching::Section || BackendsSettingsBatching() == SettingsBatching::All)
-	{
-		BackendsInvalidateCache();
-	}
 }
 
 void SettingsContainer::RemoveSetting(const SettingPath &path)
 {
 	ASSERT(theApp.InGuiThread());
 	ASSERT(!CMainFrame::GetMainFrame() || (CMainFrame::GetMainFrame() && !CMainFrame::GetMainFrame()->InNotifyHandler())); // This is a slow path, use CachedSetting for stuff that is accessed in notify handler.
-	if(BackendsSettingsBatching() == SettingsBatching::Single)
-	{
-		map.erase(path);
-		BackendsRemoveSetting(path);
-	} else
-	{
-		map[path] = std::nullopt;
-	}
+	map.erase(path);
+	BackendsRemoveSetting(path);
 }
 
 void SettingsContainer::RemoveSection(const mpt::ustring &section)
@@ -354,13 +223,7 @@ void SettingsContainer::RemoveSection(const mpt::ustring &section)
 	{
 		map.erase(path);
 	}
-	if(BackendsSettingsBatching() == SettingsBatching::Single)
-	{
-		BackendsRemoveSection(section);
-	} else
-	{
-		removedSections.insert(section);
-	}
+	BackendsRemoveSection(section);
 }
 
 void SettingsContainer::NotifyListeners(const SettingPath &path)
@@ -375,90 +238,34 @@ void SettingsContainer::NotifyListeners(const SettingPath &path)
 	}
 }
 
-void SettingsContainer::WriteSettings(std::optional<Caching> sync_hint)
+void SettingsContainer::WriteSettings()
 {
 	ASSERT(theApp.InGuiThread());
 	ASSERT(!CMainFrame::GetMainFrame() || (CMainFrame::GetMainFrame() && !CMainFrame::GetMainFrame()->InNotifyHandler())); // This is a slow path, use CachedSetting for stuff that is accessed in notify handler.
-	if(BackendsSettingsBatching() == SettingsBatching::Single)
+	for(auto &[path, value] : map)
 	{
-		std::set<SettingPath> removedsettings;
-		for(auto &[path, value] : map)
+		if(value.IsDirty())
 		{
-			if(value.has_value())
-			{
-				if(value.value().IsDirty())
-				{
-					BackendsWriteSetting(path, value.value());
-					value.value().Clean();
-				}
-			} else
-			{
-				removedsettings.insert(path);
-				BackendsRemoveSetting(path);
-			}
+			BackendsWriteSetting(path, value);
+			value.Clean();
 		}
-		for(const auto & path : removedsettings)
-		{
-			map.erase(path);
-		}
-		BackendsSync(sync_hint);
-	} else if(BackendsSettingsBatching() == SettingsBatching::Section || BackendsSettingsBatching() == SettingsBatching::All)
-	{
-		std::map<SettingPath, std::optional<SettingValue>> settings;
-		for(auto &[path, value] : map)
-		{
-			if(value.has_value())
-			{
-				if(value.value().IsDirty())
-				{
-					settings.insert(std::make_pair(path, std::make_optional(value.value().GetRefValue())));
-				}
-			} else
-			{
-				settings.insert(std::make_pair(path, std::nullopt));
-			}
-		}
-		if(BackendsSettingsBatching() == SettingsBatching::Section)
-		{
-			BackendsWriteRemovedSections(removedSections);
-			BackendsWriteMultipleSettings(settings);
-			BackendsSync(sync_hint);
-		} else if(BackendsSettingsBatching() == SettingsBatching::All)
-		{
-			BackendsWriteAllSettings(removedSections, settings, sync_hint);
-		}
-		std::set<SettingPath> removedsettings;
-		for(auto &[path, value] : map)
-		{
-			if(value.has_value())
-			{
-				if(value.value().IsDirty())
-				{
-					value.value().Clean();
-				}
-			} else
-			{
-				removedsettings.insert(path);
-			}
-		}
-		for(const auto & path : removedsettings)
-		{
-			map.erase(path);
-		}
-		removedSections.clear();
 	}
 }
 
-void SettingsContainer::SetSync(std::optional<Caching> sync_hint)
-{
-	sync_fallback = sync_hint;
-}
-
-void SettingsContainer::Flush(std::optional<Caching> sync_hint)
+void SettingsContainer::Flush()
 {
 	ASSERT(theApp.InGuiThread());
 	ASSERT(!CMainFrame::GetMainFrame() || (CMainFrame::GetMainFrame() && !CMainFrame::GetMainFrame()->InNotifyHandler())); // This is a slow path, use CachedSetting for stuff that is accessed in notify handler.
-	WriteSettings(sync_hint);
+	WriteSettings();
+}
+
+void SettingsContainer::SetImmediateFlush(bool newImmediateFlush)
+{
+	if(newImmediateFlush)
+	{
+		Flush();
+	}
+	immediateFlush = newImmediateFlush;
 }
 
 void SettingsContainer::Register(ISettingChanged *listener, const SettingPath &path)
@@ -473,34 +280,247 @@ void SettingsContainer::UnRegister(ISettingChanged *listener, const SettingPath 
 
 SettingsContainer::~SettingsContainer()
 {
-	// cppcheck complains about potentially throwing std::bad_variant_access in dtor,
-	// however that cannot happen in practive here.
-	// cppcheck-suppress throwInNoexceptFunction
-	WriteSettings(sync_fallback);
+	WriteSettings();
 }
 
 
-SettingsContainer::SettingsContainer(ISettingsBackend<SettingsBatching::Single> *backend, std::optional<Caching> sync_hint)
+SettingsContainer::SettingsContainer(ISettingsBackend *backend)
 	: backend(backend)
-	, sync_fallback(sync_hint)
 {
 	MPT_ASSERT(backend);
 }
 
-SettingsContainer::SettingsContainer(ISettingsBackend<SettingsBatching::Section> *backend, std::optional<Caching> sync_hint)
-	: backend(backend)
-	, sync_fallback(sync_hint)
+
+
+
+std::vector<std::byte> IniFileSettingsBackend::ReadSettingRaw(const SettingPath &path, const std::vector<std::byte> &def) const
 {
-	MPT_ASSERT(backend);
+	std::vector<std::byte> result = def;
+	if(!mpt::in_range<UINT>(result.size()))
+	{
+		return result;
+	}
+	::GetPrivateProfileStruct(GetSection(path).c_str(), GetKey(path).c_str(), result.data(), static_cast<UINT>(result.size()), filename.AsNative().c_str());
+	return result;
 }
 
-SettingsContainer::SettingsContainer(ISettingsBackend<SettingsBatching::All> *backend, std::optional<Caching> sync_hint)
-	: backend(backend)
-	, sync_fallback(sync_hint)
+mpt::ustring IniFileSettingsBackend::ReadSettingRaw(const SettingPath &path, const mpt::ustring &def) const
 {
-	MPT_ASSERT(backend);
+	std::vector<TCHAR> buf(128);
+	while(::GetPrivateProfileString(GetSection(path).c_str(), GetKey(path).c_str(), mpt::ToWin(def).c_str(), buf.data(), static_cast<DWORD>(buf.size()), filename.AsNative().c_str()) == buf.size() - 1)
+	{
+		if(buf.size() == std::numeric_limits<DWORD>::max())
+		{
+			return def;
+		}
+		buf.resize(mpt::exponential_grow(buf.size(), std::numeric_limits<DWORD>::max()));
+	}
+	return mpt::ToUnicode(mpt::winstring(buf.data()));
 }
 
+double IniFileSettingsBackend::ReadSettingRaw(const SettingPath &path, double def) const
+{
+	std::vector<TCHAR> buf(128);
+	while(::GetPrivateProfileString(GetSection(path).c_str(), GetKey(path).c_str(), mpt::tfmt::val(def).c_str(), buf.data(), static_cast<DWORD>(buf.size()), filename.AsNative().c_str()) == buf.size() - 1)
+	{
+		if(buf.size() == std::numeric_limits<DWORD>::max())
+		{
+			return def;
+		}
+		buf.resize(mpt::exponential_grow(buf.size(), std::numeric_limits<DWORD>::max()));
+	}
+	return mpt::parse<double>(mpt::winstring(buf.data()));
+}
+
+int32 IniFileSettingsBackend::ReadSettingRaw(const SettingPath &path, int32 def) const
+{
+	return (int32)::GetPrivateProfileInt(GetSection(path).c_str(), GetKey(path).c_str(), (UINT)def, filename.AsNative().c_str());
+}
+
+bool IniFileSettingsBackend::ReadSettingRaw(const SettingPath &path, bool def) const
+{
+	return ::GetPrivateProfileInt(GetSection(path).c_str(), GetKey(path).c_str(), def?1:0, filename.AsNative().c_str()) ? true : false;
+}
+
+
+void IniFileSettingsBackend::WriteSettingRaw(const SettingPath &path, const std::vector<std::byte> &val)
+{
+	MPT_ASSERT(mpt::in_range<UINT>(val.size()));
+	::WritePrivateProfileStruct(GetSection(path).c_str(), GetKey(path).c_str(), (LPVOID)val.data(), static_cast<UINT>(val.size()), filename.AsNative().c_str());
+}
+
+void IniFileSettingsBackend::WriteSettingRaw(const SettingPath &path, const mpt::ustring &val)
+{
+	::WritePrivateProfileString(GetSection(path).c_str(), GetKey(path).c_str(), mpt::ToWin(val).c_str(), filename.AsNative().c_str());
+
+	if(mpt::ToUnicode(mpt::Charset::Locale, mpt::ToCharset(mpt::Charset::Locale, val)) != val) // explicit round-trip
+	{
+		// Value is not representable in ANSI CP.
+		// Now check if the string got stored correctly.
+		if(ReadSettingRaw(path, mpt::ustring()) != val)
+		{
+			// The ini file is probably ANSI encoded.
+			ConvertToUnicode();
+			// Re-write non-ansi-representable value.
+			::WritePrivateProfileString(GetSection(path).c_str(), GetKey(path).c_str(), mpt::ToWin(val).c_str(), filename.AsNative().c_str());
+		}
+	}
+}
+
+void IniFileSettingsBackend::WriteSettingRaw(const SettingPath &path, double val)
+{
+	::WritePrivateProfileString(GetSection(path).c_str(), GetKey(path).c_str(), mpt::tfmt::val(val).c_str(), filename.AsNative().c_str());
+}
+
+void IniFileSettingsBackend::WriteSettingRaw(const SettingPath &path, int32 val)
+{
+	::WritePrivateProfileString(GetSection(path).c_str(), GetKey(path).c_str(), mpt::tfmt::val(val).c_str(), filename.AsNative().c_str());
+}
+
+void IniFileSettingsBackend::WriteSettingRaw(const SettingPath &path, bool val)
+{
+	::WritePrivateProfileString(GetSection(path).c_str(), GetKey(path).c_str(), mpt::tfmt::val(val).c_str(), filename.AsNative().c_str());
+}
+
+void IniFileSettingsBackend::RemoveSettingRaw(const SettingPath &path)
+{
+	::WritePrivateProfileString(GetSection(path).c_str(), GetKey(path).c_str(), NULL, filename.AsNative().c_str());
+}
+
+void IniFileSettingsBackend::RemoveSectionRaw(const mpt::ustring &section)
+{
+	::WritePrivateProfileSection(mpt::ToWin(section).c_str(), _T("\0"), filename.AsNative().c_str());
+}
+
+
+mpt::winstring IniFileSettingsBackend::GetSection(const SettingPath &path)
+{
+	return mpt::ToWin(path.GetSection());
+}
+mpt::winstring IniFileSettingsBackend::GetKey(const SettingPath &path)
+{
+	return mpt::ToWin(path.GetKey());
+}
+
+
+
+IniFileSettingsBackend::IniFileSettingsBackend(const mpt::PathString &filename)
+	: filename(filename)
+{
+	return;
+}
+
+IniFileSettingsBackend::~IniFileSettingsBackend()
+{
+	return;
+}
+
+static std::vector<char> ReadFile(const mpt::PathString &filename)
+{
+	mpt::IO::ifstream s(filename, std::ios::binary);
+	std::vector<char> result;
+	while(s)
+	{
+		char buf[4096];
+		s.read(buf, 4096);
+		std::streamsize count = s.gcount();
+		result.insert(result.end(), buf, buf + count);
+	}
+	return result;
+}
+
+static void WriteFileUTF16LE(const mpt::PathString &filename, const std::wstring &str)
+{
+	static_assert(sizeof(wchar_t) == 2);
+	mpt::IO::SafeOutputFile sinifile(filename, std::ios::binary, mpt::IO::FlushMode::Full);
+	mpt::IO::ofstream& inifile = sinifile;
+	const uint8 UTF16LE_BOM[] = { 0xff, 0xfe };
+	inifile.write(reinterpret_cast<const char*>(UTF16LE_BOM), 2);
+	inifile.write(reinterpret_cast<const char*>(str.c_str()), str.length() * sizeof(std::wstring::value_type));
+}
+
+void IniFileSettingsBackend::ConvertToUnicode(const mpt::ustring &backupTag)
+{
+	// Force ini file to be encoded in UTF16.
+	// This causes WINAPI ini file functions to keep it in UTF16 encoding
+	// and thus support storing unicode strings uncorrupted.
+	// This is backwards compatible because even ANSI WINAPI behaves the
+	// same way in this case.
+	const std::vector<char> data = ReadFile(filename);
+	if(!data.empty() && IsTextUnicode(data.data(), mpt::saturate_cast<int>(data.size()), NULL))
+	{
+		return;
+	}
+	const mpt::PathString backupFilename = filename + mpt::PathString::FromUnicode(backupTag.empty() ? U_(".ansi.bak") : U_(".ansi.") + backupTag + U_(".bak"));
+	CopyFile(filename.AsNative().c_str(), backupFilename.AsNative().c_str(), FALSE);
+	WriteFileUTF16LE(filename, mpt::ToWide(mpt::Charset::Locale, mpt::buffer_cast<std::string>(data)));
+}
+
+SettingValue IniFileSettingsBackend::ReadSetting(const SettingPath &path, const SettingValue &def) const
+{
+	switch(def.GetType())
+	{
+	case SettingTypeBool: return SettingValue(ReadSettingRaw(path, def.as<bool>()), def.GetTypeTag()); break;
+	case SettingTypeInt: return SettingValue(ReadSettingRaw(path, def.as<int32>()), def.GetTypeTag()); break;
+	case SettingTypeFloat: return SettingValue(ReadSettingRaw(path, def.as<double>()), def.GetTypeTag()); break;
+	case SettingTypeString: return SettingValue(ReadSettingRaw(path, def.as<mpt::ustring>()), def.GetTypeTag()); break;
+	case SettingTypeBinary: return SettingValue(ReadSettingRaw(path, def.as<std::vector<std::byte> >()), def.GetTypeTag()); break;
+	default: return SettingValue(); break;
+	}
+}
+
+void IniFileSettingsBackend::WriteSetting(const SettingPath &path, const SettingValue &val)
+{
+	ASSERT(val.GetType() != SettingTypeNone);
+	switch(val.GetType())
+	{
+	case SettingTypeBool: WriteSettingRaw(path, val.as<bool>()); break;
+	case SettingTypeInt: WriteSettingRaw(path, val.as<int32>()); break;
+	case SettingTypeFloat: WriteSettingRaw(path, val.as<double>()); break;
+	case SettingTypeString: WriteSettingRaw(path, val.as<mpt::ustring>()); break;
+	case SettingTypeBinary: WriteSettingRaw(path, val.as<std::vector<std::byte> >()); break;
+	default: break;
+	}
+}
+
+void IniFileSettingsBackend::RemoveSetting(const SettingPath &path)
+{
+	RemoveSettingRaw(path);
+}
+
+void IniFileSettingsBackend::RemoveSection(const mpt::ustring &section)
+{
+	RemoveSectionRaw(section);
+}
+
+
+
+
+
+IniFileSettingsContainer::IniFileSettingsContainer(const mpt::PathString &filename)
+	: IniFileSettingsBackend(filename)
+	, SettingsContainer(this)
+{
+	return;
+}
+
+IniFileSettingsContainer::~IniFileSettingsContainer()
+{
+	return;
+}
+
+
+
+DefaultSettingsContainer::DefaultSettingsContainer()
+	: IniFileSettingsContainer(theApp.GetConfigFileName())
+{
+	return;
+}
+
+DefaultSettingsContainer::~DefaultSettingsContainer()
+{
+	return;
+}
 
 
 OPENMPT_NAMESPACE_END

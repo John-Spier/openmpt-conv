@@ -62,6 +62,7 @@ BEGIN_MESSAGE_MAP(CViewPattern, CModScrollView)
 	ON_WM_KILLFOCUS()
 	ON_WM_DESTROY()
 	ON_MESSAGE(WM_MOD_KEYCOMMAND,	&CViewPattern::OnCustomKeyMsg)
+	ON_MESSAGE(WM_MOD_MIDIMSG,		&CViewPattern::OnMidiMsg)
 	ON_MESSAGE(WM_MOD_RECORDPARAM,	&CViewPattern::OnRecordPlugParamChange)
 	ON_COMMAND(ID_EDIT_CUT,			&CViewPattern::OnEditCut)
 	ON_COMMAND(ID_EDIT_COPY,		&CViewPattern::OnEditCopy)
@@ -198,8 +199,6 @@ void CViewPattern::OnInitialUpdate()
 	CModDoc *modDoc = GetDocument();
 	if(modDoc->GetSoundFile().m_SongFlags[SONG_FORMAT_NO_VOLCOL] && TrackerSettings::Instance().autoHideVolumeColumnForMOD)
 		m_visibleColumns.reset(PatternCursor::volumeColumn);
-
-	CMainFrame::GetMainFrame()->SetMidiRecordCallback(this, MidiTransformers::Sustain | MidiTransformers::Transpose);
 }
 
 
@@ -3005,8 +3004,8 @@ bool CViewPattern::DataEntry(bool up, bool coarse)
 				int vol = m.vol + offset * (coarse ? 10 : 1);
 				ModCommand::VOL minValue = 0, maxValue = 64;
 				effectInfo.GetVolCmdInfo(effectInfo.GetIndexFromVolCmd(m.volcmd), nullptr, &minValue, &maxValue);
-				Limit(vol, static_cast<int>(effectInfo.MapPosToVolume(m.volcmd, minValue)), static_cast<int>(effectInfo.MapPosToVolume(m.volcmd, maxValue)));
-				m.vol = static_cast<ModCommand::VOL>(vol);
+				Limit(vol, (int)minValue, (int)maxValue);
+				m.vol = (ModCommand::VOL)vol;
 			}
 		}
 		if((column == PatternCursor::effectColumn || column == PatternCursor::paramColumn) && (m_Selection.ContainsHorizontal(PatternCursor(0, chn, PatternCursor::effectColumn)) || m_Selection.ContainsHorizontal(PatternCursor(0, chn, PatternCursor::paramColumn))))
@@ -3068,7 +3067,7 @@ std::optional<int> CViewPattern::GetDefaultVolume(const ModCommand &m, ModComman
 			return std::min(sample.nVolume, uint16(256)) / 4u;
 	} else if(m.instr > 0 && m.instr <= sndFile.GetNumInstruments() && sndFile.Instruments[m.instr] != nullptr && sndFile.Instruments[m.instr]->HasValidMIDIChannel())
 	{
-		return std::min(sndFile.Instruments[m.instr]->nGlobalVol, uint16(64));  // For instrument plugins
+		return std::min(sndFile.Instruments[m.instr]->nGlobalVol, uint32(64));  // For instrument plugins
 	}
 	return std::nullopt;
 }
@@ -3451,7 +3450,7 @@ void CViewPattern::UndoRedo(bool undo)
 
 
 // Apply amplification and fade function to volume
-static void AmplifyFade(int &vol, double amp, ROWINDEX row, ROWINDEX numRows, double fadeIn, double fadeOut, Fade::Func &fadeFunc)
+static void AmplifyFade(int &vol, int amp, ROWINDEX row, ROWINDEX numRows, int fadeIn, int fadeOut, Fade::Func &fadeFunc)
 {
 	const bool doFadeIn = fadeIn != amp, doFadeOut = fadeOut != amp;
 	const double fadeStart = fadeIn / 100.0, fadeStartDiff = (amp - fadeIn) / 100.0;
@@ -3482,7 +3481,7 @@ static void AmplifyFade(int &vol, double amp, ROWINDEX row, ROWINDEX numRows, do
 
 void CViewPattern::OnPatternAmplify()
 {
-	static CAmpDlg::AmpSettings settings{ Fade::kLinear, 0.0, 0.0, 100.0, AmplificationUnit::Percent, false, false };
+	static CAmpDlg::AmpSettings settings{Fade::kLinear, 0, 0, 100, false, false};
 
 	CAmpDlg dlg(this, settings, 0);
 	if(dlg.DoModal() != IDOK)
@@ -3503,7 +3502,7 @@ void CViewPattern::OnPatternAmplify()
 	const CHANNELINDEX firstChannel = m_Selection.GetStartChannel(), lastChannel = m_Selection.GetEndChannel();
 	const ROWINDEX firstRow = m_Selection.GetStartRow(), lastRow = m_Selection.GetEndRow();
 
-	// For partially selected start and end channels, we check if the start and end columns contain the relevant columns.
+	// For partically selected start and end channels, we check if the start and end columns contain the relevant columns.
 	bool firstChannelValid, lastChannelValid;
 	if(useVolCol)
 	{
@@ -3936,18 +3935,62 @@ ModCommand &CViewPattern::GetModCommand(CSoundFile &sndFile, const PatternEditPo
 }
 
 
-bool CViewPattern::PreFilterMidiMessage(mpt::const_byte_span midiData)
+LRESULT CViewPattern::OnMidiMsg(WPARAM dwMidiDataParam, LPARAM)
 {
+	const uint32 midiData = static_cast<uint32>(dwMidiDataParam);
+	static uint8 midiVolume = 127;
+
+	CMainFrame *pMainFrm = CMainFrame::GetMainFrame();
 	CModDoc *pModDoc = GetDocument();
-	if(pModDoc == nullptr || midiData.empty())
-		return false;
+
+	if(pModDoc == nullptr || pMainFrm == nullptr)
+		return 0;
 
 	CSoundFile &sndFile = pModDoc->GetSoundFile();
+
+	//Midi message from our perspective:
+	//     +---------------------------+---------------------------+-------------+-------------+
+	//bit: | 24.23.22.21 | 20.19.18.17 | 16.15.14.13 | 12.11.10.09 | 08.07.06.05 | 04.03.02.01 |
+	//     +---------------------------+---------------------------+-------------+-------------+
+	//     |     Velocity (0-127)      |  Note (middle C is 60)    |   Event     |   Channel   |
+	//     +---------------------------+---------------------------+-------------+-------------+
+	//(http://home.roadrunner.com/~jgglatt/tech/midispec.htm)
+
+	//Notes:
+	//. Initial midi data handling is done in MidiInCallBack().
+	//. If no event is received, previous event is assumed.
+	//. A note-on (event=9) with velocity 0 is equivalent to a note off.
+	//. Basing the event solely on the velocity as follows is incorrect,
+	//  since a note-off can have a velocity too:
+	//  BYTE event  = (dwMidiData>>16) & 0x64;
+	//. Sample- and instrumentview handle midi mesages in their own methods.
+
+	const uint8 midiByte1 = MIDIEvents::GetDataByte1FromEvent(midiData);
+	const uint8 midiByte2 = MIDIEvents::GetDataByte2FromEvent(midiData);
+	const uint8 channel = MIDIEvents::GetChannelFromEvent(midiData);
+
+	const uint8 nNote = midiByte1 + NOTE_MIN;
+	int vol = midiByte2;  // At this stage nVol is a non linear value in [0;127]
+	                      // Need to convert to linear in [0;64] - see below
+	MIDIEvents::EventType event = MIDIEvents::GetTypeFromEvent(midiData);
+
+	if((event == MIDIEvents::evNoteOn) && !vol)
+		event = MIDIEvents::evNoteOff;  //Convert event to note-off if req'd
+
+	// Handle MIDI mapping.
 	PLUGINDEX mappedIndex = uint8_max;
 	PlugParamIndex paramIndex = 0;
 	uint16 paramValue = uint16_max;
 	bool captured = sndFile.GetMIDIMapper().OnMIDImsg(midiData, mappedIndex, paramIndex, paramValue);
-	m_midiCCMapped = (paramValue != uint16_max);
+
+	// Handle MIDI messages assigned to shortcuts
+	CInputHandler *ih = CMainFrame::GetInputHandler();
+	if(ih->HandleMIDIMessage(static_cast<InputTargetContext>(kCtxViewPatterns + 1 + m_Cursor.GetColumnType()), midiData) != kcNull
+	   || ih->HandleMIDIMessage(kCtxAllContexts, midiData) != kcNull)
+	{
+		// Mapped to a command, no need to pass message on.
+		captured = true;
+	}
 
 	// Write parameter control commands if needed.
 	if(paramValue != uint16_max && IsEditingEnabled() && sndFile.GetType() == MOD_TYPE_MPT)
@@ -3969,36 +4012,11 @@ bool CViewPattern::PreFilterMidiMessage(mpt::const_byte_span midiData)
 		pModDoc->UpdateAllViews(this, PatternHint(editPos.pattern).Data(), this);
 	}
 
-	// Handle MIDI messages assigned to shortcuts
-	CInputHandler *ih = CMainFrame::GetInputHandler();
-	if(ih->HandleMIDIMessage(static_cast<InputTargetContext>(kCtxViewPatterns + 1 + m_Cursor.GetColumnType()), midiData) != kcNull
-	   || ih->HandleMIDIMessage(kCtxAllContexts, midiData) != kcNull)
+	if(captured)
 	{
-		// Mapped to a command, no need to pass message on.
-		captured = true;
+		// Event captured by MIDI mapping or shortcut, no need to pass message on.
+		return 1;
 	}
-
-	return captured;
-}
-
-
-void CViewPattern::OnMidiMessage(mpt::const_byte_span midiData)
-{
-	CMainFrame *pMainFrm = CMainFrame::GetMainFrame();
-	CModDoc *pModDoc = GetDocument();
-	if(pModDoc == nullptr || pMainFrm == nullptr || midiData.empty())
-		return;
-
-	CSoundFile &sndFile = pModDoc->GetSoundFile();
-
-	const uint8 midiByte1 = MIDIEvents::GetDataByte1FromEvent(midiData);
-	const uint8 midiByte2 = MIDIEvents::GetDataByte2FromEvent(midiData);
-	const uint8 nNote = midiByte1 + NOTE_MIN;
-	int vol = midiByte2;
-	MIDIEvents::EventType event = MIDIEvents::GetTypeFromEvent(midiData);
-
-	if((event == MIDIEvents::evNoteOn) && !midiByte2)
-		event = MIDIEvents::evNoteOff;  //Convert event to note-off if req'd
 
 	const FlagSet<MidiSetup> midiSetup = TrackerSettings::Instance().midiSetup;
 	const RecordPitchBend pitchBendBehaviour = TrackerSettings::Instance().pitchBendBehaviour;
@@ -4007,14 +4025,19 @@ void CViewPattern::OnMidiMessage(mpt::const_byte_span midiData)
 
 	switch(event)
 	{
-	case MIDIEvents::evNoteOff:
+	case MIDIEvents::evNoteOff:  // Note Off
+		if(m_midiSustainActive[channel])
+		{
+			m_midiSustainBuffer[channel].push_back(midiData);
+			return 1;
+		}
 		// The following method takes care of:
 		// . Silencing specific active notes (just setting nNote to 255 as was done before is not acceptible)
 		// . Entering a note off in pattern if required
 		TempStopNote(nNote, midiSetup[MidiSetup::RecordNoteOff]);
 		break;
 
-	case MIDIEvents::evNoteOn:
+	case MIDIEvents::evNoteOn:  // Note On
 		// Continue playing as soon as MIDI notes are being received
 		if((pMainFrm->GetSoundFilePlaying() != &sndFile || sndFile.IsPaused()) && midiSetup[MidiSetup::PlayPatternOnMidiNote])
 		{
@@ -4024,7 +4047,7 @@ void CViewPattern::OnMidiMessage(mpt::const_byte_span midiData)
 				pModDoc->OnPatternPlayNoLoop();
 		}
 
-		vol = CMainFrame::NoteVolumeFromMidi(midiData);
+		vol = CMainFrame::ApplyVolumeRelatedSettings(midiData, midiVolume);
 		if(vol < 0)
 			vol = -1;
 		else
@@ -4032,30 +4055,50 @@ void CViewPattern::OnMidiMessage(mpt::const_byte_span midiData)
 		TempEnterNote(nNote, vol, true);
 		break;
 
-	case MIDIEvents::evPolyAftertouch:
-		EnterAftertouch(nNote, midiByte2);
+	case MIDIEvents::evPolyAftertouch:  // Polyphonic aftertouch
+		EnterAftertouch(nNote, vol);
 		break;
 
-	case MIDIEvents::evChannelAftertouch:
+	case MIDIEvents::evChannelAftertouch:  // Channel aftertouch
 		EnterAftertouch(NOTE_NONE, midiByte1);
 		break;
 
-	case MIDIEvents::evPitchBend:
+	case MIDIEvents::evPitchBend:  // Pitch wheel
 		if(modSpecs.HasCommand(CMD_FINETUNE))
 			recordParamAsZxx = pitchBendBehaviour != RecordPitchBend::DoNotRecord;
 		else
 			recordParamAsZxx = pitchBendBehaviour == RecordPitchBend::RecordAsFinetuneOrMacro || pitchBendBehaviour == RecordPitchBend::RecordAsMacro;
 		break;
 
-	case MIDIEvents::evControllerChange:
+	case MIDIEvents::evControllerChange:  //Controller change
 		// Checking whether to record MIDI controller change as MIDI macro change.
 		// Don't write this if command was already written by MIDI mapping.
-		if((!m_midiCCMapped || sndFile.GetType() != MOD_TYPE_MPT)
-		   && midiByte1 != MIDIEvents::MIDICC_HoldPedal_OnOff  // Already handled by sustain pedal logic
+		if((paramValue == uint16_max || sndFile.GetType() != MOD_TYPE_MPT)
 		   && midiSetup[MidiSetup::RecordCCsAsMacros]
 		   && !TrackerSettings::Instance().midiIgnoreCCs.Get()[midiByte1 & 0x7F])
 		{
 			recordParamAsZxx = true;
+		}
+
+		switch(midiByte1)
+		{
+		case MIDIEvents::MIDICC_Volume_Coarse:
+			midiVolume = midiByte2;
+			break;
+
+		case MIDIEvents::MIDICC_HoldPedal_OnOff:
+			m_midiSustainActive[channel] = (midiByte2 >= 0x40);
+			if(!m_midiSustainActive[channel])
+			{
+				// Release all notes
+				for(const auto offEvent : m_midiSustainBuffer[channel])
+				{
+					OnMidiMsg(offEvent, 0);
+				}
+				m_midiSustainBuffer[channel].clear();
+			}
+			recordParamAsZxx = false;
+			break;
 		}
 		break;
 
@@ -4063,18 +4106,18 @@ void CViewPattern::OnMidiMessage(mpt::const_byte_span midiData)
 		if(midiSetup[MidiSetup::RespondToPlayControl])
 		{
 			// Respond to MIDI song messages
-			switch(static_cast<MIDIEvents::SystemEvent>(midiData[0]))
+			switch(channel)
 			{
-			case MIDIEvents::sysStart:
+			case MIDIEvents::sysStart:  //Start song
 				pModDoc->OnPlayerPlayFromStart();
 				break;
-			case MIDIEvents::sysContinue:
+
+			case MIDIEvents::sysContinue:  //Continue song
 				pModDoc->OnPlayerPlay();
 				break;
-			case MIDIEvents::sysStop:
+
+			case MIDIEvents::sysStop:  //Stop song
 				pModDoc->OnPlayerStop();
-				break;
-			default:
 				break;
 			}
 		}
@@ -4145,10 +4188,12 @@ void CViewPattern::OnMidiMessage(mpt::const_byte_span midiData)
 			plug->MidiSend(midiData);
 			// Sending MIDI may modify the plugin. For now, if MIDI data
 			// is not active sensing, set modified.
-			if(!mpt::span_elements_equal(midiData, MIDIEvents::System(MIDIEvents::sysActiveSense)))
+			if(midiData != MIDIEvents::System(MIDIEvents::sysActiveSense))
 				pModDoc->SetModified();
 		}
 	}
+
+	return 1;
 }
 
 
@@ -4777,8 +4822,6 @@ LRESULT CViewPattern::OnCustomKeyMsg(WPARAM wParam, LPARAM lParam)
 		case kcToggleVisibilityInstrColumn: UpdateVisibileColumns(m_visibleColumns.flip(PatternCursor::instrColumn)); return wParam;
 		case kcToggleVisibilityVolumeColumn: UpdateVisibileColumns(m_visibleColumns.flip(PatternCursor::volumeColumn)); return wParam;
 		case kcToggleVisibilityEffectColumn : UpdateVisibileColumns(m_visibleColumns.flip(PatternCursor::effectColumn)); return wParam;
-		case kcPatternFontSizeIncrease: ChangeFontSize(true); return wParam;
-		case kcPatternFontSizeDecrease: ChangeFontSize(false); return wParam;
 
 		case kcPatternEditPCNotePlugin: OnTogglePCNotePluginEditor(); return wParam;
 		case kcQuantizeSettings:        OnSetQuantize(); return wParam;

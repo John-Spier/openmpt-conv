@@ -16,17 +16,21 @@
   }
   filter { "kind:SharedLib" }
    files { "../../include/ogg/win32/ogg.def" }
-	filter {}
-	if MPT_COMPILER_MSVC or MPT_COMPILER_CLANGCL then
-		buildoptions { "/wd6001", "/wd6011" } -- /analyze
-	end
-	filter {}
+  filter {}
+  filter { "action:vs*" }
+    buildoptions { "/wd6001", "/wd6011" } -- /analyze
+  filter {}
 
 function mpt_use_ogg ()
 	filter {}
-	dependencyincludedirs {
-		"../../include/ogg/include",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include/ogg/include",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include/ogg/include",
+		}
 	filter {}
 	links {
 		"ogg",

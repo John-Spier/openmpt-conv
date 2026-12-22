@@ -17,14 +17,16 @@
 #include "../soundlib/SampleCopy.h"
 #include "../soundlib/Sndfile.h"
 #include "openmpt/soundbase/Copy.hpp"
+#include "openmpt/soundbase/SampleConvert.hpp"
 #include "openmpt/soundbase/SampleConvertFixedPoint.hpp"
+#include "openmpt/soundbase/SampleDecode.hpp"
 
 #if MPT_COMPILER_MSVC
 #pragma warning(push)
 #pragma warning(disable:6011)
 #pragma warning(disable:6031)
 #endif // MPT_COMPILER_MSVC
-#include <r8brain/CDSPResampler.h>
+#include "../include/r8brain/CDSPResampler.h"
 #if MPT_COMPILER_MSVC
 #pragma warning(pop)
 #endif // MPT_COMPILER_MSVC
@@ -186,7 +188,7 @@ std::pair<int, int> FindMinMax(const int8 *p, SmpLength numSamples, int numChann
 	int minVal = 127;
 	int maxVal = -128;
 #if defined(MPT_WANT_ARCH_INTRINSICS_X86_SSE2) && defined(MPT_ARCH_INTRINSICS_X86_SSE2)
-	if(CPU::HasFeatureSetAndModesEnabled(CPU::feature::sse2, CPU::mode::xmm128sse) && numSamples >= 16)
+	if(CPU::HasFeatureSet(CPU::feature::sse2) && CPU::HasModesEnabled(CPU::mode::xmm128sse) && numSamples >= 16)
 	{
 		mpt::arch::feature_fence_guard arch_feature_guard;
 		sse2_findminmax8(p, numSamples, numChannels, minVal, maxVal);
@@ -211,7 +213,7 @@ std::pair<int, int> FindMinMax(const int16 *p, SmpLength numSamples, int numChan
 	int minVal = 32767;
 	int maxVal = -32768;
 #if defined(MPT_WANT_ARCH_INTRINSICS_X86_SSE2) && defined(MPT_ARCH_INTRINSICS_X86_SSE2)
-	if(CPU::HasFeatureSetAndModesEnabled(CPU::feature::sse2, CPU::mode::xmm128sse) && numSamples >= 8)
+	if(CPU::HasFeatureSet(CPU::feature::sse2) && CPU::HasModesEnabled(CPU::mode::xmm128sse) && numSamples >= 8)
 	{
 		mpt::arch::feature_fence_guard arch_feature_guard;
 		sse2_findminmax16(p, numSamples, numChannels, minVal, maxVal);
@@ -230,18 +232,6 @@ std::pair<int, int> FindMinMax(const int16 *p, SmpLength numSamples, int numChan
 }
 
 
-bool IsSingleChannel(const ModSample &smp, SampleChannelSelection channelSel) noexcept
-{
-	return channelSel != SampleChannelSelection::None && channelSel != SampleChannelSelection::Both && smp.GetNumChannels() > 1;
-}
-
-
-uint8 SelectedChannel(SampleChannelSelection channelSel) noexcept
-{
-	return channelSel == SampleChannelSelection::Right ? 1 : 0;
-}
-
-
 std::vector<std::reference_wrapper<SmpLength>> GetCuesAndLoops(ModSample &smp)
 {
 	std::vector<std::reference_wrapper<SmpLength>> loopPoints = {smp.nLoopStart, smp.nLoopEnd, smp.nSustainStart, smp.nSustainEnd};
@@ -250,53 +240,30 @@ std::vector<std::reference_wrapper<SmpLength>> GetCuesAndLoops(ModSample &smp)
 }
 
 
-SmpLength InsertSilence(ModSample &smp, const SmpLength silenceLength, const SmpLength startFrom, SampleChannelSelection channelSel, CSoundFile &sndFile)
+SmpLength InsertSilence(ModSample &smp, const SmpLength silenceLength, const SmpLength startFrom, CSoundFile &sndFile)
 {
 	if(silenceLength == 0 || silenceLength > MAX_SAMPLE_LENGTH || smp.nLength > MAX_SAMPLE_LENGTH - silenceLength || startFrom > smp.nLength)
 		return smp.nLength;
 
-	const bool wasEmpty = !smp.HasSampleData() || smp.uFlags[CHN_ADLIB];
+	const bool wasEmpty = !smp.HasSampleData();
+	const SmpLength newLength = smp.nLength + silenceLength;
 
-	ModSample newSmp = smp;
-	newSmp.pData.pSample = nullptr;
-	newSmp.nLength = (smp.uFlags[CHN_ADLIB] ? 0 : smp.nLength) + silenceLength;
-	if(!newSmp.AllocateSample())
-		return smp.nLength;
+	char *pNewSmp = static_cast<char *>(ModSample::AllocateSample(newLength, smp.GetBytesPerSample()));
+	if(pNewSmp == nullptr)
+		return smp.nLength; //Sample allocation failed.
 
 	if(!wasEmpty)
 	{
 		// Copy over old sample
 		const SmpLength silenceOffset = startFrom * smp.GetBytesPerSample();
+		const SmpLength silenceBytes = silenceLength * smp.GetBytesPerSample();
 		if(startFrom > 0)
 		{
-			memcpy(newSmp.samplev(), smp.samplev(), silenceOffset);
+			memcpy(pNewSmp, smp.samplev(), silenceOffset);
 		}
-
-		if(IsSingleChannel(smp, channelSel))
+		if(startFrom < smp.nLength)
 		{
-			MPT_ASSERT(smp.GetNumChannels() == 2);
-			const auto CopyChannels = [](auto *dstLeft, auto *dstRight, const auto *src, const SmpLength copyCount)
-			{
-				for(const auto *pEnd = src + copyCount; src != pEnd; dstLeft += 2, dstRight += 2, src += 2)
-				{
-					*dstLeft = src[0];
-					*dstRight = src[1];
-				}
-			};
-
-			const uint8 numChannels = smp.GetNumChannels();
-			SmpLength copyOffset = startFrom * numChannels;
-			SmpLength offsetL = copyOffset + 0 + ((channelSel == SampleChannelSelection::Left) ? silenceLength * numChannels : 0);
-			SmpLength offsetR = copyOffset + 1 + ((channelSel == SampleChannelSelection::Right) ? silenceLength * numChannels : 0);
-			SmpLength copyCount = (smp.nLength - startFrom) * numChannels;
-			if(newSmp.GetElementarySampleSize() == 2)
-				CopyChannels(newSmp.sample16() + offsetL, newSmp.sample16() + offsetR, smp.sample16() + copyOffset, copyCount);
-			else
-				CopyChannels(newSmp.sample8() + offsetL, newSmp.sample8() + offsetR, smp.sample8() + copyOffset, copyCount);
-		} else if(startFrom < smp.nLength)
-		{
-			const SmpLength silenceBytes = silenceLength * smp.GetBytesPerSample();
-			memcpy(newSmp.sampleb() + silenceOffset + silenceBytes, smp.sampleb() + silenceOffset, smp.GetSampleSizeInBytes() - silenceOffset);
+			memcpy(pNewSmp + silenceOffset + silenceBytes, smp.sampleb() + silenceOffset, smp.GetSampleSizeInBytes() - silenceOffset);
 		}
 
 		// Update loop points if necessary.
@@ -308,13 +275,12 @@ SmpLength InsertSilence(ModSample &smp, const SmpLength silenceLength, const Smp
 	{
 		// Set loop points automatically
 		smp.nLoopStart = 0;
-		smp.nLoopEnd = newSmp.nLength;
+		smp.nLoopEnd = newLength;
 		smp.uFlags.set(CHN_LOOP);
 	}
 
-	smp.ReplaceWaveform(newSmp.samplev(), newSmp.nLength, sndFile);
+	smp.ReplaceWaveform(pNewSmp, newLength, sndFile);
 	smp.PrecomputeLoops(sndFile, true);
-	newSmp.pData.pSample = nullptr;
 
 	return smp.nLength;
 }
@@ -335,56 +301,32 @@ namespace
 	}
 }
 
-SmpLength RemoveRange(ModSample &smp, SmpLength selStart, SmpLength selEnd, SampleChannelSelection channelSel, CSoundFile &sndFile)
+SmpLength RemoveRange(ModSample &smp, SmpLength selStart, SmpLength selEnd, CSoundFile &sndFile)
 {
 	LimitMax(selEnd, smp.nLength);
 	if(selEnd <= selStart)
+	{
 		return smp.nLength;
+	}
+	const uint8 bps = smp.GetBytesPerSample();
+	memmove(smp.sampleb() + selStart * bps, smp.sampleb() + selEnd * bps, (smp.nLength - selEnd) * bps);
+	smp.nLength -= (selEnd - selStart);
 
-	const SmpLength selLength = (selEnd - selStart);
-	if(IsSingleChannel(smp, channelSel))
+	// Did loops or cue points cover the deleted selection?
+	AdjustLoopPoints(selStart, selEnd, smp.nLoopStart, smp.nLoopEnd, smp.nLength);
+	AdjustLoopPoints(selStart, selEnd, smp.nSustainStart, smp.nSustainEnd, smp.nLength);
+
+	if(smp.nLoopEnd == 0) smp.uFlags.reset(CHN_LOOP | CHN_PINGPONGLOOP);
+	if(smp.nSustainEnd == 0) smp.uFlags.reset(CHN_SUSTAINLOOP | CHN_PINGPONGSUSTAIN);
+
+	for(auto &cue : smp.cues)
 	{
-		const auto MoveRange = [&](auto *data)
-		{
-			const uint8 numChannels = smp.GetNumChannels();
-			const auto *src = data + selEnd * numChannels;
-			auto *dst = data + selStart * numChannels;
-			for(const auto *dstEnd = data + (smp.nLength - selLength) * numChannels; dst != dstEnd; dst += numChannels, src += numChannels)
-				*dst = *src;
-			for(const auto *smpEnd = data + smp.nLength * numChannels; dst != smpEnd; dst += numChannels)
-				*dst = 0;
-		};
-
-		const uint8 chn = SelectedChannel(channelSel);
-		if(smp.GetElementarySampleSize() == 2)
-			MoveRange(smp.sample16() + chn);
-		else if(smp.GetElementarySampleSize() == 1)
-			MoveRange(smp.sample8() + chn);
-		else
-			return smp.nLength;
-	} else
-	{
-		const uint8 bps = smp.GetBytesPerSample();
-		std::memmove(smp.sampleb() + selStart * bps, smp.sampleb() + selEnd * bps, (smp.nLength - selEnd) * bps);
-		smp.nLength -= selLength;
-
-		// Did loops or cue points cover the deleted selection?
-		AdjustLoopPoints(selStart, selEnd, smp.nLoopStart, smp.nLoopEnd, smp.nLength);
-		AdjustLoopPoints(selStart, selEnd, smp.nSustainStart, smp.nSustainEnd, smp.nLength);
-		if(smp.nLoopEnd == 0)
-			smp.uFlags.reset(CHN_LOOP | CHN_PINGPONGLOOP);
-		if(smp.nSustainEnd == 0)
-			smp.uFlags.reset(CHN_SUSTAINLOOP | CHN_PINGPONGSUSTAIN);
-
-		for(auto &cue : smp.cues)
-		{
-			if(cue >= selEnd)
-				cue -= selLength;
-			else if(cue >= selStart && selStart == 0)
-				cue = smp.nLength;
-			else if(cue >= selStart)
-				cue = selStart;
-		}
+		if(cue >= selEnd)
+			cue -= (selEnd - selStart);
+		else if(cue >= selStart && selStart == 0)
+			cue = smp.nLength;
+		else if(cue >= selStart)
+			cue = selStart;
 	}
 
 	smp.PrecomputeLoops(sndFile);
@@ -400,7 +342,7 @@ SmpLength ResizeSample(ModSample &smp, const SmpLength newLength, CSoundFile &sn
 
 	// New sample will be bigger so we'll just use "InsertSilence" as it's already there.
 	if(newLength > smp.nLength)
-		return InsertSilence(smp, newLength - smp.nLength, smp.nLength, SampleChannelSelection::Both, sndFile);
+		return InsertSilence(smp, newLength - smp.nLength, smp.nLength, sndFile);
 
 	// Else: Shrink sample
 
@@ -481,17 +423,17 @@ namespace
 	// Calculates DC offset and returns struct with DC offset, max and min values.
 	// DC offset value is average of [-1.0, 1.0[-normalized offset values.
 	template<class T>
-	OffsetData CalculateOffset(const T *pStart, const SmpLength length, const int stride)
+	OffsetData CalculateOffset(const T *pStart, const SmpLength length)
 	{
 		OffsetData offsetVals;
 		if(length < 1)
 			return offsetVals;
 
-		constexpr double intToFloatScale = 1.0 / GetMaxAmplitude<T>();
+		const double intToFloatScale = 1.0 / GetMaxAmplitude<T>();
 		double max = -1, min = 1, sum = 0;
 
 		const T *p = pStart;
-		for(const T *pEnd = p + length; p != pEnd; p += stride)
+		for(SmpLength i = 0; i < length; i++, p++)
 		{
 			const double val = static_cast<double>(*p) * intToFloatScale;
 			sum += val;
@@ -501,15 +443,15 @@ namespace
 
 		offsetVals.max = max;
 		offsetVals.min = min;
-		offsetVals.offset = (-sum / static_cast<double>(length / stride));
+		offsetVals.offset = (-sum / (double)(length));
 		return offsetVals;
 	}
 
 	template <class T>
-	void RemoveOffsetAndNormalize(T *pStart, const SmpLength length, const double offset, const double amplify, const int stride)
+	void RemoveOffsetAndNormalize(T *pStart, const SmpLength length, const double offset, const double amplify)
 	{
 		T *p = pStart;
-		for(const T *pEnd = p + length; p != pEnd; p += stride)
+		for(SmpLength i = 0; i < length; i++, p++)
 		{
 			double var = (*p) * amplify + offset;
 			*p = mpt::saturate_round<T>(var);
@@ -519,7 +461,7 @@ namespace
 
 
 // Remove DC offset
-double RemoveDCOffset(ModSample &smp, SmpLength start, SmpLength end, SampleChannelSelection channelSel, CSoundFile &sndFile)
+double RemoveDCOffset(ModSample &smp, SmpLength start, SmpLength end, CSoundFile &sndFile)
 {
 	if(!smp.HasSampleData())
 		return 0;
@@ -532,26 +474,23 @@ double RemoveDCOffset(ModSample &smp, SmpLength start, SmpLength end, SampleChan
 		end = smp.nLength;
 	}
 
-	const uint8 numChannels = smp.GetNumChannels();
-	const bool singleChannel = IsSingleChannel(smp, channelSel);
-	const int stride = singleChannel ? numChannels : 1;
-	const SmpLength length = (end - start) * numChannels;
-	const SmpLength smpOffset = start * numChannels + SelectedChannel(channelSel);
+	start *= smp.GetNumChannels();
+	end *= smp.GetNumChannels();
 
 	const double maxAmplitude = (smp.GetElementarySampleSize() == 2) ? GetMaxAmplitude<int16>() : GetMaxAmplitude<int8>();
 
-	// Step 1: Calculate offset.
+	// step 1: Calculate offset.
 	OffsetData oData;
 	if(smp.GetElementarySampleSize() == 2)
-		oData = CalculateOffset(smp.sample16() + smpOffset, length, stride);
+		oData = CalculateOffset(smp.sample16() + start, end - start);
 	else if(smp.GetElementarySampleSize() == 1)
-		oData = CalculateOffset(smp.sample8() + smpOffset, length, stride);
+		oData = CalculateOffset(smp.sample8() + start, end - start);
 	else
 		return 0;
 
 	double offset = oData.offset;
 
-	if(mpt::saturate_round<int>(offset * maxAmplitude) == 0)
+	if((int)(offset * maxAmplitude) == 0)
 		return 0;
 
 	// those will be changed...
@@ -561,15 +500,15 @@ double RemoveDCOffset(ModSample &smp, SmpLength start, SmpLength end, SampleChan
 	// ... and that might cause distortion, so we will normalize this.
 	const double amplify = 1 / std::max(oData.max, -oData.min);
 
-	// Step 2: centralize + normalize sample
+	// step 2: centralize + normalize sample
 	offset *= maxAmplitude * amplify;
 	if(smp.GetElementarySampleSize() == 2)
-		RemoveOffsetAndNormalize(smp.sample16() + smpOffset, length, offset, amplify, stride);
+		RemoveOffsetAndNormalize(smp.sample16() + start, end - start, offset, amplify);
 	else if(smp.GetElementarySampleSize() == 1)
-		RemoveOffsetAndNormalize(smp.sample8() + smpOffset, length, offset, amplify, stride);
+		RemoveOffsetAndNormalize(smp.sample8() + start, end - start, offset, amplify);
 
-	// Step 3: adjust global vol (if available, and only when the whole sample is processed)
-	if((sndFile.GetType() & (MOD_TYPE_IT | MOD_TYPE_MPT)) && !singleChannel && start == 0 && end == smp.nLength)
+	// step 3: adjust global vol (if available)
+	if((sndFile.GetType() & (MOD_TYPE_IT | MOD_TYPE_MPT)) && (start == 0) && (end == smp.nLength * smp.GetNumChannels()))
 	{
 		CriticalSection cs;
 
@@ -590,7 +529,7 @@ double RemoveDCOffset(ModSample &smp, SmpLength start, SmpLength end, SampleChan
 
 
 template<typename T>
-static void ApplyAmplifyImpl(T * MPT_RESTRICT pSample, SmpLength length, const int stride, const double amplifyStart, const double amplifyEnd, const bool isFadeIn, const Fade::Law fadeLaw)
+static void ApplyAmplifyImpl(T * MPT_RESTRICT pSample, const SmpLength length, const double amplifyStart, const double amplifyEnd, const bool isFadeIn, const Fade::Law fadeLaw)
 {
 	Fade::Func fadeFunc = Fade::GetFadeFunc(fadeLaw);
 
@@ -599,7 +538,7 @@ static void ApplyAmplifyImpl(T * MPT_RESTRICT pSample, SmpLength length, const i
 		const double fadeOffset = isFadeIn ? amplifyStart : amplifyEnd;
 		const double fadeDiff = isFadeIn ? (amplifyEnd - amplifyStart) : (amplifyStart - amplifyEnd);
 		const double lengthInv = 1.0 / length;
-		for(SmpLength i = 0; i < length; i += stride)
+		for(SmpLength i = 0; i < length; i++)
 		{
 			const double amp = fadeOffset + fadeFunc(static_cast<double>(isFadeIn ? i : (length - i)) * lengthInv) * fadeDiff;
 			pSample[i] = mpt::saturate_round<T>(amp * pSample[i]);
@@ -607,17 +546,17 @@ static void ApplyAmplifyImpl(T * MPT_RESTRICT pSample, SmpLength length, const i
 	} else
 	{
 		const double amp = fadeFunc(amplifyStart);
-		for(SmpLength i = 0; i < length; i += stride)
+		for(SmpLength i = 0; i < length; i++)
 		{
 			pSample[i] = mpt::saturate_round<T>(amp * pSample[i]);
 		}
 	}
 }
 
-bool AmplifySample(ModSample &smp, SmpLength start, SmpLength end, SampleChannelSelection channelSel, double amplifyStart, double amplifyEnd, bool isFadeIn, Fade::Law fadeLaw, CSoundFile &sndFile)
+bool AmplifySample(ModSample &smp, SmpLength start, SmpLength end, double amplifyStart, double amplifyEnd, bool isFadeIn, Fade::Law fadeLaw, CSoundFile &sndFile)
 {
 	if(!smp.HasSampleData()) return false;
-	if(end <= start || end > smp.nLength)
+	if(end == 0 || start >= end || end > smp.nLength)
 	{
 		start = 0;
 		end = smp.nLength;
@@ -625,15 +564,13 @@ bool AmplifySample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 
 	if(end - start < 2) return false;
 
-	const uint8 numChannels = smp.GetNumChannels();
-	const int stride = IsSingleChannel(smp, channelSel) ? numChannels : 1;
-	const SmpLength length = (end - start) * numChannels;
-	const SmpLength offset = start * numChannels + SelectedChannel(channelSel);
+	start *= smp.GetNumChannels();
+	end *= smp.GetNumChannels();
 
 	if(smp.GetElementarySampleSize() == 2)
-		ApplyAmplifyImpl(smp.sample16() + offset, length, stride, amplifyStart, amplifyEnd, isFadeIn, fadeLaw);
+		ApplyAmplifyImpl(smp.sample16() + start, end - start, amplifyStart, amplifyEnd, isFadeIn, fadeLaw);
 	else if(smp.GetElementarySampleSize() == 1)
-		ApplyAmplifyImpl(smp.sample8() + offset, length, stride, amplifyStart, amplifyEnd, isFadeIn, fadeLaw);
+		ApplyAmplifyImpl(smp.sample8() + start, end - start, amplifyStart, amplifyEnd, isFadeIn, fadeLaw);
 	else
 		return false;
 
@@ -643,15 +580,15 @@ bool AmplifySample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 
 
 template<typename T>
-static bool ApplyNormalizeImpl(T *p, SmpLength selStart, SmpLength selEnd, int stride)
+static bool ApplyNormalizeImpl(T *p, SmpLength selStart, SmpLength selEnd)
 {
-	auto [min, max] = FindMinMax(p + selStart, (selEnd - selStart) / stride, stride);
+	auto [min, max] = FindMinMax(p + selStart, selEnd - selStart, 1);
 	max = std::max(-min, max);
 	if(max >= std::numeric_limits<T>::max())
 		return false;
 
 	max++;
-	for(SmpLength i = selStart; i < selEnd; i += stride)
+	for(SmpLength i = selStart; i < selEnd; i++)
 	{
 		p[i] = static_cast<T>((static_cast<int>(p[i]) << (sizeof(T) * 8 - 1)) / max);
 	}
@@ -659,7 +596,7 @@ static bool ApplyNormalizeImpl(T *p, SmpLength selStart, SmpLength selEnd, int s
 }
 
 
-bool NormalizeSample(ModSample &smp, SmpLength start, SmpLength end, SampleChannelSelection channelSel, CSoundFile &sndFile)
+bool NormalizeSample(ModSample &smp, SmpLength start, SmpLength end, CSoundFile &sndFile)
 {
 	if(!smp.HasSampleData())
 		return false;
@@ -671,16 +608,14 @@ bool NormalizeSample(ModSample &smp, SmpLength start, SmpLength end, SampleChann
 		end = smp.nLength;
 	}
 
-	const uint8 numChannels = smp.GetNumChannels();
-	const SmpLength selStart = start * numChannels + SelectedChannel(channelSel);
-	const SmpLength selEnd = selStart + (end - start) * numChannels;
-	const int stride = IsSingleChannel(smp, channelSel) ? numChannels : 1;
+	start *= smp.GetNumChannels();
+	end *= smp.GetNumChannels();
 
 	bool modified = false;
 	if(smp.uFlags[CHN_16BIT])
-		modified = ApplyNormalizeImpl(smp.sample16(), selStart, selEnd, stride);
+		modified = ApplyNormalizeImpl(smp.sample16(), start, end);
 	else
-		modified = ApplyNormalizeImpl(smp.sample8(), selStart, selEnd, stride);
+		modified = ApplyNormalizeImpl(smp.sample8(), start, end);
 
 	if(modified)
 		smp.PrecomputeLoops(sndFile, false);
@@ -689,41 +624,37 @@ bool NormalizeSample(ModSample &smp, SmpLength start, SmpLength end, SampleChann
 
 
 // Reverse sample data
-bool ReverseSample(ModSample &smp, SmpLength start, SmpLength end, SampleChannelSelection channelSel, CSoundFile &sndFile)
+bool ReverseSample(ModSample &smp, SmpLength start, SmpLength end, CSoundFile &sndFile)
 {
-	return ctrlSmp::ReverseSample(smp, start, end, sndFile, ChannelSelectionToMask(channelSel));
+	return ctrlSmp::ReverseSample(smp, start, end, sndFile);
 }
 
 
 template <class T>
-static void UnsignSampleImpl(T *p, const SmpLength length, const int stride)
+static void UnsignSampleImpl(T *pStart, const SmpLength length)
 {
 	const T offset = (std::numeric_limits<T>::min)();
-	for(T *pEnd = p + length; p != pEnd; p += stride)
+	for(SmpLength i = 0; i < length; i++)
 	{
-		*p += offset;
+		pStart[i] += offset;
 	}
 }
 
 // Virtually unsign sample data
-bool UnsignSample(ModSample &smp, SmpLength start, SmpLength end, SampleChannelSelection channelSel, CSoundFile &sndFile)
+bool UnsignSample(ModSample &smp, SmpLength start, SmpLength end, CSoundFile &sndFile)
 {
 	if(!smp.HasSampleData()) return false;
-	if(end <= start || end > smp.nLength)
+	if(end == 0 || start > smp.nLength || end > smp.nLength)
 	{
 		start = 0;
 		end = smp.nLength;
 	}
-
-	const uint8 numChannels = smp.GetNumChannels();
-	const int stride = IsSingleChannel(smp, channelSel) ? numChannels : 1;
-	const SmpLength length = (end - start) * numChannels;
-	const SmpLength offset = start * numChannels + SelectedChannel(channelSel);
-
+	start *= smp.GetNumChannels();
+	end *= smp.GetNumChannels();
 	if(smp.GetElementarySampleSize() == 2)
-		UnsignSampleImpl(smp.sample16() + offset, length, stride);
+		UnsignSampleImpl(smp.sample16() + start, end - start);
 	else if(smp.GetElementarySampleSize() == 1)
-		UnsignSampleImpl(smp.sample8() + offset, length, stride);
+		UnsignSampleImpl(smp.sample8() + start, end - start);
 	else
 		return false;
 
@@ -733,9 +664,9 @@ bool UnsignSample(ModSample &smp, SmpLength start, SmpLength end, SampleChannelS
 
 
 // Invert sample data (flip by 180 degrees)
-bool InvertSample(ModSample &smp, SmpLength start, SmpLength end, SampleChannelSelection channelSel, CSoundFile &sndFile)
+bool InvertSample(ModSample &smp, SmpLength start, SmpLength end, CSoundFile &sndFile)
 {
-	return ctrlSmp::InvertSample(smp, start, end, sndFile, ChannelSelectionToMask(channelSel));
+	return ctrlSmp::InvertSample(smp, start, end, sndFile);
 }
 
 // Crossfade sample data to create smooth loops
@@ -761,7 +692,7 @@ static void SilenceSampleImpl(T *p, SmpLength length, SmpLength inc, bool fromSt
 }
 
 // Silence parts of the sample data
-bool SilenceSample(ModSample &smp, SmpLength start, SmpLength end, SampleChannelSelection channelSel, CSoundFile &sndFile)
+bool SilenceSample(ModSample &smp, SmpLength start, SmpLength end, CSoundFile &sndFile)
 {
 	LimitMax(end, smp.nLength);
 	if(!smp.HasSampleData() || start >= end) return false;
@@ -769,16 +700,14 @@ bool SilenceSample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 	const SmpLength length = end - start;
 	const bool fromStart = start == 0;
 	const bool toEnd = end == smp.nLength;
-	const uint8 numChannels = smp.GetNumChannels();
-	const uint8 startChn = SelectedChannel(channelSel);
-	const uint8 endChn = IsSingleChannel(smp, channelSel) ? (startChn + 1) : numChannels;
+	const uint8 numChn = smp.GetNumChannels();
 
-	for(uint8 chn = startChn; chn < endChn; chn++)
+	for(uint8 chn = 0; chn < numChn; chn++)
 	{
 		if(smp.GetElementarySampleSize() == 2)
-			SilenceSampleImpl(smp.sample16() + start * numChannels + chn, length, numChannels, fromStart, toEnd);
+			SilenceSampleImpl(smp.sample16() + start * numChn + chn, length, numChn, fromStart, toEnd);
 		else if(smp.GetElementarySampleSize() == 1)
-			SilenceSampleImpl(smp.sample8() + start * numChannels + chn, length, numChannels, fromStart, toEnd);
+			SilenceSampleImpl(smp.sample8() + start * numChn + chn, length, numChn, fromStart, toEnd);
 		else
 			return false;
 	}
@@ -829,7 +758,7 @@ bool ConvertTo8Bit(ModSample &smp, CSoundFile &sndFile)
 	if(!smp.HasSampleData() || smp.GetElementarySampleSize() != 2)
 		return false;
 
-	CopySample<SC::Convert<int8, int16>>(static_cast<int8 *>(smp.samplev()), smp.nLength * smp.GetNumChannels(), 1, smp.sample16(), smp.GetSampleSizeInBytes(), 1);
+	CopySample<SC::ConversionChain<SC::Convert<int8, int16>, SC::DecodeIdentity<int16>>>(static_cast<int8 *>(smp.samplev()), smp.nLength * smp.GetNumChannels(), 1, smp.sample16(), smp.GetSampleSizeInBytes(), 1);
 	smp.uFlags.reset(CHN_16BIT);
 	for(auto &chn : sndFile.m_PlayState.Chn)
 	{
@@ -852,7 +781,7 @@ bool ConvertTo16Bit(ModSample &smp, CSoundFile &sndFile)
 	if(newSample == nullptr)
 		return false;
 
-	CopySample<SC::Convert<int16, int8>>(newSample, smp.nLength * smp.GetNumChannels(), 1, smp.sample8(), smp.GetSampleSizeInBytes(), 1);
+	CopySample<SC::ConversionChain<SC::Convert<int16, int8>, SC::DecodeIdentity<int8>>>(newSample, smp.nLength * smp.GetNumChannels(), 1, smp.sample8(), smp.GetSampleSizeInBytes(), 1);
 	smp.uFlags.set(CHN_16BIT);
 	smp.ReplaceWaveform(newSample, smp.nLength, sndFile);
 	smp.PrecomputeLoops(sndFile, false);
@@ -882,7 +811,7 @@ bool ConvertPingPongLoop(ModSample &smp, CSoundFile &sndFile, bool sustainLoop)
 	const SmpLength oldLoopLength = loopEnd - loopStart;
 	const SmpLength oldLength = smp.nLength;
 
-	if(InsertSilence(smp, oldLoopLength, loopEnd, SampleChannelSelection::Both, sndFile) <= oldLength)
+	if(InsertSilence(smp, oldLoopLength, loopEnd, sndFile) <= oldLength)
 		return false;
 
 	static_assert(MaxSamplingPointSize <= 4);
@@ -903,7 +832,7 @@ bool ConvertPingPongLoop(ModSample &smp, CSoundFile &sndFile, bool sustainLoop)
 
 // Resample using given resampling method (SRCMODE_DEFAULT = r8brain).
 // Returns end point of resampled data, or 0 on failure.
-SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, SampleChannelSelection channelSel, uint32 newRate, ResamplingMode mode, CSoundFile &sndFile, bool updatePatternCommands, bool updatePatternNotes, const std::function<void()> &prepareSampleUndoFunc, const std::function<void()> &preparePatternUndoFunc)
+SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, uint32 newRate, ResamplingMode mode, CSoundFile &sndFile, bool updatePatternCommands, bool updatePatternNotes, const std::function<void()> &prepareSampleUndoFunc, const std::function<void()> &preparePatternUndoFunc)
 {
 	if(!smp.HasSampleData() || smp.uFlags[CHN_ADLIB] || start >= end)
 		return 0;
@@ -911,20 +840,14 @@ SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 	const uint32 oldRate = smp.GetSampleRate(sndFile.GetType());
 	if(newRate < 1 || oldRate < 1)
 		return 0;
-
-	const uint8 numChannels = smp.GetNumChannels();
-	const uint8 selectedChn = SelectedChannel(channelSel);
-	const bool singleChannel = IsSingleChannel(smp, channelSel);
+	
 	const SmpLength oldLength = smp.nLength;
 	const SmpLength selLength = (end - start);
 	const SmpLength newSelLength = Util::muldivr_unsigned(selLength, newRate, oldRate);
 	const SmpLength newSelEnd = start + newSelLength;
-	// When resampling a single channel, the sample never shrinks
-	const SmpLength newTotalLength = std::max(singleChannel ? smp.nLength : SmpLength(0), smp.nLength - selLength + newSelLength);
-	const bool partialResample = selLength != smp.nLength || singleChannel;
-
-	if(singleChannel)
-		updatePatternCommands = updatePatternNotes = false;
+	const SmpLength newTotalLength = smp.nLength - selLength + newSelLength;
+	const uint8 numChannels = smp.GetNumChannels();
+	const bool partialResample = selLength != smp.nLength;
 
 	if(newTotalLength <= 1)
 		return 0;
@@ -936,31 +859,9 @@ SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 	
 	// First, copy parts of the sample that are not affected by partial upsampling
 	const SmpLength bps = smp.GetBytesPerSample();
-	// The part before the resampled selection is easy, it's identical for both channels even when resampling only one channel:
 	std::memcpy(newSample, smp.sampleb(), start * bps);
-	// The part after the resampled selection is different when resampling just one channel:
-	if(singleChannel)
-	{
-		const uint8 otherChn = selectedChn ^ 1;
-		const SmpLength postSelLength = smp.nLength - end;
-		switch(smp.GetElementarySampleSize())
-		{
-		case 1:
-			CopySample<SC::CopyNative8>(static_cast<int8 *>(newSample) + newSelEnd * numChannels + selectedChn, postSelLength, numChannels, smp.sample8() + end * numChannels + selectedChn, smp.GetSampleSizeInBytes(), numChannels);
-			CopySample<SC::CopyNative8>(static_cast<int8 *>(newSample) + otherChn, smp.nLength, numChannels, smp.sample8() + otherChn, smp.GetSampleSizeInBytes(), numChannels);
-			break;
-		case 2:
-			CopySample<SC::CopyNative16>(static_cast<int16 *>(newSample) + newSelEnd * numChannels + selectedChn, postSelLength, numChannels, smp.sample16() + end * numChannels + selectedChn, smp.GetSampleSizeInBytes(), numChannels);
-			CopySample<SC::CopyNative16>(static_cast<int16 *>(newSample) + otherChn, smp.nLength, numChannels, smp.sample16() + otherChn, smp.GetSampleSizeInBytes(), numChannels);
-			break;
-		}
-	} else
-	{
-		std::memcpy(static_cast<char *>(newSample) + newSelEnd * bps, smp.sampleb() + end * bps, (smp.nLength - end) * bps);
-	}
+	std::memcpy(static_cast<char *>(newSample) + newSelEnd * bps, smp.sampleb() + end * bps, (smp.nLength - end) * bps);
 
-	const uint8 startChn = singleChannel ? selectedChn : 0;
-	const uint8 endChn = singleChannel ? (selectedChn + 1) : numChannels;
 	if(mode == SRCMODE_DEFAULT)
 	{
 		// Resample using r8brain
@@ -968,9 +869,9 @@ SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 		std::vector<double> convBuffer(bufferSize);
 		r8b::CDSPResampler16 resampler(oldRate, newRate, bufferSize);
 
-		for(uint8 chn = startChn; chn < endChn; chn++)
+		for(uint8 chn = 0; chn < numChannels; chn++)
 		{
-			if(chn != startChn)
+			if(chn != 0)
 				resampler.clear();
 
 			SmpLength readCount = selLength, writeCount = newSelLength;
@@ -1025,10 +926,10 @@ SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 					switch(smp.GetElementarySampleSize())
 					{
 						case 1:
-							CopySample<SC::Convert<double, int8>>(convBuffer.data(), smpCount, 1, smp.sample8() + readOffset, smp.GetSampleSizeInBytes(), smp.GetNumChannels());
+							CopySample<SC::ConversionChain<SC::Convert<double, int8>, SC::DecodeIdentity<int8>>>(convBuffer.data(), smpCount, 1, smp.sample8() + readOffset, smp.GetSampleSizeInBytes(), smp.GetNumChannels());
 							break;
 						case 2:
-							CopySample<SC::Convert<double, int16>>(convBuffer.data(), smpCount, 1, smp.sample16() + readOffset, smp.GetSampleSizeInBytes(), smp.GetNumChannels());
+							CopySample<SC::ConversionChain<SC::Convert<double, int16>, SC::DecodeIdentity<int16>>>(convBuffer.data(), smpCount, 1, smp.sample16() + readOffset, smp.GetSampleSizeInBytes(), smp.GetNumChannels());
 							break;
 					}
 					readOffset += smpCount * numChannels;
@@ -1047,10 +948,10 @@ SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 				switch(smp.GetElementarySampleSize())
 				{
 					case 1:
-						CopySample<SC::Convert<int8, double>>(static_cast<int8 *>(newSample) + writeOffset, procCount, smp.GetNumChannels(), outBuffer + procLatency, procCount * sizeof(double), 1);
+						CopySample<SC::ConversionChain<SC::Convert<int8, double>, SC::DecodeIdentity<double>>>(static_cast<int8 *>(newSample) + writeOffset, procCount, smp.GetNumChannels(), outBuffer + procLatency, procCount * sizeof(double), 1);
 						break;
 					case 2:
-						CopySample<SC::Convert<int16, double>>(static_cast<int16 *>(newSample) + writeOffset, procCount, smp.GetNumChannels(), outBuffer + procLatency, procCount * sizeof(double), 1);
+						CopySample<SC::ConversionChain<SC::Convert<int16, double>, SC::DecodeIdentity<double>>>(static_cast<int16 *>(newSample) + writeOffset, procCount, smp.GetNumChannels(), outBuffer + procLatency, procCount * sizeof(double), 1);
 						break;
 				}
 				writeOffset += procCount * numChannels;
@@ -1073,7 +974,7 @@ SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 		chn.nLength = smp.nLength;
 
 		SmpLength writeCount = newSelLength;
-		SmpLength writeOffset = start * numChannels;
+		SmpLength writeOffset = start * smp.GetNumChannels();
 		while(writeCount > 0)
 		{
 			SmpLength procCount = std::min(static_cast<SmpLength>(MIXBUFFERSIZE), writeCount);
@@ -1081,40 +982,37 @@ SmpLength Resample(ModSample &smp, SmpLength start, SmpLength end, SampleChannel
 			MemsetZero(buffer);
 			MixFuncTable::Functions[functionNdx](chn, sndFile.m_Resampler, buffer, procCount);
 
-			for(uint8 c = startChn; c < endChn; c++)
+			for(uint8 c = 0; c < numChannels; c++)
 			{
 				switch(smp.GetElementarySampleSize())
 				{
 					case 1:
-						CopySample<SC::ConvertFixedPoint<int8, mixsample_t, 23>>(static_cast<int8 *>(newSample) + writeOffset + c, procCount, numChannels, buffer + c, sizeof(buffer), 2);
+						CopySample<SC::ConversionChain<SC::ConvertFixedPoint<int8, mixsample_t, 23>, SC::DecodeIdentity<mixsample_t>>>(static_cast<int8 *>(newSample) + writeOffset + c, procCount, smp.GetNumChannels(), buffer + c, sizeof(buffer), 2);
 						break;
 					case 2:
-						CopySample<SC::ConvertFixedPoint<int16, mixsample_t, 23>>(static_cast<int16 *>(newSample) + writeOffset + c, procCount, numChannels, buffer + c, sizeof(buffer), 2);
+						CopySample<SC::ConversionChain<SC::ConvertFixedPoint<int16, mixsample_t, 23>, SC::DecodeIdentity<mixsample_t>>>(static_cast<int16 *>(newSample) + writeOffset + c, procCount, smp.GetNumChannels(), buffer + c, sizeof(buffer), 2);
 						break;
 				}
 			}
 
 			writeCount -= procCount;
-			writeOffset += procCount * numChannels;
+			writeOffset += procCount * smp.GetNumChannels();
 		}
 	}
 
 	prepareSampleUndoFunc();
 
+	// Adjust loops and cues
 	const auto oldCues = smp.cues;
-	if(!singleChannel)
+	for(SmpLength &point : GetCuesAndLoops(smp))
 	{
-		// Adjust loops and cues
-		for(SmpLength &point : GetCuesAndLoops(smp))
-		{
-			if(point >= oldLength)
-				point = newTotalLength;
-			else if(point >= end)
-				point += newSelLength - selLength;
-			else if(point > start)
-				point = start + Util::muldivr_unsigned(point - start, newRate, oldRate);
-			LimitMax(point, newTotalLength);
-		}
+		if(point >= oldLength)
+			point = newTotalLength;
+		else if(point >= end)
+			point += newSelLength - selLength;
+		else if(point > start)
+			point = start + Util::muldivr_unsigned(point - start, newRate, oldRate);
+		LimitMax(point, newTotalLength);
 	}
 
 	const SAMPLEINDEX sampleIndex = static_cast<SAMPLEINDEX>(std::distance(&sndFile.GetSample(0), &smp));

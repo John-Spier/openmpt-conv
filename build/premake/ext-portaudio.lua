@@ -7,7 +7,7 @@
   targetname "openmpt-portaudio"
   includedirs { "../../include/portaudio/include", "../../include/portaudio/src/common", "../../include/portaudio/src/os/win" }
 	filter {}
-		if MPT_WIN_BEFORE(MPT_WIN["7"]) then
+		if _OPTIONS["windows-version"] == "winxp" then
 			defines {
 				"PA_USE_ASIO=0",
 				"PA_USE_DS=1",
@@ -15,7 +15,7 @@
 				"PA_USE_WASAPI=1",
 				"PA_USE_WDMKS=0",
 			}
-		elseif MPT_OS_WINDOWS_WINRT then
+		elseif _OPTIONS["windows-family"] == "uwp" then
 			defines {
 				"PA_USE_ASIO=0",
 				"PA_USE_DS=0",
@@ -71,7 +71,7 @@
    "../../include/portaudio/src/os/win/pa_x86_plain_converters.h",
   }
 	filter {}
-		if MPT_WIN_BEFORE(MPT_WIN["7"]) then
+		if _OPTIONS["windows-version"] == "winxp" then
 			files {
 				"../../include/portaudio/src/hostapi/wmme/pa_win_wmme.c",
 				"../../include/portaudio/src/hostapi/dsound/pa_win_ds.c",
@@ -79,7 +79,7 @@
 				"../../include/portaudio/src/hostapi/dsound/pa_win_ds_dynlink.h",
 				"../../include/portaudio/src/hostapi/wasapi/pa_win_wasapi.c",
 			}
-		elseif MPT_OS_WINDOWS_WINRT then
+		elseif _OPTIONS["windows-family"] == "uwp" then
 		else
 			files {
 				"../../include/portaudio/src/hostapi/wmme/pa_win_wmme.c",
@@ -102,54 +102,53 @@
    "../../include/portaudio/include/pa_win_wmme.h",
    "../../include/portaudio/include/portaudio.h",
   }
+  filter { "action:vs*" }
+    buildoptions { "/wd4018", "/wd4091", "/wd4267", "/wd4312" }
+  filter {}
+  filter { "action:vs*" }
+    buildoptions { "/wd6001", "/wd6011", "/wd6053", "/wd6216", "/wd6217", "/wd6255", "/wd6258", "/wd6385", "/wd6386", "/wd6387", "/wd28159" } -- /analyze
 	filter {}
-	if MPT_COMPILER_MSVC or MPT_COMPILER_CLANGCL then
-		buildoptions { "/wd4018", "/wd4091", "/wd4267", "/wd4312" }
-		buildoptions { "/wd6001", "/wd6011", "/wd6053", "/wd6216", "/wd6217", "/wd6255", "/wd6258", "/wd6385", "/wd6386", "/wd6387", "/wd28159" } -- /analyze
-	end
+		if _OPTIONS["clang"] then
+			buildoptions {
+				"-Wno-implicit-const-int-float-conversion",
+				"-Wno-missing-braces",
+				"-Wno-sometimes-uninitialized",
+				"-Wno-switch",
+				"-Wno-unused-but-set-variable",
+				"-Wno-unused-function",
+				"-Wno-unused-variable",
+			}
+		end
 	filter {}
-	if MPT_COMPILER_CLANGCL or MPT_COMPILER_CLANG then
-		buildoptions {
-			"-Wno-implicit-const-int-float-conversion",
-			"-Wno-missing-braces",
-			"-Wno-sometimes-uninitialized",
-			"-Wno-switch",
-			"-Wno-unused-but-set-variable",
-			"-Wno-unused-function",
-			"-Wno-unused-variable",
-		}
-	end
-	filter {}
-	if MPT_BUILD_MSBUILD then
-		files { "../../build/premake/lnk/ext-portaudio.c" }
-	end
-	filter {}
+  filter { "action:vs*" }
+   files { "../../build/premake/lnk/ext-portaudio.c" }
+  filter {}
   filter { "configurations:Debug" }
    defines { "PA_ENABLE_DEBUG_OUTPUT" }
   filter { "configurations:DebugShared" }
    defines { "PA_ENABLE_DEBUG_OUTPUT" }
   filter { "configurations:DebugMDd" }
    defines { "PA_ENABLE_DEBUG_OUTPUT" }
-	filter {}
-	if MPT_OS_WINDOWS then
-		filter {}
-		filter { "kind:SharedLib" }
-			if MPT_WIN_BEFORE(MPT_WIN["7"]) then
-				files { "../../build/premake/def/ext-portaudio-retro.def" }
-			elseif MPT_OS_WINDOWS_WINRT then
-				files { "../../build/premake/def/ext-portaudio-uwp.def" }
-			else
-				files { "../../build/premake/def/ext-portaudio.def" }
-			end
-		filter {}
+  filter { "kind:SharedLib" }
+	if _OPTIONS["windows-version"] == "winxp" then
+		files { "../../build/premake/def/ext-portaudio-retro.def" }
+	elseif _OPTIONS["windows-family"] == "uwp" then
+		files { "../../build/premake/def/ext-portaudio-uwp.def" }
+	else
+		files { "../../build/premake/def/ext-portaudio.def" }
 	end
-	filter {}
+  filter {}
 
 function mpt_use_portaudio ()
 	filter {}
-	dependencyincludedirs {
-		"../../include/portaudio/include",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include/portaudio/include",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include/portaudio/include",
+		}
 	filter {}
 	links {
 		"portaudio",

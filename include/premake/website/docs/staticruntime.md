@@ -1,7 +1,7 @@
-Specifies if the static runtime should be used.
+staticruntime
 
 ```lua
-staticruntime ("value")
+staticruntime "value"
 ```
 
 ### Parameters ###
@@ -14,11 +14,11 @@ staticruntime ("value")
 
 ### Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha12 or later.
+Premake 5.0.0 alpha 12 or later.
 
 ### Examples ###
 

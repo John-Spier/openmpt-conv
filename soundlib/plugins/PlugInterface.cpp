@@ -41,6 +41,7 @@
 
 #include <cmath>
 
+#ifndef NO_PLUGINS
 
 OPENMPT_NAMESPACE_BEGIN
 
@@ -378,6 +379,14 @@ float IMixPlugin::RenderSilence(uint32 numFrames)
 	}
 
 	return maxVal;
+}
+
+
+bool IMixPlugin::MidiSend(uint32 midiCode)
+{
+	std::array<std::byte, 4> midiData;
+	memcpy(midiData.data(), &midiCode, 4);
+	return MidiSend(mpt::as_span(midiData.data(), std::min(static_cast<uint8>(midiData.size()), MIDIEvents::GetEventLength(mpt::byte_cast<uint8>(midiData[0])))));
 }
 
 
@@ -1031,13 +1040,12 @@ void IMidiPlugin::ReceiveMidi(mpt::const_byte_span midiData)
 	}
 
 #ifdef MODPLUG_TRACKER
-	// Exclude Song Position/Play/Continue/Stop messages.
-	// They may for example originate from our MIDI I/O plugin, which sends them as soon as we start/stop playback,
-	// so we don't want to react to those events in the pattern editor again.
-	if(m_recordMIDIOut && !MIDIEvents::IsTransportEvent(midiData))
+	if(m_recordMIDIOut && midiData[0] != std::byte{0xF0})
 	{
 		// Spam MIDI data to all views
-		CMainFrame::GetMainFrame()->EnqueueMidiMessage(midiData, this);
+		uint32 midiCode = 0;
+		memcpy(&midiCode, midiData.data(), std::min(sizeof(midiCode), midiData.size()));
+		::PostMessage(CMainFrame::GetMainFrame()->GetMidiRecordWnd(), WM_MOD_MIDIMSG, midiCode, reinterpret_cast<LPARAM>(this));
 	}
 #endif  // MODPLUG_TRACKER
 }
@@ -1093,3 +1101,4 @@ void SNDMIXPLUGIN::Sanitize(PLUGINDEX plug)
 
 
 OPENMPT_NAMESPACE_END
+#endif // NO_PLUGINS

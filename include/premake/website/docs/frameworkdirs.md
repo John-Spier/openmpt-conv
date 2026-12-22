@@ -1,24 +1,24 @@
-Specifies directories to search for frameworks in.
+frameworkdirs - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-frameworkdirs { "directories" }
+frameworkdirs (value)
 ```
 
 ### Parameters ###
 
-`directories` specifies the set of paths to search for frameworks in.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha11 or later.
+Premake 5.0.0 alpha 11 or later.
 
 ### Examples ###
 
 ```lua
-frameworkdirs { "/Libs/Frameworks" }
+frameworkdirs (value)
 ```
 

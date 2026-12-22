@@ -1,29 +1,26 @@
-Specifies if string pooling should be used.
+stringpooling
 
 ```lua
-stringpooling ("value")
+stringpooling "value"
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On | Enable string pooling. |
-| Off | Disable string pooling. |
+`value` one of:
+* `on`  - needs documentation.
+* `off` - needs documentation.
 
 ### Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha12 or later for Visual Studio or `msc` toolset.
+Premake 5.0.0 alpha 12 or later.
 
 ### Examples ###
 
 ```lua
-stringpooling "Off"
+stringpooling "value"
 ```
 

@@ -559,9 +559,6 @@
 #define IDC_PROGRESS1                   1901
 #define IDC_PROGRESS2                   1902
 #define IDC_SPIN_VSTIVOL                1921
-#define IDC_UNIT1                       1922
-#define IDC_UNIT2                       1923
-#define IDC_UNIT3                       1924
 #define IDC_TABCTRL1                    1951
 #define IDC_SCROLLBAR1                  1998
 #define IDC_QUESTION1                   1999
@@ -868,6 +865,7 @@
 #define IDC_CHK_REARRANGE_PATTERNS      2396
 #define IDC_CHK_REARRANGE_SAMPLES       2397
 #define IDC_CHK_REMOVE_INSTRUMENTS      2398
+#define IDC_CHK_SAMPLEPACK              2399
 #define IDC_CHK_RESET_VARIABLES         2399
 #define IDC_BTN_CLEANUP_SONG            2400
 #define IDC_BTN_COMPO_CLEANUP           2401
@@ -1090,7 +1088,6 @@
 #define ID_NETLINK_MODPLUG              32876
 #define ID_NETLINK_TOP_PICKS            32877
 #define ID_SETRESTARTPOS                32878
-#define ID_SAMPLE_STEREOCONVERT         32879
 #define ID_SAMPLE_TRIM                  32880
 #define ID_FILE_SAVEMIDI                32881
 #define ID_MODTREE_OPENITEM             32882
@@ -1197,7 +1194,6 @@
 #define ID_KEYPRESET_MPT                36048
 #define ID_KEYPRESET_IT                 36049
 #define ID_KEYPRESET_FT2                36050
-#define ID_SAMPLE_SEND_TO_NEW_SLOT      36051
 #define ID_SELECTINST                   36100
 // From here: Command range [ID_SELECTINST, ID_SELECTINST + MAX_INSTRUMENTS]
 #define ID_PLUG_RECORDAUTOMATION        37003

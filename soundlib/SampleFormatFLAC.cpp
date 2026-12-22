@@ -39,9 +39,6 @@
 #if MPT_PLATFORM_MULTITHREADED && !defined(MPT_LIBCXX_QUIRK_NO_STD_THREAD)
 #include <thread>
 #endif
-#if MPT_PLATFORM_MULTITHREADED && defined(MPT_LIBCXX_QUIRK_NO_STD_THREAD) && defined(MPT_WITH_PTHREAD)
-#include <pthread.h>
-#endif
 #endif
 #ifdef MPT_WITH_OGG
 #if MPT_COMPILER_CLANG
@@ -169,76 +166,76 @@ struct FLACDecoder
 				int8 *sampleData8 = sample.sample8() + offset;
 				switch(bps)
 				{
-					case  1: CopySample<SC::ConvertShiftUp<int8, int32, 7>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  2: CopySample<SC::ConvertShiftUp<int8, int32, 6>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  3: CopySample<SC::ConvertShiftUp<int8, int32, 5>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  4: CopySample<SC::ConvertShiftUp<int8, int32, 4>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  5: CopySample<SC::ConvertShiftUp<int8, int32, 3>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  6: CopySample<SC::ConvertShiftUp<int8, int32, 2>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  7: CopySample<SC::ConvertShiftUp<int8, int32, 1>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  8: CopySample<SC::ConvertShift<int8, int32, 0>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  9: CopySample<SC::ConvertShift<int8, int32,  1>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 10: CopySample<SC::ConvertShift<int8, int32,  2>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 11: CopySample<SC::ConvertShift<int8, int32,  3>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 12: CopySample<SC::ConvertShift<int8, int32,  4>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 13: CopySample<SC::ConvertShift<int8, int32,  5>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 14: CopySample<SC::ConvertShift<int8, int32,  6>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 15: CopySample<SC::ConvertShift<int8, int32,  7>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 16: CopySample<SC::ConvertShift<int8, int32,  8>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 17: CopySample<SC::ConvertShift<int8, int32,  9>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 18: CopySample<SC::ConvertShift<int8, int32, 10>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 19: CopySample<SC::ConvertShift<int8, int32, 11>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 20: CopySample<SC::ConvertShift<int8, int32, 12>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 21: CopySample<SC::ConvertShift<int8, int32, 13>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 22: CopySample<SC::ConvertShift<int8, int32, 14>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 23: CopySample<SC::ConvertShift<int8, int32, 15>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 24: CopySample<SC::ConvertShift<int8, int32, 16>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 25: CopySample<SC::ConvertShift<int8, int32, 17>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 26: CopySample<SC::ConvertShift<int8, int32, 18>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 27: CopySample<SC::ConvertShift<int8, int32, 19>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 28: CopySample<SC::ConvertShift<int8, int32, 20>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 29: CopySample<SC::ConvertShift<int8, int32, 21>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 30: CopySample<SC::ConvertShift<int8, int32, 22>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 31: CopySample<SC::ConvertShift<int8, int32, 23>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 32: CopySample<SC::ConvertShift<int8, int32, 24>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  1: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int8, int32, 7>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  2: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int8, int32, 6>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  3: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int8, int32, 5>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  4: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int8, int32, 4>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  5: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int8, int32, 3>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  6: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int8, int32, 2>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  7: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int8, int32, 1>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  8: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 0>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  9: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32,  1>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 10: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32,  2>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 11: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32,  3>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 12: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32,  4>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 13: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32,  5>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 14: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32,  6>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 15: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32,  7>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 16: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32,  8>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 17: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32,  9>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 18: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 10>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 19: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 11>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 20: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 12>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 21: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 13>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 22: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 14>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 23: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 15>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 24: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 16>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 25: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 17>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 26: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 18>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 27: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 19>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 28: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 20>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 29: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 21>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 30: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 22>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 31: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 23>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 32: CopySample<SC::ConversionChain<SC::ConvertShift<int8, int32, 24>, SC::DecodeIdentity<int32>>>(sampleData8 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
 				}
 			} else if(sample.GetElementarySampleSize() == 2)
 			{
 				int16 *sampleData16 = sample.sample16() + offset;
 				switch(bps)
 				{
-					case  1: CopySample<SC::ConvertShiftUp<int16, int32, 15>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  2: CopySample<SC::ConvertShiftUp<int16, int32, 14>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  3: CopySample<SC::ConvertShiftUp<int16, int32, 13>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  4: CopySample<SC::ConvertShiftUp<int16, int32, 12>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  5: CopySample<SC::ConvertShiftUp<int16, int32, 11>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  6: CopySample<SC::ConvertShiftUp<int16, int32, 10>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  7: CopySample<SC::ConvertShiftUp<int16, int32,  9>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  8: CopySample<SC::ConvertShiftUp<int16, int32,  8>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case  9: CopySample<SC::ConvertShiftUp<int16, int32,  7>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 10: CopySample<SC::ConvertShiftUp<int16, int32,  6>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 11: CopySample<SC::ConvertShiftUp<int16, int32,  5>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 12: CopySample<SC::ConvertShiftUp<int16, int32,  4>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 13: CopySample<SC::ConvertShiftUp<int16, int32,  3>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 14: CopySample<SC::ConvertShiftUp<int16, int32,  2>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 15: CopySample<SC::ConvertShiftUp<int16, int32,  1>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 16: CopySample<SC::ConvertShift<int16, int32, 0>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 17: CopySample<SC::ConvertShift<int16, int32,  1>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 18: CopySample<SC::ConvertShift<int16, int32,  2>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 19: CopySample<SC::ConvertShift<int16, int32,  3>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 20: CopySample<SC::ConvertShift<int16, int32,  4>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 21: CopySample<SC::ConvertShift<int16, int32,  5>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 22: CopySample<SC::ConvertShift<int16, int32,  6>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 23: CopySample<SC::ConvertShift<int16, int32,  7>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 24: CopySample<SC::ConvertShift<int16, int32,  8>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 25: CopySample<SC::ConvertShift<int16, int32,  9>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 26: CopySample<SC::ConvertShift<int16, int32, 10>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 27: CopySample<SC::ConvertShift<int16, int32, 11>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 28: CopySample<SC::ConvertShift<int16, int32, 12>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 29: CopySample<SC::ConvertShift<int16, int32, 13>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 30: CopySample<SC::ConvertShift<int16, int32, 14>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 31: CopySample<SC::ConvertShift<int16, int32, 15>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
-					case 32: CopySample<SC::ConvertShift<int16, int32, 16>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  1: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32, 15>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  2: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32, 14>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  3: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32, 13>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  4: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32, 12>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  5: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32, 11>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  6: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32, 10>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  7: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32,  9>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  8: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32,  8>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case  9: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32,  7>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 10: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32,  6>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 11: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32,  5>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 12: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32,  4>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 13: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32,  3>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 14: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32,  2>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 15: CopySample<SC::ConversionChain<SC::ConvertShiftUp<int16, int32,  1>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 16: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32, 0>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 17: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32,  1>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 18: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32,  2>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 19: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32,  3>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 20: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32,  4>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 21: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32,  5>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 22: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32,  6>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 23: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32,  7>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 24: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32,  8>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 25: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32,  9>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 26: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32, 10>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 27: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32, 11>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 28: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32, 12>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 29: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32, 13>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 30: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32, 14>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 31: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32, 15>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
+					case 32: CopySample<SC::ConversionChain<SC::ConvertShift<int16, int32, 16>, SC::DecodeIdentity<int32>>>(sampleData16 + chn, copySamples, modChannels, buffer[chn], srcSize, 1); break;
 				}
 			}
 		}
@@ -767,14 +764,8 @@ bool CSoundFile::SaveFLACSample(SAMPLEINDEX nSample, std::ostream &f) const
 	FLAC__stream_encoder_set_metadata(encoder, metadata.data(), numBlocks);
 #ifdef MODPLUG_TRACKER
 	FLAC__stream_encoder_set_compression_level(encoder, TrackerSettings::Instance().m_FLACCompressionLevel);
-#if (FLAC_API_VERSION_CURRENT >= 14) && MPT_PLATFORM_MULTITHREADED
-#if !defined(MPT_LIBCXX_QUIRK_NO_STD_THREAD)
+#if (FLAC_API_VERSION_CURRENT >= 14) && MPT_PLATFORM_MULTITHREADED && !defined(MPT_LIBCXX_QUIRK_NO_STD_THREAD)
 	uint32 threads = TrackerSettings::Instance().m_FLACMultithreading ? static_cast<uint32>(std::max(std::thread::hardware_concurrency(), static_cast<unsigned int>(1))) : static_cast<uint32>(1);
-#elif defined(MPT_WITH_PTHREAD)
-	uint32 threads = TrackerSettings::Instance().m_FLACMultithreading ? static_cast<uint32>(std::max(pthread_num_processors_np(), static_cast<int>(1))) : static_cast<uint32>(1);
-#else
-	uint32 threads = 1;
-#endif
 	// Work-around <https://github.com/xiph/flac/issues/823>.
 	//FLAC__stream_encoder_set_num_threads(encoder, threads);
 	while((FLAC__stream_encoder_set_num_threads(encoder, threads) == FLAC__STREAM_ENCODER_SET_NUM_THREADS_TOO_MANY_THREADS) && (threads > 1))

@@ -15,7 +15,6 @@
 #include "Mainfrm.h"
 #include "Moddoc.h"
 #include "Reporting.h"
-#include "SettingsIni.h"
 #include "../common/mptFileIO.h"
 #include "../common/version.h"
 #include "../misc/mptFileCompression.h"
@@ -375,10 +374,6 @@ void DebugReporter::ReportError(mpt::ustring errorMessage)
 			SettingsContainer &settings = theApp.GetSettings();
 			for(const auto &it : settings)
 			{
-				if(!it.second.has_value())
-				{
-					continue;
-				}
 				bool skipPath = false;
 				for(const auto &path : configAnonymize)
 				{
@@ -393,7 +388,7 @@ void DebugReporter::ReportError(mpt::ustring errorMessage)
 					continue;
 				}
 				f
-					<< mpt::ToCharset(mpt::Charset::UTF8, it.first.FormatAsString() + U_(" = ") + it.second.value().GetRefValue().FormatValueAsString())
+					<< mpt::ToCharset(mpt::Charset::UTF8, it.first.FormatAsString() + U_(" = ") + it.second.GetRefValue().FormatValueAsString())
 					<< std::endl;
 			}
 		}
@@ -815,7 +810,7 @@ static void mpt_terminate_handler()
 
 #if defined(MPT_ASSERT_HANDLER_NEEDED)
 
-MPT_ATTR_NOINLINE MPT_DECL_NOINLINE void AssertHandler(const mpt::source_location &loc, const char *expr, const char *msg)
+MPT_NOINLINE void AssertHandler(const mpt::source_location &loc, const char *expr, const char *msg)
 {
 	DebugReporter report(msg ? DumpModeWarning : DumpModeCrash, nullptr);
 	if(IsDebuggerPresent())

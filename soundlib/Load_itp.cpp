@@ -148,7 +148,7 @@ CSoundFile::ProbeResult CSoundFile::ProbeFileHeaderITP(MemoryFileReader file, co
 
 bool CSoundFile::ReadITP(FileReader &file, ModLoadingFlags loadFlags)
 {
-#if !defined(MPT_EXTERNAL_SAMPLES) && !defined(MPT_FUZZ_TRACKER)
+#if !defined(MPT_EXTERNAL_SAMPLES) && !defined(MPT_FUZZ_TRACKER) && !defined(MPT_BUILD_CONVERTER)
 	// Doesn't really make sense to support this format when there's no support for external files...
 	MPT_UNREFERENCED_PARAMETER(file);
 	MPT_UNREFERENCED_PARAMETER(loadFlags);

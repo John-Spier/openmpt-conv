@@ -14,20 +14,19 @@ Project configurations.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
+Premake 5.0 or later.
 
 
 ### Examples ###
 
 ```lua
 project "MyProject"
-   postbuildcommands { "{COPYFILE} %[dependencies/*.lib] %[bin]" }
+   postbuildcommands { "copy dependencies/*.lib bin" }
    postbuildmessage "Copying dependencies..."
 ```
 
 ### See Also ###
 
-* [Tokens](Tokens.md)
 * [postbuildcommands](postbuildcommands.md)
 * [prebuildmessage](prebuildmessage.md)
 * [prelinkmessage](prelinkmessage.md)

@@ -1,17 +1,12 @@
 Specifies to use the 'extended-remote' protocol, which instructs GDB to maintain a persistent connection to gdbserver.
 
 ```lua
-debugextendedprotocol ("value")
+debugextendedprotocol (enabled)
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Use `extended-remote` protocol to maintain persistent connection with gdbserver. |
-| Off   | Do not use `extended-remote` protocol |
+`enabled` is a boolean value that specifies whether to use the 'extended remote' protocol.
 
 ### Applies To ###
 
@@ -19,4 +14,4 @@ Project configurations.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
+Premake 5.0 or later.

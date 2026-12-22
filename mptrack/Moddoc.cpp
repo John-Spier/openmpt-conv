@@ -48,7 +48,9 @@
 #include "../soundlib/modsmp_ctrl.h"
 #include "../tracklib/SampleEdit.h"
 
+#ifndef NO_PLUGINS
 #include "AbstractVstEditor.h"
+#endif
 
 #include "mpt/binary/hex.hpp"
 #include "mpt/base/numbers.hpp"
@@ -142,7 +144,7 @@ CModDoc::CModDoc()
 	, m_InstrumentUndo(*this)
 {
 	// Set the creation date of this file (or the load time if we're loading an existing file)
-	m_creationTime = mpt::chrono::default_system_clock::now();
+	m_creationTime = mpt::Date::UnixNow();
 
 	ReinitRecordState();
 
@@ -928,8 +930,10 @@ UINT CModDoc::ShowLog(const CString &preamble, const CString &title, CWnd *paren
 }
 
 
-void CModDoc::ProcessMIDI(mpt::const_byte_span midiData, SAMPLEINDEX smp, INSTRUMENTINDEX ins, IMixPlugin *plugin)
+void CModDoc::ProcessMIDI(uint32 midiData, SAMPLEINDEX smp, INSTRUMENTINDEX ins, IMixPlugin *plugin, InputTargetContext ctx)
 {
+	static uint8 midiVolume = 127;
+
 	MIDIEvents::EventType event  = MIDIEvents::GetTypeFromEvent(midiData);
 	const uint8 channel = MIDIEvents::GetChannelFromEvent(midiData);
 	const uint8 midiByte1 = MIDIEvents::GetDataByte1FromEvent(midiData);
@@ -940,10 +944,35 @@ void CModDoc::ProcessMIDI(mpt::const_byte_span midiData, SAMPLEINDEX smp, INSTRU
 	if((event == MIDIEvents::evNoteOn) && !vol)
 		event = MIDIEvents::evNoteOff;  //Convert event to note-off if req'd
 
+	PLUGINDEX mappedIndex = 0;
+	PlugParamIndex paramIndex = 0;
+	uint16 paramValue = 0;
+	bool captured = m_SndFile.GetMIDIMapper().OnMIDImsg(midiData, mappedIndex, paramIndex, paramValue);
+
+	// Handle MIDI messages assigned to shortcuts
+	CInputHandler *ih = CMainFrame::GetInputHandler();
+	if(ih->HandleMIDIMessage(ctx, midiData) != kcNull
+		|| ih->HandleMIDIMessage(kCtxAllContexts, midiData) != kcNull)
+	{
+		// Mapped to a command, no need to pass message on.
+		captured = true;
+	}
+
+	if(captured)
+	{
+		// Event captured by MIDI mapping or shortcut, no need to pass message on.
+		return;
+	}
+
 	const bool validInstr = (ins > 0 && ins <= GetNumInstruments()), validSample = (smp > 0 && smp <= GetNumSamples());
 	switch(event)
 	{
 	case MIDIEvents::evNoteOff:
+		if(m_midiSustainActive[channel])
+		{
+			m_midiSustainBuffer[channel].push_back(midiData);
+			return;
+		}
 		if(validInstr || validSample)
 		{
 			LimitMax(note, NOTE_MAX);
@@ -961,12 +990,33 @@ void CModDoc::ProcessMIDI(mpt::const_byte_span midiData, SAMPLEINDEX smp, INSTRU
 		if(validInstr || validSample)
 		{
 			LimitMax(note, NOTE_MAX);
-			vol = CMainFrame::NoteVolumeFromMidi(midiData);
+			vol = CMainFrame::ApplyVolumeRelatedSettings(midiData, midiVolume);
 			PlayNote(PlayNoteParam(note).Instrument(ins).Sample(smp).Volume(vol).CheckNNA(m_midiPlayingNotes[channel]), &m_noteChannel);
 			return;
 		} else if(plugin != nullptr)
 		{
 			plugin->MidiSend(midiData);
+		}
+		break;
+
+	case MIDIEvents::evControllerChange:
+		switch(midiByte1)
+		{
+		case MIDIEvents::MIDICC_Volume_Coarse:
+			midiVolume = midiByte2;
+			break;
+		case MIDIEvents::MIDICC_HoldPedal_OnOff:
+			m_midiSustainActive[channel] = (midiByte2 >= 0x40);
+			if(!m_midiSustainActive[channel])
+			{
+				// Release all notes
+				for(const auto offEvent : m_midiSustainBuffer[channel])
+				{
+					ProcessMIDI(offEvent, 0, ins, plugin, ctx);
+				}
+				m_midiSustainBuffer[channel].clear();
+			}
+			break;
 		}
 		break;
 
@@ -989,7 +1039,7 @@ void CModDoc::ProcessMIDI(mpt::const_byte_span midiData, SAMPLEINDEX smp, INSTRU
 	{
 		plugin->MidiSend(midiData);
 		// Sending midi may modify the plug. For now, if MIDI data is not active sensing or aftertouch messages, set modified.
-		if(!mpt::span_elements_equal(midiData, MIDIEvents::System(MIDIEvents::sysActiveSense))
+		if(midiData != MIDIEvents::System(MIDIEvents::sysActiveSense)
 			&& event != MIDIEvents::evPolyAftertouch && event != MIDIEvents::evChannelAftertouch
 			&& event != MIDIEvents::evPitchBend
 			&& m_SndFile.GetModSpecifications().supportsPlugins)
@@ -1069,8 +1119,6 @@ CHANNELINDEX CModDoc::PlayNote(PlayNoteParam &params, NoteToChannelMap *noteChan
 		m_SndFile.NoteChange(chn, note, false, true, true, channel);
 		if(params.m_volume >= 0)
 			chn.nVolume = std::min(params.m_volume, 256);
-		if(params.m_panning >= 0)
-			chn.nPan = std::min(params.m_panning, 256);
 		chn.nnaChannelAge = 0;
 
 		// Handle sample looping.
@@ -1110,7 +1158,7 @@ CHANNELINDEX CModDoc::PlayNote(PlayNoteParam &params, NoteToChannelMap *noteChan
 				if ((nPlugin) && (nPlugin <= MAX_MIXPLUGINS))
 				{
 					IMixPlugin *pPlugin = m_SndFile.m_MixPlugins[nPlugin - 1].pMixPlugin;
-					if(pPlugin != nullptr && pPlugin != pMainFrm->GetCurrentMidiSender())
+					if(pPlugin != nullptr)
 					{
 						pPlugin->MidiCommand(*pIns, pIns->NoteMap[note - NOTE_MIN], static_cast<uint16>(chn.nVolume), channel);
 					}
@@ -1174,7 +1222,6 @@ bool CModDoc::NoteOff(UINT note, bool fade, INSTRUMENTINDEX ins, CHANNELINDEX cu
 		}
 	}
 
-	const CMainFrame *mainFrm = CMainFrame::GetMainFrame();
 	const FlagSet<ChannelFlags> mask = (fade ? CHN_NOTEFADE : (CHN_NOTEFADE | CHN_KEYOFF));
 	const CHANNELINDEX startChn = currentChn != CHANNELINDEX_INVALID ? currentChn : m_SndFile.GetNumChannels();
 	const CHANNELINDEX endChn = currentChn != CHANNELINDEX_INVALID ? currentChn + 1 : MAX_CHANNELS;
@@ -1183,10 +1230,7 @@ bool CModDoc::NoteOff(UINT note, bool fade, INSTRUMENTINDEX ins, CHANNELINDEX cu
 	for(CHANNELINDEX i = startChn; i < endChn && !found; i++, pChn++)
 	{
 		// Fade all channels > m_nChannels which are playing this note and aren't NNA channels.
-		if(pPlugin && pChn->pModInstrument == pIns
-			&& (currentChn == CHANNELINDEX_INVALID || currentChn == i)
-			&& pChn->lastMidiNoteWithoutArp == pIns->NoteMap[note - NOTE_MIN]
-			&& pPlugin != mainFrm->GetCurrentMidiSender())
+		if(pPlugin && pChn->pModInstrument == pIns && (currentChn == CHANNELINDEX_INVALID || currentChn == i) && pChn->lastMidiNoteWithoutArp == pIns->NoteMap[note - NOTE_MIN])
 		{
 			pPlugin->MidiCommand(*pIns, pIns->NoteMap[note - NOTE_MIN] | IMixPlugin::MIDI_NOTE_OFF, 0, currentChn);
 			pChn->lastMidiNoteWithoutArp = NOTE_NONE;
@@ -1607,6 +1651,7 @@ void CModDoc::UpdateAllViews(CView *pSender, UpdateHint hint, CObject *pHint)
 		if(instance != nullptr && pHint != instance && instance->GetDocument() == this)
 			instance->Update(hint, pHint);
 	}
+#ifndef NO_PLUGINS
 	if(hint.GetType()[HINT_MIXPLUGINS | HINT_PLUGINNAMES])
 	{
 		for(auto &plug : m_SndFile.m_MixPlugins)
@@ -1618,6 +1663,7 @@ void CModDoc::UpdateAllViews(CView *pSender, UpdateHint hint, CObject *pHint)
 			}
 		}
 	}
+#endif
 }
 
 
@@ -1985,9 +2031,13 @@ void CModDoc::OnFileWaveConvert(ORDERINDEX nMinOrder, ORDERINDEX nMaxOrder)
 
 void CModDoc::OnFileMidiConvert()
 {
+#ifndef NO_PLUGINS
 	CModToMidi mididlg(*this, CMainFrame::GetMainFrame());
 	BypassInputHandler bih;
 	mididlg.DoModal();
+#else
+	Reporting::Error("In order to use MIDI export, OpenMPT must be built with plugin support.");
+#endif // NO_PLUGINS
 }
 
 //HACK: This is a quick fix. Needs to be better integrated into player and GUI.
@@ -3153,12 +3203,6 @@ double CModDoc::LinearToDecibels(double value, double valueAtZeroDB)
 
 	double changeFactor = value / valueAtZeroDB;
 	return 20.0 * std::log10(changeFactor);
-}
-
-
-double CModDoc::DecibelsToLinear(double value, double valueAtZeroDB)
-{
-	return valueAtZeroDB * std::pow(10.0, value / 20.0);
 }
 
 

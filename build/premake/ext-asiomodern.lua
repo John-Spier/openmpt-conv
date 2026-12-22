@@ -1,7 +1,7 @@
 
 function mpt_use_asiomodern ()
 	filter {}
-	dependencyincludedirs {
+	includedirs {
 		"../../include/asiomodern/include",
 	}
 	files {

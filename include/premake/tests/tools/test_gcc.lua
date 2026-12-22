@@ -1,13 +1,14 @@
 --
 -- tests/test_gcc.lua
 -- Automated test suite for the GCC toolset interface.
--- Copyright (c) 2009-2013 Jess Perkins and the Premake project
+-- Copyright (c) 2009-2013 Jason Perkins and the Premake project
 --
 
 	local p = premake
 	local suite = test.declare("tools_gcc")
 
 	local gcc = p.tools.gcc
+	local project = p.project
 
 
 --
@@ -32,25 +33,10 @@
 
 	function suite.tools_onDefaults()
 		prepare()
-		test.isequal("gcc", gcc.gettoolname(cfg, "cc"))
-		test.isequal("g++", gcc.gettoolname(cfg, "cxx"))
-		test.isequal("ar", gcc.gettoolname(cfg, "ar"))
+		test.isnil(gcc.gettoolname(cfg, "cc"))
+		test.isnil(gcc.gettoolname(cfg, "cxx"))
+		test.isnil(gcc.gettoolname(cfg, "ar"))
 		test.isequal("windres", gcc.gettoolname(cfg, "rc"))
-	end
-
-	function suite.tools_withGcc()
-		toolset "gcc"
-		prepare()
-		test.isequal("gcc", gcc.gettoolname(cfg, "cc"))
-		test.isequal("g++", gcc.gettoolname(cfg, "cxx"))
-		test.isequal("ar", gcc.gettoolname(cfg, "ar"))
-		test.isequal("windres", gcc.gettoolname(cfg, "rc"))
-	end
-
-	function suite.tools_onMacOS()
-		system "MacOSX"
-		prepare()
-		test.isequal("gcc-ar", gcc.gettoolname(cfg, "ar"))
 	end
 
 	function suite.tools_withPrefix()
@@ -62,21 +48,6 @@
 		test.isequal("test-prefix-windres", gcc.gettoolname(cfg, "rc"))
 	end
 
-	function suite.tools_forVersion()
-		toolset "gcc-16"
-		prepare()
-		test.isequal("gcc-16", gcc.gettoolname(cfg, "cc"))
-		test.isequal("g++-16", gcc.gettoolname(cfg, "cxx"))
-		test.isequal("ar-16", gcc.gettoolname(cfg, "ar"))
-		test.isequal("windres-16", gcc.gettoolname(cfg, "rc"))
-	end
-
-	function suite.tools_forVersion_onMacOS()
-		system "MacOSX"
-		toolset "gcc-16"
-		prepare()
-		test.isequal("gcc-ar-16", gcc.gettoolname(cfg, "ar"))
-	end
 
 --
 -- By default, the -MMD -MP are used to generate dependencies.
@@ -133,8 +104,8 @@
 		test.contains({ "-Weverything" }, gcc.getcflags(cfg))
 	end
 
-	function suite.cflags_onFatalWarningsViaAPI()
-		fatalwarnings { "All" }
+	function suite.cflags_onFatalWarnings()
+		flags { "FatalWarnings" }
 		prepare()
 		test.contains({ "-Werror" }, gcc.getcflags(cfg))
 	end
@@ -189,32 +160,6 @@
 		test.contains({ "-ffloat-store" }, gcc.getcflags(cfg))
 	end
 
-	function suite.cflags_onStructmemberalign1()
-		structmemberalign(1)
-		prepare()
-		test.contains({ "-fpack-struct=1" }, gcc.getcflags(cfg))
-	end
-	function suite.cflags_onStructmemberalign2()
-		structmemberalign(2)
-		prepare()
-		test.contains({ "-fpack-struct=2" }, gcc.getcflags(cfg))
-	end
-	function suite.cflags_onStructmemberalign4()
-		structmemberalign(4)
-		prepare()
-		test.contains({ "-fpack-struct=4" }, gcc.getcflags(cfg))
-	end
-	function suite.cflags_onStructmemberalign8()
-		structmemberalign(8)
-		prepare()
-		test.contains({ "-fpack-struct=8" }, gcc.getcflags(cfg))
-	end
-	function suite.cflags_onStructmemberalign16()
-		structmemberalign(16)
-		prepare()
-		test.contains({ "-fpack-struct=16" }, gcc.getcflags(cfg))
-	end
-
 	function suite.cflags_onSSE()
 		vectorextensions "SSE"
 		prepare()
@@ -243,12 +188,6 @@
 		vectorextensions "AVX2"
 		prepare()
 		test.contains({ "-mavx2" }, gcc.getcflags(cfg))
-	end
-
-	function suite.cflags_onAVX512()
-		vectorextensions "AVX512"
-		prepare()
-		test.contains({ "-mavx512f" }, gcc.getcflags(cfg))
 	end
 
 	function suite.cflags_onMOVBE()
@@ -340,37 +279,13 @@
 	function suite.defines()
 		defines "DEF"
 		prepare()
-		p.escaper(p.quote)
-		test.contains({ '-D"DEF"' }, gcc.getdefines(cfg.defines, cfg))
-		p.escaper()
-		test.contains({ '-DDEF' }, gcc.getdefines(cfg.defines, cfg))
-	end
-
-	function suite.definesVar()
-		defines "DEF=42"
-		prepare()
-		p.escaper(p.quote)
-		test.contains({ '-D"DEF=42"' }, gcc.getdefines(cfg.defines, cfg))
-		p.escaper()
-		test.contains({ '-DDEF=42' }, gcc.getdefines(cfg.defines, cfg))
-	end
-
-	function suite.definesStringVar()
-		defines 'DEF="Hello world"'
-		prepare()
-		p.escaper(p.quote)
-		test.contains({ '-D"DEF=\\"Hello world\\""' }, gcc.getdefines(cfg.defines, cfg))
-		p.escaper()
-		test.contains({ '-DDEF="Hello world"' }, gcc.getdefines(cfg.defines, cfg))
+		test.contains({ "-DDEF" }, gcc.getdefines(cfg.defines))
 	end
 
 	function suite.undefines()
 		undefines "UNDEF"
 		prepare()
-		p.escaper(p.quote)
-		test.contains({ '-U"UNDEF"' }, gcc.getundefines(cfg.undefines))
-		p.escaper()
-		test.contains({ '-UUNDEF' }, gcc.getundefines(cfg.undefines))
+		test.contains({ "-UUNDEF" }, gcc.getundefines(cfg.undefines))
 	end
 
 
@@ -448,50 +363,20 @@
 	end
 
 	function suite.cxxflags_onNoBufferSecurityCheck()
-		buffersecuritycheck "Off"
+		flags { "NoBufferSecurityCheck" }
 		prepare()
 		test.contains({ "-fno-stack-protector" }, gcc.getcxxflags(cfg))
-	end
-
-	function suite.cxxflags_onBufferSecurityCheck()
-		buffersecuritycheck "On"
-		prepare()
-		test.contains({ "-fstack-protector" }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cxxflags_onSanitizeAddress()
 		sanitize { "Address" }
 		prepare()
 		test.contains({ "-fsanitize=address" }, gcc.getcxxflags(cfg))
-		test.contains({ "-fsanitize=address" }, gcc.getcflags(cfg))
-		test.contains({ "-fsanitize=address" }, gcc.getldflags(cfg))
-	end
-
-	function suite.cxxflags_onSanitizeThread()
-		sanitize { "Thread" }
-		prepare()
-		test.contains({ "-fsanitize=thread" }, gcc.getcxxflags(cfg))
-		test.contains({ "-fsanitize=thread" }, gcc.getcflags(cfg))
-		test.contains({ "-fsanitize=thread" }, gcc.getldflags(cfg))
-	end
-
-	-- UBSan
-	function suite.cxxflags_onSanitizeUndefined()
-		sanitize { "UndefinedBehavior" }
-		prepare()
-		test.contains({ "-fsanitize=undefined" }, gcc.getcxxflags(cfg))
-		test.contains({ "-fsanitize=undefined" }, gcc.getcflags(cfg))
-		test.contains({ "-fsanitize=undefined" }, gcc.getldflags(cfg))
 	end
 
 --
 -- Check the basic translation of LDFLAGS for a Posix system.
 --
-	function suite.ldflags_onFatalLinkWarningsAPI()
-		linkerfatalwarnings { "All" }
-		prepare()
-		test.contains({ "-Wl,--fatal-warnings" }, gcc.getldflags(cfg))
-	end
 
 	function suite.ldflags_onNoSymbols()
 		prepare()
@@ -510,34 +395,6 @@
 		test.contains({ "-shared" }, gcc.getldflags(cfg))
 	end
 
-	function suite.ldflags_onBSDSharedLib()
-		system "bsd"
-		kind "SharedLib"
-		prepare()
-		test.contains({ "-shared", "-Wl,-soname=libMyProject.so" }, gcc.getldflags(cfg))
-	end
-
-	function suite.ldflags_onWindows_onWholeArchive()
-		system "windows"
-		links { "MyProject2" }
-		wholearchive { "ole32", "MyProject2" }
-		project "MyProject2"
-		kind "StaticLib"
-		system "windows"
-		prepare()
-		test.isequal({ "-s", "-Wl,--whole-archive", "ole32", "bin/Debug/MyProject2.lib", "-Wl,--no-whole-archive" }, gcc.getldflags(cfg))
-	end
-
-	function suite.ldflags_onLinux_onWholeArchive()
-		system "linux"
-		links { "MyProject2" }
-		wholearchive { "ole32", "MyProject2" }
-		project "MyProject2"
-		kind "StaticLib"
-		system "linux"
-		prepare()
-		test.isequal({ "-s", "-Wl,--whole-archive", "ole32", "bin/Debug/libMyProject2.a", "-Wl,--no-whole-archive" }, gcc.getldflags(cfg))
-	end
 --
 -- Check Mac OS X variants on LDFLAGS.
 --
@@ -577,17 +434,6 @@
 		kind "SharedLib"
 		prepare()
 		test.contains({ "-dynamiclib" }, gcc.getldflags(cfg))
-	end
-
-	function suite.ldflags_onMacOSX_onWholeArchive()
-		system "MacOSX"
-		links { "MyProject2" }
-		wholearchive { "ole32", "MyProject2" }
-		project "MyProject2"
-		kind "StaticLib"
-		system "MacOSX"
-		prepare()
-		test.isequal({"-Wl,-x", "-force_load ole32", "-force_load bin/Debug/libMyProject2.a" }, gcc.getldflags(cfg))
 	end
 
 --
@@ -661,66 +507,6 @@
 		architecture "x86_64"
 		prepare()
 		test.contains({ "-m64" }, gcc.getldflags(cfg))
-	end
-
-	function suite.cflags_macosx_onX86()
-		system "macosx"
-		architecture "x86"
-		prepare()
-		test.excludes({ "-m32" }, gcc.getcflags(cfg))
-		test.contains({ "-arch i386" }, gcc.getcflags(cfg))
-	end
-
-	function suite.ldflags_macosx_onX86()
-		system "macosx"
-		architecture "x86"
-		prepare()
-		test.excludes({ "-m32" }, gcc.getldflags(cfg))
-		test.contains({ "-arch i386" }, gcc.getldflags(cfg))
-	end
-
-	function suite.cflags_macosx_onX86_64()
-		system "macosx"
-		architecture "x86_64"
-		prepare()
-		test.excludes({ "-m64" }, gcc.getcflags(cfg))
-		test.contains({ "-arch x86_64" }, gcc.getcflags(cfg))
-	end
-
-	function suite.ldflags_macosx_onX86_64()
-		system "macosx"
-		architecture "x86_64"
-		prepare()
-		test.excludes({ "-m64" }, gcc.getldflags(cfg))
-		test.contains({ "-arch x86_64" }, gcc.getldflags(cfg))
-	end
-
-	function suite.cflags_macosx_onAARCH64()
-		system "macosx"
-		architecture "AARCH64"
-		prepare()
-		test.contains({ "-arch arm64" }, gcc.getcflags(cfg))
-	end
-
-	function suite.cflags_macosx_onARM64()
-		system "macosx"
-		architecture "ARM64"
-		prepare()
-		test.contains({ "-arch arm64" }, gcc.getcflags(cfg))
-	end
-
-	function suite.ldflags_macosx_onAARCH64()
-		system "macosx"
-		architecture "AARCH64"
-		prepare()
-		test.contains({ "-arch arm64" }, gcc.getldflags(cfg))
-	end
-
-	function suite.ldflags_macosx_onARM64()
-		system "macosx"
-		architecture "ARM64"
-		prepare()
-		test.contains({ "-arch arm64" }, gcc.getldflags(cfg))
 	end
 
 
@@ -858,14 +644,7 @@
 		includedirs { "../include", "src/include" }
 		externalincludedirs { "test/include" }
 		prepare()
-
-		test.isequal({
-			{ flag = '-I', value = '../include' },
-			{ flag = '-I', value = 'src/include' },
-			{ flag = '-isystem', value = 'test/include' },
-		}, gcc.getstructuredincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs, cfg.frameworkdirs, cfg.includedirsafter))
-
-		test.isequal({ '-I../include', '-Isrc/include', '-isystemtest/include' }, gcc.getincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs, cfg.frameworkdirs, cfg.includedirsafter))
+		test.isequal({ '-I../include', '-Isrc/include', '-isystem test/include' }, gcc.getincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs))
 	end
 
 
@@ -889,42 +668,16 @@
 		includedirs { "include files" }
 		externalincludedirs { "test include" }
 		prepare()
-
-		test.isequal({
-			{ flag = '-I', value = 'include files' },
-			{ flag = '-isystem', value = 'test include' },
-		}, gcc.getstructuredincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs, cfg.frameworkdirs, cfg.includedirsafter))
-
-		test.isequal({ '-I"include files"', '-isystem"test include"' }, gcc.getincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs, cfg.frameworkdirs, cfg.includedirsafter))
+		test.isequal({ '-I"include files"', '-isystem "test include"' }, gcc.getincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs))
 	end
 
 	function suite.includeDirs_onEnvVars()
 		includedirs { "$(IntDir)/includes" }
 		externalincludedirs { "$(BinDir)/include" }
 		prepare()
-
-		test.isequal({
-			{ flag = '-I', value = '$(IntDir)/includes' },
-			{ flag = '-isystem', value = '$(BinDir)/include' },
-		}, gcc.getstructuredincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs, cfg.frameworkdirs, cfg.includedirsafter))
-
-		test.isequal({ '-I"$(IntDir)/includes"', '-isystem"$(BinDir)/include"' }, gcc.getincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs, cfg.frameworkdirs, cfg.includedirsafter))
+		test.isequal({ '-I"$(IntDir)/includes"', '-isystem "$(BinDir)/include"' }, gcc.getincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs))
 	end
 
---
--- Include Directories After correctly take idirafter flag
---
-
-	function suite.includeDirs_includeDirAfter()
-		includedirsafter { "after/path" }
-		prepare()
-
-		test.isequal({
-			{ flag = '-idirafter', value = 'after/path' },
-		}, gcc.getstructuredincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs, cfg.frameworkdirs, cfg.includedirsafter))
-
-		test.isequal({ '-idirafterafter/path'}, gcc.getincludedirs(cfg, cfg.includedirs, cfg.externalincludedirs, cfg.frameworkdirs, cfg.includedirsafter))
-	end
 
 
 --
@@ -969,30 +722,6 @@
 		openmp "Off"
 		prepare()
 		test.excludes("-fopenmp", gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onOpenmpOn()
-		openmp "On"
-		prepare()
-		test.contains("-fopenmp", gcc.getcxxflags(cfg))
-	end
-
-	function suite.cxxflags_onOpenmpOff()
-		openmp "Off"
-		prepare()
-		test.excludes("-fopenmp", gcc.getcxxflags(cfg))
-	end
-
-	function suite.ldflags_onOpenmpOn()
-		openmp "On"
-		prepare()
-		test.contains("-fopenmp", gcc.getldflags(cfg))
-	end
-
-	function suite.ldflags_onOpenmpOff()
-		openmp "Off"
-		prepare()
-		test.excludes("-fopenmp", gcc.getldflags(cfg))
 	end
 
 --
@@ -1050,74 +779,26 @@
 		system "iOS"
 		frameworkdirs { "/Library/Frameworks" }
 		prepare()
-
 		test.contains("-F/Library/Frameworks", gcc.getincludedirs(cfg, {}, {}, cfg.frameworkdirs))
 	end
-
-	function suite.includeDirs_tvos_onFrameworkDirs()
-		system "tvOS"
-		frameworkdirs { "/Library/Frameworks" }
-		prepare()
-		test.contains("-F/Library/Frameworks", gcc.getincludedirs(cfg, {}, {}, cfg.frameworkdirs))
-	end
-
-
---
--- Check handling of linker flag.
---
-
-function suite.ldflags_linker_lld()
-	linker "LLD"
-	prepare()
-	test.contains("-fuse-ld=lld", gcc.getldflags(cfg))
-end
 
 
 --
 -- Check handling of link time optimization flag.
 --
 
-	function suite.cflags_onLinkTimeOptimizationViaAPI()
-		linktimeoptimization "On"
+	function suite.cflags_onLinkTimeOptimization()
+		flags "LinkTimeOptimization"
 		prepare()
-		test.contains("-flto=auto", gcc.getcflags(cfg))
+		test.contains("-flto", gcc.getcflags(cfg))
 	end
 
-	function suite.cflags_onFastLinkTimeOptimizationViaAPI()
-		linktimeoptimization "Fast"
+	function suite.ldflags_onLinkTimeOptimization()
+		flags "LinkTimeOptimization"
 		prepare()
-		test.contains("-flto=auto", gcc.getcflags(cfg))
+		test.contains("-flto", gcc.getldflags(cfg))
 	end
 
-	function suite.ldflags_onLinkTimeOptimizationViaAPI()
-		linktimeoptimization "On"
-		prepare()
-		test.contains("-flto=auto", gcc.getldflags(cfg))
-	end
-
-	function suite.ldflags_onFastLinkTimeOptimizationViaAPI()
-		linktimeoptimization "Fast"
-		prepare()
-		test.contains("-flto=auto", gcc.getldflags(cfg))
-	end
-
-
---
--- Check the handling of map file generation.
---
-
-	function suite.ldflags_onMapFileViaAPI()
-		mapfile "On"
-		prepare()
-		test.contains({ "-Wl,-Map=bin/Debug/MyProject.map" }, gcc.getldflags(cfg))
-	end
-
-	function suite.ldflags_onMapFileViaAPI_WithPath()
-		mapfile "On"
-		mapfilepath "maps/MyProject.map"
-		prepare()
-		test.contains({ '-Wl,-Map=maps/MyProject.map' }, gcc.getldflags(cfg))
-	end
 
 --
 -- Check link mode preference for system libraries.
@@ -1148,246 +829,176 @@ end
 	function suite.cflags_onCDefault()
 		cdialect "Default"
 		prepare()
-		test.isequal({ }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_onC89()
 		cdialect "C89"
 		prepare()
 		test.contains({ "-std=c89" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_onC90()
 		cdialect "C90"
 		prepare()
 		test.contains({ "-std=c90" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_onC99()
 		cdialect "C99"
 		prepare()
 		test.contains({ "-std=c99" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_onC11()
 		cdialect "C11"
 		prepare()
 		test.contains({ "-std=c11" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_onC17()
 		cdialect "C17"
 		prepare()
 		test.contains({ "-std=c17" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
-	end
-
-	function suite.cflags_onC23()
-		cdialect "C23"
-		prepare()
-		test.contains({ "-std=c23" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_ongnu89()
 		cdialect "gnu89"
 		prepare()
 		test.contains({ "-std=gnu89" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_ongnu90()
 		cdialect "gnu90"
 		prepare()
 		test.contains({ "-std=gnu90" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_ongnu99()
 		cdialect "gnu99"
 		prepare()
 		test.contains({ "-std=gnu99" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_ongnu11()
 		cdialect "gnu11"
 		prepare()
 		test.contains({ "-std=gnu11" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cflags_ongnu17()
 		cdialect "gnu17"
 		prepare()
 		test.contains({ "-std=gnu17" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
-	end
-
-	function suite.cflags_ongnu23()
-		cdialect "gnu23"
-		prepare()
-		test.contains({ "-std=gnu23" }, gcc.getcflags(cfg))
-		test.isequal({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cxxflags_onCppDefault()
 		cppdialect "Default"
 		prepare()
-		test.isequal({ }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCpp98()
 		cppdialect "C++98"
 		prepare()
 		test.contains({ "-std=c++98" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCpp11()
 		cppdialect "C++11"
 		prepare()
 		test.contains({ "-std=c++11" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCpp14()
 		cppdialect "C++14"
 		prepare()
 		test.contains({ "-std=c++14" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCpp17()
 		cppdialect "C++17"
 		prepare()
 		test.contains({ "-std=c++17" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCpp2a()
 		cppdialect "C++2a"
 		prepare()
 		test.contains({ "-std=c++2a" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCpp20()
 		cppdialect "C++20"
 		prepare()
 		test.contains({ "-std=c++20" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onCpp2b()
-		cppdialect "C++2b"
-		prepare()
-		test.contains({ "-std=c++2b" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onCpp23()
-		cppdialect "C++23"
-		prepare()
-		test.contains({ "-std=c++23" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onCpp2c()
-		cppdialect "C++2c"
-		prepare()
-		test.contains({ "-std=c++2c" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onCpp26()
-		cppdialect "C++26"
-		prepare()
-		test.contains({ "-std=c++26" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCppLatest()
 		cppdialect "C++latest"
 		prepare()
-		test.contains({ "-std=c++23" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ "-std=c++20" }, gcc.getcxxflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCppGnu98()
 		cppdialect "gnu++98"
 		prepare()
 		test.contains({ "-std=gnu++98" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCppGnu11()
 		cppdialect "gnu++11"
 		prepare()
 		test.contains({ "-std=gnu++11" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCppGnu14()
 		cppdialect "gnu++14"
 		prepare()
 		test.contains({ "-std=gnu++14" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCppGnu17()
 		cppdialect "gnu++17"
 		prepare()
 		test.contains({ "-std=gnu++17" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCppGnu2a()
 		cppdialect "gnu++2a"
 		prepare()
 		test.contains({ "-std=gnu++2a" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 	function suite.cxxflags_onCppGnu20()
 		cppdialect "gnu++20"
 		prepare()
 		test.contains({ "-std=gnu++20" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onCppGnu2b()
-		cppdialect "gnu++23"
-		prepare()
-		test.contains({ "-std=gnu++23" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onCppGnu23()
-		cppdialect "gnu++2b"
-		prepare()
-		test.contains({ "-std=gnu++2b" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onCppGnu2c()
-		cppdialect "gnu++2c"
-		prepare()
-		test.contains({ "-std=gnu++2c" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onCppGnu26()
-		cppdialect "gnu++26"
-		prepare()
-		test.contains({ "-std=gnu++26" }, gcc.getcxxflags(cfg))
-		test.isequal({ }, gcc.getcflags(cfg))
+		test.contains({ }, gcc.getcflags(cfg))
 	end
 
 --
@@ -1445,28 +1056,28 @@ end
 	function suite.cxxflags_onVisibilityDefault()
 		visibility "Default"
 		prepare()
-		test.contains({ "-fvisibility=default" }, gcc.getcflags(cfg))
+		test.excludes({ "-fvisibility=default" }, gcc.getcflags(cfg))
 		test.contains({ "-fvisibility=default" }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cxxflags_onVisibilityHidden()
 		visibility "Hidden"
 		prepare()
-		test.contains({ "-fvisibility=hidden" }, gcc.getcflags(cfg))
+		test.excludes({ "-fvisibility=hidden" }, gcc.getcflags(cfg))
 		test.contains({ "-fvisibility=hidden" }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cxxflags_onVisibilityInternal()
 		visibility "Internal"
 		prepare()
-		test.contains({ "-fvisibility=internal" }, gcc.getcflags(cfg))
+		test.excludes({ "-fvisibility=internal" }, gcc.getcflags(cfg))
 		test.contains({ "-fvisibility=internal" }, gcc.getcxxflags(cfg))
 	end
 
 	function suite.cxxflags_onVisibilityProtected()
 		visibility "Protected"
 		prepare()
-		test.contains({ "-fvisibility=protected" }, gcc.getcflags(cfg))
+		test.excludes({ "-fvisibility=protected" }, gcc.getcflags(cfg))
 		test.contains({ "-fvisibility=protected" }, gcc.getcxxflags(cfg))
 	end
 
@@ -1486,177 +1097,4 @@ end
 		prepare()
 		test.excludes({ "-fvisibility-inlines-hidden" }, gcc.getcflags(cfg))
 		test.contains({ "-fvisibility-inlines-hidden" }, gcc.getcxxflags(cfg))
-	end
-
---
--- Test compileas.
---
-
-	function suite.cxxflags_compileasC()
-		compileas "C"
-		prepare()
-		test.contains({ "-x c" }, gcc.getcflags(cfg))
-		test.contains({ "-x c" }, gcc.getcxxflags(cfg))
-	end
-
-	function suite.cxxflags_compileasCPP()
-		compileas "C++"
-		prepare()
-		test.contains({ "-x c++" }, gcc.getcflags(cfg))
-		test.contains({ "-x c++" }, gcc.getcxxflags(cfg))
-	end
-
-	function suite.cxxflags_compileasObjC()
-		compileas "Objective-C"
-		prepare()
-		test.contains({ "-x objective-c" }, gcc.getcflags(cfg))
-		test.contains({ "-x objective-c" }, gcc.getcxxflags(cfg))
-	end
-
-	function suite.cxxflags_compileasObjCPP()
-		compileas "Objective-C++"
-
-		prepare()
-		test.contains({ "-x objective-c++" }, gcc.getcflags(cfg))
-		test.contains({ "-x objective-c++" }, gcc.getcxxflags(cfg))
-	end
-
---
--- Test profiling flag
---
-
-	function suite.flags_onProfileOff()
-		profile "Off"
-
-		prepare()
-		test.excludes({ "-pg" }, gcc.getcflags(cfg))
-		test.excludes({ "-pg" }, gcc.getcxxflags(cfg))
-		test.excludes({ "-pg" }, gcc.getldflags(cfg))
-	end
-
-	function suite.flags_onProfileOn()
-		profile "On"
-
-		prepare()
-		test.contains({ "-pg" }, gcc.getcflags(cfg))
-		test.contains({ "-pg" }, gcc.getcxxflags(cfg))
-		test.contains({ "-pg" }, gcc.getldflags(cfg))
-	end
-
---
--- Test runpath dirs
---
-
-	function suite.runpathdirs_onRelativeDir()	
-		local paths = { "libs" }
-		
-		runpathdirs(paths)
-		prepare()
-    
-		test.contains({ "-Wl,-rpath,'$$ORIGIN/libs'" }, gcc.getrunpathdirs(cfg, paths))
-	end
-
-
-	function suite.runpathdirs_onRelativeDir_macosx()	
-		local paths = { "libs" }
-		
-		system("MacOSX")
-		runpathdirs(paths)
-		prepare()
-	
-		test.contains({ "-Wl,-rpath,'@loader_path/libs'" }, gcc.getrunpathdirs(cfg, paths))
-	end
-
-	function suite.runpathdirs_onRelativeDir_bsd()
-		local paths = { "libs" }
-
-		system "bsd"
-		runpathdirs(paths)
-		prepare()
-
-		test.isequal({ "-Wl,-rpath,'$$ORIGIN/libs'", "-Wl,-z,origin" }, gcc.getrunpathdirs(cfg, paths))
-	end
-
-	function suite.runpathdirs_onAbsoluteDir()	
-		local paths = { "/usr/local/lib/mylibs" }
-		
-		runpathdirs(paths)
-		prepare()
-	
-		test.contains({ "-Wl,-rpath,'/usr/local/lib/mylibs'" }, gcc.getrunpathdirs(cfg, paths))
-	end
-
---
--- Check Info.plist embedding on Apple platforms.
---
-	function suite.onMacOSXInfoPlist()
-		system "MacOSX"
-		infoplist "./MyInfo.plist"
-
-		prepare()
-	
-		local actual = gcc.getsections(cfg)
-		local expected = "-Wl,-sectcreate,__TEXT,__info_plist,MyInfo.plist"
-		test.contains({expected}, actual)
-	end
-
-	function suite.notOnMacOSXInfoPlist()
-		system "Linux"
-		infoplist "./MyInfo.plist"
-
-		prepare()
-
-		local actual = gcc.getsections(cfg)
-		local notExpected = "-Wl,-sectcreate,__TEXT,__info_plist,MyInfo.plist"
-		test.excludes({notExpected}, actual)
-		--test.contains ("", "")
-		--test.contains ("", "")
-	end
-
-
-
---
--- Make sure unicode support is handled properly.
---
-
-	function suite.cflags_onUnicode_Windows()
-		system "Windows"
-		characterset "Unicode"
-		prepare()
-		test.contains({ "-D_UNICODE", "-DUNICODE", "-municode" }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onUnicode_Windows()
-		system "Windows"
-		characterset "Unicode"
-		prepare()
-		test.contains({ "-D_UNICODE", "-DUNICODE", "-municode" }, gcc.getcxxflags(cfg))
-	end
-
-	function suite.ldflags_onUnicode_Windows()
-		system "Windows"
-		characterset "Unicode"
-		prepare()
-		test.contains({ "-municode" }, gcc.getldflags(cfg))
-	end
-
-	function suite.cflags_onUnicode_NonWindows()
-		system "Linux"
-		characterset "Unicode"
-		prepare()
-		test.excludes({ "-D_UNICODE", "-DUNICODE", "-municode" }, gcc.getcflags(cfg))
-	end
-
-	function suite.cxxflags_onUnicode_NonWindows()
-		system "Linux"
-		characterset "Unicode"
-		prepare()
-		test.excludes({ "-D_UNICODE", "-DUNICODE", "-municode" }, gcc.getcxxflags(cfg))
-	end
-
-	function suite.ldflags_onUnicode_NonWindows()
-		system "Linux"
-		characterset "Unicode"
-		prepare()
-		test.excludes({ "-municode" }, gcc.getldflags(cfg))
 	end

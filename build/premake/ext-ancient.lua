@@ -18,35 +18,31 @@ project "ancient"
 		"../../include/ancient/src/**.hpp",
 		"../../include/ancient/src/**.cpp",
 	}
-	filter {}
-	if MPT_COMPILER_MSVC or MPT_COMPILER_CLANGCL then
+	filter { "action:vs*" }
 		buildoptions {
 			"/wd4251",
 			"/wd4275",
 		}
-	end
 	filter {}
-	if MPT_OS_WINDOWS then
-		filter {}
-		filter { "kind:SharedLib" }
-			defines { "ANCIENT_API_DECLSPEC_DLLEXPORT" }
-		filter {}
-	end
+	filter { "kind:SharedLib" }
+		defines { "ANCIENT_API_DECLSPEC_DLLEXPORT" }
 	filter {}
 
 function mpt_use_ancient ()
 	filter {}
-	dependencyincludedirs {
-		"../../include/ancient/api",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include/ancient/api",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include/ancient/api",
+		}
 	filter {}
-	if MPT_OS_WINDOWS then
-		filter {}
-		filter { "configurations:*Shared" }
-			defines { "ANCIENT_API_DECLSPEC_DLLIMPORT" }
-		filter { "not configurations:*Shared" }
-		filter {}
-	end
+	filter {}
+	filter { "configurations:*Shared" }
+		defines { "ANCIENT_API_DECLSPEC_DLLIMPORT" }
+	filter { "not configurations:*Shared" }
 	filter {}
 	links {
 		"ancient",

@@ -1,14 +1,13 @@
 --
 -- vs2005_dotnetbase.lua
 -- Generate a Visual Studio 2005+ .NET project.
--- Copyright (c) Jess Perkins and the Premake project
+-- Copyright (c) Jason Perkins and the Premake project
 --
 
 	local p = premake
 	p.vstudio.dotnetbase = {}
 
 	local vstudio = p.vstudio
-	local vs2005 = p.vstudio.vs2005
 	local dotnetbase  = p.vstudio.dotnetbase
 	local project = p.project
 	local config = p.config
@@ -57,7 +56,11 @@
 
 	function dotnetbase.projectElement(prj)
 		if dotnetbase.isNewFormatProject(prj) then
-			_p('<Project Sdk="%s">', dotnetbase.netcore.getsdk(prj))
+			if prj.flags.WPF then
+				_p('<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">')
+			else				
+				_p('<Project Sdk="Microsoft.NET.Sdk">')
+			end
 		else
 			local ver = ''
 			local action = p.action.current()
@@ -81,14 +84,7 @@
 		_p(1,'</PropertyGroup>')
 	end
 
---
--- Write the available configurations to have correct configuration mapping on vs2022 format and later.
---
-	function dotnetbase.projectConfigurations(prj)
-		if _ACTION >= "vs2022" and #prj.configurations > 0 then
-			_p(2, '<Configurations>%s</Configurations>', table.implode(prj.configurations, "", "", ";"))
-		end
-	end
+
 --
 -- Write out the settings for the project configurations.
 --
@@ -236,34 +232,12 @@
 			end
 		end
 
-		for cfg in project.eachconfig(prj) do
-			if #cfg.prebuildcommands > 0 or #cfg.postbuildcommands > 0 then
-				_p(1,'<PropertyGroup %s>', dotnetbase.condition(cfg))
-				output("Pre", cfg.prebuildcommands)
-				output("Post", cfg.postbuildcommands)
-				_p(1,'</PropertyGroup>')
-			end
-		end
-	end
-
---
--- Write out the additional props.
---
-
-	function dotnetbase.additionalProps(cfg)
-		local function recurseTableIfNeeded(tbl, tab_level)
-			for key, value in spairs(tbl) do
-				if (type(value) == "table") then
-					_p(tab_level, '<%s>', key)
-					recurseTableIfNeeded(value, tab_level + 1)
-					_p(tab_level, '</%s>', key)
-				else
-					_p(tab_level, '<%s>%s</%s>', key, vs2005.esc(value), key)
-				end
-			end
-		end
-		for i = 1, #cfg.vsprops do
-			recurseTableIfNeeded(cfg.vsprops[i], 2)
+		local cfg = project.getfirstconfig(prj)
+		if #cfg.prebuildcommands > 0 or #cfg.postbuildcommands > 0 then
+			_p(1,'<PropertyGroup>')
+			output("Pre", cfg.prebuildcommands)
+			output("Post", cfg.postbuildcommands)
+			_p(1,'</PropertyGroup>')
 		end
 	end
 
@@ -282,7 +256,7 @@
 			dotnetbase.allowUnsafeBlocks(cfg)
 		end
 
-		if p.hasFatalCompileWarnings(cfg.fatalwarnings) then
+		if cfg.flags.FatalCompileWarnings then
 			_p(2,'<TreatWarningsAsErrors>true</TreatWarningsAsErrors>')
 		end
 
@@ -454,12 +428,7 @@
 				local packageAPIInfo = vstudio.nuget2010.packageAPIInfo(prj, package)
 
 				local action = p.action.current()
-				local targetFramework = nil
-				if #cfg.dotnetframework > 0 then
-					targetFramework = cfg.dotnetframework[#cfg.dotnetframework]
-				else
-					targetFramework = action.vstudio.targetFramework
-				end
+				local targetFramework = cfg.dotnetframework or action.vstudio.targetFramework
 
 				local targetVersion = dotnetbase.makeVersionComparable(targetFramework)
 
@@ -729,7 +698,7 @@
 
 
 	function dotnetbase.projectTypeGuids(cfg)
-		if cfg.wpf == p.ON then
+		if cfg.flags.WPF then
 			_p(2,'<ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>')
 		end
 	end
@@ -759,14 +728,7 @@
 
 	function dotnetbase.targetFrameworkVersion(cfg)
 		local action = p.action.current()
-
-		local framework = nil
-		if #cfg.dotnetframework > 0 then
-			framework = cfg.dotnetframework[#cfg.dotnetframework]
-		else
-			framework = action.vstudio.targetFramework
-		end
-
+		local framework = cfg.dotnetframework or action.vstudio.targetFramework
 		if framework and not dotnetbase.isNewFormatProject(cfg) then
 			_p(2,'<TargetFrameworkVersion>v%s</TargetFrameworkVersion>', framework)
 		end
@@ -777,7 +739,6 @@
 			_p(2,'<LangVersion>%s</LangVersion>', cfg.csversion)
 		end
 	end
-
 
 	function dotnetbase.targetFrameworkProfile(cfg)
 		if _ACTION == "vs2010" then
@@ -793,23 +754,14 @@
 		end
 	end
 
-	function dotnetbase.documentationfile(cfg)
-		if cfg.documentationfile then
-			if _ACTION > "vs2015" and dotnetbase.isNewFormatProject(cfg) and cfg.documentationfile == true  then
-				_p(2,'<GenerateDocumentationFile>true</GenerateDocumentationFile>')
-			else
-				local documentationFile = iif(cfg.documentationfile ~= true, cfg.documentationfile, cfg.targetdir)
-				_p(2, string.format('<DocumentationFile>%s\\%s.xml</DocumentationFile>', vstudio.path(cfg, documentationFile),cfg.project.name))
-			end
-		end
-	end
-
 	function dotnetbase.isNewFormatProject(cfg)
-		local frameworks = cfg.dotnetframework
-		for _, currFramework in ipairs(frameworks) do
-			if currFramework:find('^net') ~= nil then
-				return true
-			end
+		local framework = cfg.dotnetframework
+		if not framework then
+			return false
+		end
+
+		if framework:find('^net') ~= nil then
+			return true
 		end
 
 		return false
@@ -817,26 +769,9 @@
 
 	function dotnetbase.netcore.targetFramework(cfg)
 		local action = p.action.current()
-
-		local frameworks = nil
-		if #cfg.dotnetframework > 0 then
-			frameworks = cfg.dotnetframework
-		else
-			targetFramework = action.vstudio.targetFramework
-			if targetFramework ~= nil then
-				frameworks = { [1] = targetFramework }
-			end
-
-		end
-
-		if frameworks ~= nil then
-			if dotnetbase.isNewFormatProject(cfg) then
-				if #frameworks > 1 then
-					_p(2, '<TargetFrameworks>%s</TargetFrameworks>', table.concat(frameworks, ";"))
-				else
-					_p(2, '<TargetFramework>%s</TargetFramework>', frameworks[1])
-				end
-			end
+		local framework = cfg.dotnetframework or action.vstudio.targetFramework
+		if framework and dotnetbase.isNewFormatProject(cfg) then
+			_p(2,'<TargetFramework>%s</TargetFramework>', framework)
 		end
 	end
 
@@ -844,59 +779,10 @@
 		_p(2,'<EnableDefaultCompileItems>%s</EnableDefaultCompileItems>', iif(cfg.enableDefaultCompileItems, "true", "false"))
 	end
 
-	function dotnetbase.netcore.enableImplicitUsings(cfg)
-		local types = {
-			Off = "false",
-			On = "true"
-		}
-
-		if _ACTION >= "vs2022" and dotnetbase.isNewFormatProject(cfg) and types[cfg.enableimplicitusings] then
-			_p(2,'<ImplicitUsings>%s</ImplicitUsings>', types[cfg.enableimplicitusings])
-		end
-	end
-
-	function dotnetbase.netcore.appManifest(cfg)
-		if cfg.appmanifest and string.len(cfg.appmanifest) > 0 then
-			_p(2,'<ApplicationManifest>%s</ApplicationManifest>', path.getrelative(cfg.project.location, cfg.appmanifest))
-		end
-	end
-
 	function dotnetbase.netcore.useWpf(cfg)
-		if cfg.wpf == p.ON then
+		if cfg.flags.WPF then
 			_p(2,'<UseWpf>true</UseWpf>')
 		end
-	end
-
-	function dotnetbase.netcore.getsdk(cfg)
-        local map = {
-			["Default"] = "Microsoft.NET.Sdk",
-            ["Web"] = "Microsoft.NET.Sdk.Web",
-            ["Razor"] = "Microsoft.NET.Sdk.Razor",
-            ["Worker"] = "Microsoft.NET.Sdk.Worker",
-            ["Blazor"] = "Microsoft.NET.Sdk.BlazorWebAssembly",
-            ["WindowsDesktop"] = "Microsoft.NET.Sdk.WindowsDesktop",
-            ["MSTest"] = "MSTest.Sdk",
-        }
-
-		local parts = nil
-
-		if cfg.dotnetsdk then
-			parts = cfg.dotnetsdk:explode("/", true, 1)
-		end
-
-		-- Auto-detect WindowsDesktop SDK if WPF is enabled
-		if not cfg.dotnetsdk and cfg.wpf == p.ON then
-			return map["WindowsDesktop"]
-		end
-
-		local sdk = (parts and #parts > 0 and parts[1]) or cfg.dotnetsdk
-		if not parts or #parts < 2 then
-			return map[sdk or "Default"]
-		elseif parts and #parts == 2 then
-			return string.format("%s/%s", map[parts[1]] or parts[1], parts[2])
-		end
-
-		return map["Default"]
 	end
 
 	function dotnetbase.allowUnsafeBlocks(cfg)

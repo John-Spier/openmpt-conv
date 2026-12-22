@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="build">
@@ -42,9 +42,6 @@
     </Filter>
     <Filter Include="src\mpt\check">
       <UniqueIdentifier>{7A65E07D-E625-5CB4-AF60-A5311BE0A090}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\mpt\chrono">
-      <UniqueIdentifier>{8569F439-7137-E83F-5ACB-58664638C4A4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\mpt\crc">
       <UniqueIdentifier>{94D615E1-008C-8ED6-8980-88ADF53485DA}</UniqueIdentifier>
@@ -94,9 +91,6 @@
     <Filter Include="src\mpt\io_file_adapter">
       <UniqueIdentifier>{93011107-FF38-599E-0843-BDC174F97F97}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\mpt\io_file_atomic">
-      <UniqueIdentifier>{2F089EF9-1B02-C74B-046F-5D5CF0072DB8}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\mpt\io_file_read">
       <UniqueIdentifier>{4E9E4D56-3A2D-D71F-E34B-EB1ACFB9E7C5}</UniqueIdentifier>
     </Filter>
@@ -121,12 +115,6 @@
     <Filter Include="src\mpt\osinfo">
       <UniqueIdentifier>{EA69B456-D637-A85C-BFCB-1883AB3884C1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\mpt\osinfo_hx">
-      <UniqueIdentifier>{A9BB4984-15D2-471A-5E49-D33BCA9E18A2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\mpt\osinfo_wine">
-      <UniqueIdentifier>{5C52AFBD-C8B3-8CCB-5121-D37DBD81C38A}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\mpt\out_of_memory">
       <UniqueIdentifier>{208F8479-8CFB-3F74-55EF-D7D1C11A62DC}</UniqueIdentifier>
     </Filter>
@@ -138,9 +126,6 @@
     </Filter>
     <Filter Include="src\mpt\path">
       <UniqueIdentifier>{4984D703-35E7-66A8-DE6C-9F5ECAAE322B}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\mpt\profiler">
-      <UniqueIdentifier>{1FFA2D82-0BF3-4CD4-3425-3259207D2CE0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\mpt\random">
       <UniqueIdentifier>{3DBF705C-298D-6462-1221-D588FE8D40C7}</UniqueIdentifier>
@@ -165,9 +150,6 @@
     </Filter>
     <Filter Include="src\mpt\test">
       <UniqueIdentifier>{BCC6D903-A829-69A8-51AF-A15E3DF1342B}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="src\mpt\textfile">
-      <UniqueIdentifier>{814B7A60-6D44-99B2-9676-7E3782CE78BE}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\mpt\uuid">
       <UniqueIdentifier>{D395DA03-BFF8-69A8-687E-A25E54C0352B}</UniqueIdentifier>
@@ -396,12 +378,6 @@
     <ClInclude Include="..\..\src\mpt\check\windows.hpp">
       <Filter>src\mpt\check</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\mpt\chrono\system_clock.hpp">
-      <Filter>src\mpt\chrono</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\chrono\unix_clock.hpp">
-      <Filter>src\mpt\chrono</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\mpt\crc\crc.hpp">
       <Filter>src\mpt\crc</Filter>
     </ClInclude>
@@ -555,9 +531,6 @@
     <ClInclude Include="..\..\src\mpt\io_file_adapter\fileadapter.hpp">
       <Filter>src\mpt\io_file_adapter</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\mpt\io_file_atomic\atomic_file.hpp">
-      <Filter>src\mpt\io_file_atomic</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\mpt\io_file_read\inputfile_filecursor.hpp">
       <Filter>src\mpt\io_file_read</Filter>
     </ClInclude>
@@ -642,20 +615,11 @@
     <ClInclude Include="..\..\src\mpt\osinfo\dos_version.hpp">
       <Filter>src\mpt\osinfo</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\mpt\osinfo\windows_hx_version.hpp">
-      <Filter>src\mpt\osinfo</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\mpt\osinfo\windows_version.hpp">
       <Filter>src\mpt\osinfo</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\mpt\osinfo\windows_wine_version.hpp">
       <Filter>src\mpt\osinfo</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\osinfo_hx\hx.hpp">
-      <Filter>src\mpt\osinfo_hx</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\osinfo_wine\wine.hpp">
-      <Filter>src\mpt\osinfo_wine</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\mpt\out_of_memory\out_of_memory.hpp">
       <Filter>src\mpt\out_of_memory</Filter>
@@ -683,33 +647,6 @@
     </ClInclude>
     <ClInclude Include="..\..\src\mpt\path\path.hpp">
       <Filter>src\mpt\path</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\profiler\clock.hpp">
-      <Filter>src\mpt\profiler</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\profiler\clock_base.hpp">
-      <Filter>src\mpt\profiler</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\profiler\clock_get_tick_count.hpp">
-      <Filter>src\mpt\profiler</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\profiler\clock_query_performance_counter.hpp">
-      <Filter>src\mpt\profiler</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\profiler\clock_std_chrono.hpp">
-      <Filter>src\mpt\profiler</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\profiler\clock_system.hpp">
-      <Filter>src\mpt\profiler</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\profiler\clock_tsc.hpp">
-      <Filter>src\mpt\profiler</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\profiler\frequency.hpp">
-      <Filter>src\mpt\profiler</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\mpt\profiler\profiler.hpp">
-      <Filter>src\mpt\profiler</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\mpt\random\any_engine.hpp">
       <Filter>src\mpt\random</Filter>
@@ -771,9 +708,6 @@
     <ClInclude Include="..\..\src\mpt\test\test_macros.hpp">
       <Filter>src\mpt\test</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\mpt\textfile\textfile.hpp">
-      <Filter>src\mpt\textfile</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\mpt\uuid\guid.hpp">
       <Filter>src\mpt\uuid</Filter>
     </ClInclude>
@@ -790,9 +724,6 @@
       <Filter>src\mpt\uuid_namespace</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\openmpt\all\BuildSettings.hpp">
-      <Filter>src\openmpt\all</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\openmpt\all\BuildSettingsCompiler.hpp">
       <Filter>src\openmpt\all</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\openmpt\all\PlatformFixes.hpp">
@@ -827,9 +758,6 @@
       <Filter>pluginBridge</Filter>
     </None>
     <None Include="..\vs\win10.manifest">
-      <Filter>build\vs</Filter>
-    </None>
-    <None Include="..\vs\win11-locale-legacy.manifest">
       <Filter>build\vs</Filter>
     </None>
   </ItemGroup>

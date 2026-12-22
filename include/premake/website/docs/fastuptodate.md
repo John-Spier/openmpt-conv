@@ -1,29 +1,24 @@
-Specifies whether or not Visual Studio should perform Fast Up To Date Checks before invoking MSBuild.
+fastuptodate - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-fastuptodate ("value")
+fastuptodate (value)
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Enable VS fast up to date checks |
-| Off   | Disable VS fast up to date checks |
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project configurations.
+The `project` scope.
 
 ### Availability ###
 
-Premake 5.0.0-beta1 or later for Visual Studio 2010+.
+Premake 5.0.0 beta 1 or later.
 
 ### Examples ###
 
 ```lua
-fastuptodate "On"
+fastuptodate (value)
 ```
 

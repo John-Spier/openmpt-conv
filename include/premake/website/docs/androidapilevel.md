@@ -1,4 +1,4 @@
-Specifies the target Android API level.
+androidapilevel - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
 androidapilevel (value)
@@ -6,19 +6,19 @@ androidapilevel (value)
 
 ### Parameters ###
 
-`value` is a number specifying the target Android API level.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-androidapilevel (21)
+androidapilevel (value)
 ```
 

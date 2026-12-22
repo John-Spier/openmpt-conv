@@ -10,20 +10,17 @@ removeunreferencedcodedata ("value")
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Enable removing of unreferenced COMDATs. |
-| Off   | Disable removing of unreferenced COMDATs. |
+`value` one of:
+* `on`  - Enables `RemoveUnreferencedCodeData`.
+* `off` - Disables `RemoveUnreferencedCodeData`.
 
 ### Applies To ###
 
-Workspace and project configurations.
+Workspaces and projects.
 
 ### Availability ###
 
-Premake 5.0.0-alpha16 or later in Visual Studio 2010+.
+Premake 5.0 alpha 16 or later.
 
 ### Examples ###
 

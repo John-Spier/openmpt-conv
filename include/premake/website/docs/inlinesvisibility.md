@@ -1,29 +1,27 @@
-Specifies the inline symbol visibility.
+inlinesvisibility - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-inlinesvisibility ("value")
+inlinesvisibility (value)
 ```
 
 ### Parameters ###
 
 `value` is one of:
 
-| Value | Description |
-|-------|-------------|
-| Default | Uses the default visibility |
-| Hidden | Inline symbols have hidden visibility |
+* `Default`: needs documentation
+* `Hidden`: needs documentation
 
 ## Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for GCC and Clang toolsets.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-inlinesvisibility "Hidden"
+inlinesvisibility (value)
 ```
 

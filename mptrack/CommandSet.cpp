@@ -958,17 +958,7 @@ static constexpr struct
 	{2121, kcPatternShrink, _T("Shrink Pattern")},
 	{2122, kcSampleToggleNormalLoop, _T("Toggle Loop")},
 	{2123, kcSampleToggleSustainLoop, _T("Toggle Sustain Loop")},
-	{2124, kcSampleSendSelectionToNew, _T("Send Selection to New Sample Slot")},
-	{2125, kcTreeViewMoveUp, _T("Move Item Up")},
-	{2126, kcTreeViewMoveDown, _T("Move Item Down")},
 	{2127, kcSampleSliceGrid, _T("Slice at grid") },
-	{2128, kcSampleNormalizeAll, _T("Normalize All Samples")},
-	{2129, kcSampleRemoveDCOffsetAll, _T("Remove DC Offset from All Samples")},
-	{2130, kcSampleResampleAll, _T("Resample All Samples")},
-	{2131, kcSample8BitAll, _T("Convert All Samples to 8-Bit")},
-	{2132, kcSampleStereo, _T("Convert to Stereo")},
-	{2133, kcPatternFontSizeIncrease, _T("Increase Font Size")},
-	{2134, kcPatternFontSizeDecrease, _T("Decrease Font Size")},
 };
 // clang-format on
 

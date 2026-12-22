@@ -61,14 +61,14 @@ public:
 	}
 
 public:
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr static result_type min() {
+	static MPT_CONSTEXPRINLINE result_type min() {
 		return static_cast<result_type>(0);
 	}
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr static result_type max() {
+	static MPT_CONSTEXPRINLINE result_type max() {
 		static_assert(((result_mask >> result_shift) << result_shift) == result_mask);
 		return static_cast<result_type>(result_mask >> result_shift);
 	}
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr static int result_bits() {
+	static MPT_CONSTEXPRINLINE int result_bits() {
 		static_assert(((static_cast<Tstate>(1) << result_bits_) - 1) == (result_mask >> result_shift));
 		return result_bits_;
 	}

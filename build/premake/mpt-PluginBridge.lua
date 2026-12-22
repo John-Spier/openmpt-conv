@@ -1,16 +1,9 @@
 
-include_dependency "../../build/premake/ext-vst.lua"
-
  project "PluginBridge"
   uuid "1A147336-891E-49AC-9EAD-A750599A224C"
   language "C++"
   vpaths { ["*"] = "../../" }
   mpt_kind "GUI"
-	mpt_locale "Legacy"
-
-	mpt_use_vst()
-	defines { "MPT_WITH_VST" }
-
   includedirs {
    "../../src",
    "../../common",
@@ -30,12 +23,8 @@ include_dependency "../../build/premake/ext-vst.lua"
    "../../common/versionNumber.h",
   }
 	excludes {
-		"../../src/mpt/filemode/**.cpp",
-		"../../src/mpt/filemode/**.hpp",
 		"../../src/mpt/main/**.cpp",
 		"../../src/mpt/main/**.hpp",
-		"../../src/mpt/terminal/**.cpp",
-		"../../src/mpt/terminal/**.hpp",
 		"../../src/openmpt/fileformat_base/**.cpp",
 		"../../src/openmpt/fileformat_base/**.hpp",
 		"../../src/openmpt/soundbase/**.cpp",
@@ -57,7 +46,8 @@ include_dependency "../../build/premake/ext-vst.lua"
 	}
   defines { "MODPLUG_TRACKER" }
   dpiawareness "None"
-	if _OPTIONS["windows-charset"] ~= "Unicode" then
+	characterset "Unicode"
+	if _OPTIONS["charset"] ~= "Unicode" then
 		defines { "MPT_CHECK_WINDOWS_IGNORE_WARNING_NO_UNICODE" }
 	end
   warnings "Extra"
@@ -68,7 +58,7 @@ include_dependency "../../build/premake/ext-vst.lua"
    targetsuffix "-amd64"
   filter { "architecture:ARM" }
    targetsuffix "-arm"
-  filter { "architecture:AARCH64" }
+  filter { "architecture:ARM64" }
    targetsuffix "-arm64"
   filter { "architecture:ARM64EC" }
    targetsuffix "-arm64ec"
@@ -78,11 +68,6 @@ include_dependency "../../build/premake/ext-vst.lua"
   language "C++"
   vpaths { ["*"] = "../../" }
   mpt_kind "GUI"
-	mpt_locale "Legacy"
-
-	mpt_use_vst()
-	defines { "MPT_WITH_VST" }
-
   includedirs {
    "../../src",
    "../../common",
@@ -102,12 +87,8 @@ include_dependency "../../build/premake/ext-vst.lua"
    "../../common/versionNumber.h",
   }
 	excludes {
-		"../../src/mpt/filemode/**.cpp",
-		"../../src/mpt/filemode/**.hpp",
 		"../../src/mpt/main/**.cpp",
 		"../../src/mpt/main/**.hpp",
-		"../../src/mpt/terminal/**.cpp",
-		"../../src/mpt/terminal/**.hpp",
 		"../../src/openmpt/fileformat_base/**.cpp",
 		"../../src/openmpt/fileformat_base/**.hpp",
 		"../../src/openmpt/soundbase/**.cpp",
@@ -130,15 +111,6 @@ include_dependency "../../build/premake/ext-vst.lua"
   defines { "MODPLUG_TRACKER" }
   dpiawareness "None"
   largeaddressaware ( false )
-	if MPT_BUILD_MSBUILD then
-		if MPT_MSVC_AT_LEAST(2026) or MPT_COMPILER_CLANGCL then
-			if MPT_WIN_AT_LEAST(MPT_WIN["11"]) then
-				segmentheap "Off"
-			else
-				segmentheap "Off"
-			end
-		end
-	end
 	filter {}
 	filter { "action:vs*", "architecture:x86" }
 		dataexecutionprevention "Off"
@@ -146,10 +118,11 @@ include_dependency "../../build/premake/ext-vst.lua"
 		dataexecutionprevention "Off"
 	filter { "action:vs*", "architecture:ARM" }
 		-- dataexecutionprevention "Off" -- not supported by windows loader on arm64
-	filter { "action:vs*", "architecture:AARCH64" }
+	filter { "action:vs*", "architecture:ARM64" }
 		-- dataexecutionprevention "Off" -- not supported by windows loader on arm64
 	filter {}
-	if _OPTIONS["windows-charset"] ~= "Unicode" then
+	characterset "Unicode"
+	if _OPTIONS["charset"] ~= "Unicode" then
 		defines { "MPT_CHECK_WINDOWS_IGNORE_WARNING_NO_UNICODE" }
 	end
   warnings "Extra"
@@ -160,7 +133,7 @@ include_dependency "../../build/premake/ext-vst.lua"
    targetsuffix "-amd64"
   filter { "architecture:ARM" }
    targetsuffix "-arm"
-  filter { "architecture:AARCH64" }
+  filter { "architecture:ARM64" }
    targetsuffix "-arm64"
   filter { "architecture:ARM64EC" }
    targetsuffix "-arm64ec"
@@ -168,7 +141,7 @@ include_dependency "../../build/premake/ext-vst.lua"
 	filter {}
 	filter { "action:vs*", "architecture:x86_64" }
 		linkoptions { "/HIGHENTROPYVA:NO" }
-	filter { "action:vs*", "architecture:AARCH64" }
+	filter { "action:vs*", "architecture:ARM64" }
 		linkoptions { "/HIGHENTROPYVA:NO" }
 	filter { "action:vs*", "architecture:ARM64EC" }
 		linkoptions { "/HIGHENTROPYVA:NO" }

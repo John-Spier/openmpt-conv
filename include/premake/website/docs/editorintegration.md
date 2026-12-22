@@ -4,17 +4,14 @@ There is a plugin that allows re-execution of the premake step from within Visua
 https://github.com/tvandijck/PremakeExtension
 
 ```lua
-editorintegration ("value")
+editorintegration "value"
 ```
+
+If no value is set for a configuration, the toolset's default setting (usually "Off") will be used.
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Allow editor integration functionality with Premake. |
-| Off   | Disallow editor integration functionality with Premake. |
+`value` is a boolean value, i.e. "On" or "Off".
 
 ### Applies To ###
 
@@ -22,7 +19,7 @@ Workspace configurations.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later for Visual Studio until 2026.
+Premake 5.0 or later.
 
 ### Examples ###
 

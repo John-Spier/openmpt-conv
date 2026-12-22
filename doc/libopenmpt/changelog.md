@@ -5,24 +5,197 @@ Changelog {#changelog}
 For fully detailed change log, please see the source repository directly. This
 is just a high-level summary.
 
-### libopenmpt 0.9.0-pre
+### libopenmpt 0.8.11-pre
 
- *  [**New**] libopenmpt: New APIs for retrieving the sequence (order list) to
-    which the currently playing subsong belongs:
-    `openmpt::module::get_current sequence()` (C++) and
-    `openmpt_module_get_current_sequence()` (C).
- *  [**New**] `Makefile` now suports `CACHE=1` with `OPTIMIZE_LTO=1`, enabling
-    LTO caching.
+ *  [**Sec**] MO3: When building with libvorbis, shared OGG sample headers could
+    lead to a vector out-of-bounds read by one item (r26143, r26181, r26226).
+ *  [**Sec**] MO3, OXM: Potential crash due to inconsistent state in libvorbis
+    when reading malformed Vorbis samples (r26231).
+ *  [**Sec**] MED: Possible crash due to out-of-bounds read with MED arpeggio
+    after switching to a new instrument with tone portamento (r26174).
+ *  [**Sec**] Possible crash due to division-by-zero when trying to play a
+    malicious MPTM file with extremely high ticks per row count (r26237).
+ *  [**Sec**] The SymMOD Echo DSP plugin could cause potential out-of-bounds
+    reads and writes when using an extremely small (close to 0)
+    `play.tempo_factor` ctl value (r26322).
+ *  [**Sec**] The DMO Echo DSP plugin could cause potential out-of-bounds reads
+    and writes when requesting an extremely high (> 2 GHz) output sample rate
+    (r26325).
 
- *  [**Change**] in_openmpt: We now provide a separate `in_openmpt_wa2.dll`
-    which is compatible with Winamp 2 for all build variants in the `Winamp2/`
-    folder. The folder for the modern `in_openmpt.dll` which requires Winamp 5
-    is renamed to `Winamp5/`.
+ *  [**New**] `Makefile` now supports OpenIndiana.
 
- *  libopenmpt now always uses architecture-specific SIMD intrinsics when
-    available. This currently only enables the SSE2 implementation for Reverb.
- *  openmpt123: Bigger than 80x25 text modes are now supported on DOS.
- *  openmpt123: openmpt123.exe now has an application icon.
+ *  Volume column tone portamento effect memory was not applied properly during
+    seeking, causing notes to play at the wrong pitch when resuming playback.
+ *  AMS: A shadow instrument reference to an instrument after some other
+    sample-less instrument caused the wrong sample data to be copied.
+ *  IT: When changing between samples within a multisampled instrument using a
+    note without instrument number, the global volume of the new sample was not
+    applied.
+ *  MDL: Pattern names were not imported properly in early MDL files.
+ *  UNIC: Order list length was incorrect for modules where the pattern count
+    and order list length didn't match up.
+ *  STK: Improve detection heuristics for command 0 arpeggio. Fixes
+    "This is Funk" by Future Freak, and various other files.
+ *  XM: Detect files saved with UNMO3 and IT2XM, which were previously
+    identified as saved with ModPlug Tracker. Fixes playback of zabutom's
+    "where do i start" (MO3 extracted from iHyper musicdisk, converted to XM)
+    in particular on the last pattern.
+ *  XM: Better emulation of FT2's period clamping / wrap-around behaviour with
+    Portamento Down effects.
+ *  Various small improvements to reduce CPU time and memory consumption with
+    some malformed files in several formats.
+
+ *  zlib: Update to v1.4 (2026-11-05).
+ *  mpg123: Update to v1.34.1 (2026-12-04).
+ *  minimp3: Update to commit a86cb039a949337a271c7a342a73b3392628a882
+    (2026-12-13).
+ *  stb_vorbis: Update to v1.25 (2026-11-19).
+
+### libopenmpt 0.8.10 (2026-10-31)
+
+ *  [**Sec**] SymMOD: Potential divison by 0 when trying to decode an embedded
+    IMA ADPCM WAV sample claiming to contain 0 audio channels (r25831).
+
+ *  [**Bug**] SymMOD: It was possible that a fact chunk of an embedded WAV file
+    claimed an impossibly big sample length for an IMA ADPCM sample, causing
+    unnecessarily large memory allocations.
+
+ *  Volume column portamento effect memory was not updated properly during
+    seeking, causing notes to continue playing at the wrong pitch.
+
+### libopenmpt 0.8.9 (2026-08-19)
+
+ *  [**Sec**] Possible heap out-of-bounds write when loading SymMOD files
+    containing WAV IMA ADPCM samples (r25623, r25645). See also
+    <https://github.com/OpenMPT/openmpt/security/advisories/GHSA-fxf7-wc37-p2cx>
+    . Found by [Tristan Madani](https://github.com/TristanInSec).
+ *  [**Sec**] Possible heap out-of-bounds read when loading custom tunings from
+    MPTM files (r25609, r25615).
+
+### libopenmpt 0.8.8 (2026-08-15)
+
+ *  IT: Due to an Impulse Tracker bug in Compatible Gxx mode, Envelope Carry may
+    not resume the envelope from the correct position when there is both an
+    instrument number and tone portamento next to a note.
+ *  XM: NitroTracker ignores instrument numbers where there is no note next to
+    them, so they are no longer imported. Fixes various NitroTracker-made XMs
+    such as notominous-a19.xm.
+ *  STK: Loosen heuristics a bit to allow STK.CRB-GreatMuzaxs6 to load.
+ *  GT2: Loading file versions 6 and later was broken since libopenmpt 0.8.0.
+
+ *  mpg123: Update to v1.33.7 (2026-08-03).
+ *  miniz: Update to v3.1.2 (2026-07-01).
+ *  pugixml: Update to v1.16 (2026-06-16).
+
+### libopenmpt 0.8.7 (2026-05-17)
+
+ *  ULT: Sustain loops were stopped after a portamento.
+
+ *  mpg123: Update to v1.33.5 (2026-04-25).
+
+### libopenmpt 0.8.6 (2026-03-24)
+
+ *  [**Sec**] The security fix in libopenmpt 0.8.5 (r25042) was incomplete,
+    causing a regression when playing short looped ("chip") samples (r25084).
+
+ *  mpg123: Update to v1.33.4 (2025-12-20).
+
+### libopenmpt 0.8.5 (2026-03-22)
+
+ *  [**Sec**] Possible out-of-bounds sample data read in a specific combination
+    of reverse sample playback + offset past sample loop. (r25042).
+
+ *  MOD: ProTracker arpeggio wrapraound results in an effective period of 65536
+    on Paula, not pausing the sample entirely.
+ *  ULT: Loop points were incorrectly limited for 16-bit samples.
+
+ *  zlib: Update to v1.3.2 (2026-02-17).
+ *  miniz: Update to v3.1.1 (2026-02-03).
+
+### libopenmpt 0.8.4 (2025-12-14)
+
+ *  [**Bug**] openmpt123: libsndfile float32 output was broken since 0.8.1.
+ *  [**Bug**] `build/download_externals.txt` was missing from `makefile` and
+    `msvc` source archives.
+
+ *  PT36: Some MODs with samples larger than 64k inside PT36 containers were not
+    read correctly.
+ *  IT: Files are no longer interpreted as ModPlug-made (thus disabling all
+    compatibility settings) just because instrument extensions are found (no
+    such files are currently known to exist in the wild).
+
+ *  mpg123: Update to v1.33.3 (2025-10-05).
+ *  miniz: Update to v3.1.0 (2025-09-21).
+ *  minimp3: Update to fork
+    <https://github.com/manxorist/minimp3/releases/tag/openmpt-2025-11-07-v5>
+    commit ec51f21ef59ecf6d87bdcb028fe8f76fe761e0fe (2025-11-07).
+
+### libopenmpt 0.8.3 (2025-09-06)
+
+ *  [**Bug**] libopenmpt is now compatible with most non-standard builds of
+    libmpg123 which do not by default output signed 16bit PCM.
+ *  [**Bug**] openmpt123: Pausing playback using the space key did not work
+    since 0.8.0.
+ *  [**Bug**] Windows 10 binaries wrongly targeted Windows 11 22H2. They now
+    target Windows 10 2004.
+ *  [**Bug**] in_openmpt: in_openmpt for Windows XP or later did not ever work
+    in Winamp 2.x. We now provide a build specifically for Winamp 2.x in the
+    `Winamp2/` folder inside the `retro.winxp` package. The `retro.win98` build
+    was not affected.
+
+ *  [**Change**] in_openmpt: Modern and legacy builds of in_openmpt now
+    officially only support Winamp 5.x.
+
+ *  IT: Even when the filter cutoff envelope is stopped before its first tick is
+    applied, the filter should still be activated.
+
+ *  mpg123: Update to v1.33.2 (2025-08-05).
+
+### libopenmpt 0.8.2 (2025-07-19)
+
+ *  [**Sec**] Possible out-of-bounds sample data read in a specific combination
+    of reverse sample playback + offset past sample loop. (r23711).
+
+ *  [**Bug**] Fixed pre-C++20 undefined behaviour due to left-shifting negative
+    integer values.
+
+ *  [**New**] `Makefile` now supports DragonFly BSD.
+
+ *  openmpt123: FLAC multithreaded encoding has been enabled for Windows builds
+    (<https://github.com/xiph/flac/pull/822/>).
+
+ *  Since libopenmpt 0.8.0, swapping between samples on the rear channels could
+    introduce a click on the front channels.
+ *  IT: Volume column slides no longer propagate their effect memory to the
+    regular effect column volume slides.
+ *  FC: Allow files with a sequence size of 0 to load (fixes a broken copy of
+    cult.smod).
+
+ *  ogg: Update to v1.3.6 (2025-06-16).
+
+### libopenmpt 0.8.1 (2025-06-14)
+
+ *  [**Bug**] Work-around broken user locale support on Haiku by always assuming
+    UTF8.
+ *  [**Bug**] libopenmpt_test did not build from the MSVC source packages.
+ *  [**Bug**] openmpt123: Allow for converting to libsndfile formats which list
+    the file extension only in the subformat (i.e. MP3 with libsndfile 1.1.0 or
+    later).
+
+ *  [**Change**] `TCB` was added to the list of supported file extensions.
+    ModLand and Fujiology use this extension for TCB Tracker modules, instead of
+    the canonical `MOD` extension.
+
+ *  IT: Fixed various interactions between Note Cut effect and portamentos.
+ *  MED: When triggering a synth note with a Synth Jump command on the same row,
+    the initial speed command was not executed.
+ *  S3M: Old ModPlug Tracker versions allowed to use the 28th character of
+    sample names to be used. Such sample names are now read correctly again.
+
+ *  Building with libmpg123 1.33.0 in PORTABLE_API mode now works.
+
+ *  mpg123: Update to v1.33.0 (2025-06-07).
+ *  miniz: Update to v3.0.2 (2023-01-15).
 
 ### libopenmpt 0.8.0 (2025-05-31)
 

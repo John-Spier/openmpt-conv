@@ -11,6 +11,8 @@
 
 #include "stdafx.h"
 
+#ifndef NO_PLUGINS
+
 #include "SelectPluginDialog.h"
 #include "FileDialog.h"
 #include "FolderScanner.h"
@@ -300,7 +302,7 @@ BOOL CSelectPluginDlg::PreTranslateMessage(MSG *pMsg)
 void CSelectPluginDlg::OnNameFilterChanged()
 {
 	// Update name filter text
-	m_nameFilter = mpt::ToUnicode(mpt::ToLowerCaseLocale(GetWindowTextString(*GetDlgItem(IDC_NAMEFILTER))));
+	m_nameFilter = mpt::ToLowerCase(GetWindowTextUnicode(*GetDlgItem(IDC_NAMEFILTER)));
 
 	UpdatePluginsList();
 }
@@ -376,7 +378,7 @@ void CSelectPluginDlg::UpdatePluginsList(const VSTPluginLib *forceSelect)
 				bool matches = false;
 				// Search in plugin names
 				{
-					mpt::ustring displayName = mpt::ToLowerCaseLocale(plug.libraryName.ToUnicode());
+					mpt::ustring displayName = mpt::ToLowerCase(plug.libraryName.ToUnicode());
 					if(displayName.find(m_nameFilter, 0) != displayName.npos)
 					{
 						matches = true;
@@ -385,7 +387,7 @@ void CSelectPluginDlg::UpdatePluginsList(const VSTPluginLib *forceSelect)
 				// Search in plugin tags
 				if(!matches)
 				{
-					mpt::ustring tags = mpt::ToLowerCaseLocale(plug.tags);
+					mpt::ustring tags = mpt::ToLowerCase(plug.tags);
 					for(const auto &tag : currentTags)
 					{
 						if(!tag.empty() && tags.find(tag, 0) != tags.npos)
@@ -398,7 +400,7 @@ void CSelectPluginDlg::UpdatePluginsList(const VSTPluginLib *forceSelect)
 				// Search in plugin vendors
 				if(!matches)
 				{
-					mpt::ustring vendor = mpt::ToUnicode(mpt::ToLowerCaseLocale(plug.vendor));
+					mpt::ustring vendor = mpt::ToLowerCase(mpt::ToUnicode(plug.vendor));
 					if(vendor.find(m_nameFilter, 0) != vendor.npos)
 					{
 						matches = true;
@@ -874,9 +876,11 @@ void CSelectPluginDlg::OnPluginTagsChanged()
 	VSTPluginLib *plug = GetSelectedPlugin();
 	if (plug)
 	{
-		plug->tags = mpt::ToUnicode(GetWindowTextString(*GetDlgItem(IDC_PLUGINTAGS)));
+		plug->tags = GetWindowTextUnicode(*GetDlgItem(IDC_PLUGINTAGS));
 	}
 }
 
 
 OPENMPT_NAMESPACE_END
+
+#endif // NO_PLUGINS

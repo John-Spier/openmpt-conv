@@ -38,25 +38,9 @@ else ifeq ($(NDK_MAJOR),27)
 # clang 18
 LOCAL_CFLAGS   += -std=c23
 LOCAL_CPPFLAGS += -std=c++23
-else ifeq ($(NDK_MAJOR),28)
-# clang 19
-LOCAL_CFLAGS   += -std=c23
-LOCAL_CPPFLAGS += -std=c++23
-else ifeq ($(NDK_MAJOR),29)
-# clang 21
-LOCAL_CFLAGS   += -std=c23
-LOCAL_CPPFLAGS += -std=c++23
-else ifeq ($(NDK_MAJOR),30)
-# clang 21
-LOCAL_CFLAGS   += -std=c23
-LOCAL_CPPFLAGS += -std=c++23
-else ifeq ($(NDK_MAJOR),31)
-# clang 23
-LOCAL_CFLAGS   += -std=c23
-LOCAL_CPPFLAGS += -std=c++26
 else
 LOCAL_CFLAGS   += -std=c23
-LOCAL_CPPFLAGS += -std=c++26
+LOCAL_CPPFLAGS += -std=c++23
 endif
 endif
 
@@ -198,7 +182,6 @@ LOCAL_SRC_FILES += \
 	soundlib/Load_mt2.cpp \
 	soundlib/Load_mtm.cpp \
 	soundlib/Load_mus_km.cpp \
-	soundlib/Load_nru.cpp \
 	soundlib/Load_okt.cpp \
 	soundlib/Load_plm.cpp \
 	soundlib/Load_psm.cpp \
@@ -208,7 +191,6 @@ LOCAL_SRC_FILES += \
 	soundlib/Load_rtm.cpp \
 	soundlib/Load_s3m.cpp \
 	soundlib/Load_sfx.cpp \
-	soundlib/Load_ss.cpp \
 	soundlib/Load_stk.cpp \
 	soundlib/Load_stm.cpp \
 	soundlib/Load_stp.cpp \

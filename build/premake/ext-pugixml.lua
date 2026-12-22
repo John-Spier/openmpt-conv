@@ -18,25 +18,24 @@
    "../../include/pugixml/src/pugiconfig.hpp",
    "../../include/pugixml/src/pugixml.hpp",
   }
-	filter {}
-	if MPT_COMPILER_MSVC or MPT_COMPILER_CLANGCL then
-		buildoptions { "/wd6054", "/wd28182" } -- /analyze
-	end
-	filter {}
+  filter { "action:vs*" }
+    buildoptions { "/wd6054", "/wd28182" } -- /analyze
+  filter {}
 
 function mpt_use_pugixml ()
 	filter {}
-	dependencyincludedirs {
-		"../../include/pugixml/src",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include/pugixml/src",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include/pugixml/src",
+		}
 	filter {}
-	if MPT_OS_WINDOWS then
-		filter {}
-		filter { "configurations:*Shared" }
-			defines { "PUGIXML_API=__declspec(dllimport)" }
-		filter { "not configurations:*Shared" }
-		filter {}
-	end
+	filter { "configurations:*Shared" }
+		defines { "PUGIXML_API=__declspec(dllimport)" }
+	filter { "not configurations:*Shared" }
 	filter {}
 	links {
 		"pugixml",

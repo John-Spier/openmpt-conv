@@ -1,3 +1,7 @@
+---
+title: embedAndSign
+---
+
 Sets value of the *Embed* field in Xcode under *Frameworks, Libraries, and Embedded Content* to **Embed & Sign**
 
 This results in the framework being copied into the built app bundle during the *Embed Libraries* build phase and signed.
@@ -12,18 +16,18 @@ embedAndSign "SDL2.framework"
 
 ## Applies To ###
 
-Project configurations for XCode.
+The `config` scope. Only applies to Xcode projects.
 
 ### Availability ###
 
-Premake 5.0.0-beta1 or later.
+Premake 5.0.0 beta 1 or later.
 
 ### Examples ###
 
 ```lua
 embedAndSign {
 	"SDL2.framework",
-	"Another.framework"
+	"Another.framework"   
 }
 ```
 

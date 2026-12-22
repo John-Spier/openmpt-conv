@@ -1,7 +1,7 @@
 
 function mpt_use_nlohmannjson ()
 	filter {}
-	dependencyincludedirs {
+	includedirs {
 		"../../include/nlohmann-json/include",
 	}
 	files {

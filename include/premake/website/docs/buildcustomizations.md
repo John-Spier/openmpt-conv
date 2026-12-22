@@ -1,24 +1,24 @@
 Imports custom .props files for Visual Studio.
 
 ```lua
-buildcustomizations { "values" }
+buildcustomizations { "string" }
 ```
 
 ### Parameters ###
 
-`values` - Custom property files to use include in project.
+`value` - needs documentation.
 
 ### Applies To ###
 
-Project configurations.
+The `project` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha12 or later for Visual Studio.
+Premake 5.0.0 alpha 12 or later.
 
 ### Examples ###
 
 ```lua
-buildcustomizations { "MyProps" }
+buildcustomizations { "string" }
 ```
 

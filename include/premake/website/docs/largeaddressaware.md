@@ -1,29 +1,26 @@
-Specifies to the linker that the 32 bit application can handle addresses larger than 2GB.
+largeaddressaware
 
 ```lua
-largeaddressaware ("value")
+largeaddressaware "value"
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Linker allows handling of addresses greater than 2GB |
-| Off   | Linker disallows handling of addresses greater than 2GB |
+`value` one of:
+* `on`  - needs documentation.
+* `off` - needs documentation.
 
 ### Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha12 or later for Visual Studio.
+Premake 5.0.0 alpha 12 or later.
 
 ### Examples ###
 
 ```lua
-largeaddressaware "Off"
+largeaddressaware "value"
 ```
 

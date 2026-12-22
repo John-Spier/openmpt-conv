@@ -17,9 +17,9 @@
 	filter { "platforms:arm" }
 		system "Windows"
 		architecture "ARM"
-	filter { "platforms:ARM64" }
+	filter { "platforms:arm64" }
 		system "Windows"
-		architecture "AARCH64"
+		architecture "ARM64"
 	filter { "platforms:arm64ec" }
 		system "Windows"
 		architecture "ARM64EC"
@@ -49,102 +49,71 @@
 			kind "StaticLib"
 		elseif mykind == "GUI" then
 			kind "WindowedApp"
-		elseif mykind == "Console" then
-			kind "ConsoleApp"
-		else
-			-- nothing
-		end
-		if mykind == "GUI" or mykind == "Console" then
-			if MPT_WIN_AT_LEAST(MPT_WIN["11"]) then
+			if _OPTIONS["windows-version"] == "win10" then
 				files {
 					"../../build/vs/win10.manifest",
 				}
-			elseif MPT_WIN_AT_LEAST(MPT_WIN["10"]) then
-				files {
-					"../../build/vs/win10.manifest",
-				}
-			elseif MPT_WIN_AT_LEAST(MPT_WIN["81"]) then
+			elseif  _OPTIONS["windows-version"] == "win81" then
 				files {
 					"../../build/vs/win81.manifest",
 				}
-			elseif MPT_WIN_AT_LEAST(MPT_WIN["8"]) then
+			elseif  _OPTIONS["windows-version"] == "win8" then
 				files {
 					"../../build/vs/win8.manifest",
 				}
-			elseif MPT_WIN_AT_LEAST(MPT_WIN["7"]) then
+			elseif  _OPTIONS["windows-version"] == "win7" then
 				files {
 					"../../build/vs/win7.manifest",
 				}
-			else
-				-- nothing
 			end
-		end
-		filter {}
-		filter { "kind:ConsoleApp" }
-			if MPT_BUILD_MSBUILD then
-				linkoptions { "/SUBSYSTEM:CONSOLE," .. string.format("%d", (MPT_WIN_VERSION >> 24) & 0xff) .. "." .. string.format("%d", (MPT_WIN_VERSION >> 16) & 0xff) }
-			end
-		filter {}
-		filter { "kind:WindowedApp" }
-			if MPT_BUILD_MSBUILD then
-				linkoptions { "/SUBSYSTEM:WINDOWS," .. string.format("%d", (MPT_WIN_VERSION >> 24) & 0xff) .. "." .. string.format("%d", (MPT_WIN_VERSION >> 16) & 0xff) }
-			end
-		filter {}
-	end
-	
-	function mpt_locale(locale)
-		if MPT_MSVC_AT_LEAST(2019) or MPT_CLANGCL_AT_LEAST(2019) then
-			if locale == "UTF8" then
+		elseif mykind == "Console" then
+			kind "ConsoleApp"
+			if _OPTIONS["windows-version"] == "win10" then
 				files {
-					"../../build/vs/win10-locale-utf8.manifest",
+					"../../build/vs/win10.manifest",
+				}
+			elseif  _OPTIONS["windows-version"] == "win81" then
+				files {
+					"../../build/vs/win81.manifest",
+				}
+			elseif  _OPTIONS["windows-version"] == "win8" then
+				files {
+					"../../build/vs/win8.manifest",
+				}
+			elseif  _OPTIONS["windows-version"] == "win7" then
+				files {
+					"../../build/vs/win7.manifest",
 				}
 			end
-			if locale == "Legacy" then
-				files {
-					"../../build/vs/win11-locale-legacy.manifest",
-				}
-			end
+		else
+			-- nothing
 		end
 	end
 
 	filter {}
-	filter { "platforms:x86" }
-		objdir ( "../../build/obj/" .. mpt_projectpathname .. "/" .. "%{prj.name}" .. "/" .. "x86" .. "/" .. "%{cfg.buildcfg}" )
-	filter {}
-	filter { "platforms:x86_64" }
-		objdir ( "../../build/obj/" .. mpt_projectpathname .. "/" .. "%{prj.name}" .. "/" .. "x86_64" .. "/" .. "%{cfg.buildcfg}" )
-	filter {}
-	filter { "platforms:arm" }
-		objdir ( "../../build/obj/" .. mpt_projectpathname .. "/" .. "%{prj.name}" .. "/" .. "arm" .. "/" .. "%{cfg.buildcfg}" )
-	filter {}
-	filter { "platforms:ARM64" }
-		objdir ( "../../build/obj/" .. mpt_projectpathname .. "/" .. "%{prj.name}" .. "/" .. "arm64" .. "/" .. "%{cfg.buildcfg}" )
-	filter {}
-	filter { "platforms:arm64ec" }
-		objdir ( "../../build/obj/" .. mpt_projectpathname .. "/" .. "%{prj.name}" .. "/" .. "arm64ec" .. "/" .. "%{cfg.buildcfg}" )
+		objdir ( "../../build/obj/" .. mpt_projectpathname .. "/" .. "%{prj.name}" )
 	filter {}
 
 	filter {}
-		if MPT_BUILD_MSBUILD and MPT_COMPILER_CLANGCL then
+		if _OPTIONS["clang"] then
 			toolset "clang"
 		end
-		if _OPTIONS["preview-compiler"] then
-			previewcompiler "On"
-		end
 	filter {}
 
 	filter {}
-		if MPT_WIN_BEFORE(MPT_WIN["VISTA"]) then
-			filter {}
-			filter { "action:vs*" }
+		if _OPTIONS["windows-version"] == "winxp" then
+			if _ACTION == "vs2017" then
 				toolset "v141_xp"
+			end
+			defines { "MPT_BUILD_RETRO" }
+			filter { "action:vs*" }
 				buildoptions { "/Zc:threadSafeInit-" }
 			filter {}
 		end
 	filter {}
 
 	filter {}
-		characterset ( _OPTIONS["windows-charset"] )
+		characterset ( _OPTIONS["charset"] )
 		largeaddressaware ( true )
 	filter {}
 
@@ -154,40 +123,28 @@
 		cppdialect "C++17"
 	filter { "action:vs*", "language:C++", "action:vs2019" }
 		cppdialect "C++17"
-	filter { "action:vs*", "language:C++", "action:vs2022" }
+	filter { "action:vs*", "language:C++", "not action:vs2017", "not action:vs2019" }
 		cppdialect "C++20"
-	filter { "action:vs*", "language:C++", "not action:vs2017", "not action:vs2019", "not action:vs2022" }
-		if MPT_COMPILER_CLANGCL then
-			cppdialect "C++20"
-		else
-			cppdialect "C++23"
-		end
 	filter { "action:vs*", "action:vs2017" }
-		if MPT_WIN_AT_LEAST(MPT_WIN["10"]) then
+		if _OPTIONS["windows-version"] == "win10" then
 			conformancemode "On"
 		end
 	filter { "action:vs*", "action:vs2017" }
 		defines { "MPT_CHECK_CXX_IGNORE_PREPROCESSOR" }
 	filter { "action:vs*", "not action:vs2017" }
-		usestandardpreprocessor "On"
+		preprocessor "Standard"
 		conformancemode "On"
+	filter { "not action:vs*", "language:C++" }
+		buildoptions { "-std=c++17" }
+	filter { "not action:vs*", "language:C" }
+		buildoptions { "-std=c17" }
 	filter {}
 
 	filter {}
-	if MPT_BUILD_MSBUILD then
-		if MPT_COMPILER_MSVC and MPT_WIN_AT_LEAST(MPT_WIN["7"]) and not MPT_OS_WINDOWS_WINRT then
+	filter { "action:vs*" }
+		if not _OPTIONS["clang"] and _OPTIONS["windows-version"] ~= "winxp" and _OPTIONS["windows-family"] ~= "uwp" then
 			spectremitigations "On"
 		end
-	end
-	if MPT_BUILD_MSBUILD then
-		if MPT_MSVC_AT_LEAST(2026) or MPT_COMPILER_CLANGCL then
-			if MPT_WIN_AT_LEAST(MPT_WIN["11"]) then
-				segmentheap "On"
-			else
-				segmentheap "Off"
-			end
-		end
-	end
 	filter {}
 	filter { "action:vs*", "architecture:x86" }
 		resdefines { "VER_ARCHNAME=\"x86\"" }
@@ -195,101 +152,86 @@
 		resdefines { "VER_ARCHNAME=\"amd64\"" }
 	filter { "action:vs*", "architecture:ARM" }
 		resdefines { "VER_ARCHNAME=\"arm\"" }
-	filter { "action:vs*", "architecture:AARCH64" }
+	filter { "action:vs*", "architecture:ARM64" }
 		resdefines { "VER_ARCHNAME=\"arm64\"" }
 	filter { "action:vs*", "architecture:ARM64EC" }
 		resdefines { "VER_ARCHNAME=\"arm64ec\"" }
 	filter {}
 
-	filter {}
-	filter { "kind:StaticLib", "platforms:x86" }
-		targetdir ( "../../build/lib/" .. mpt_projectpathname .. "/x86/%{cfg.buildcfg}" )
-	filter {}
-	filter { "kind:StaticLib", "platforms:x86_64" }
-		targetdir ( "../../build/lib/" .. mpt_projectpathname .. "/x86_64/%{cfg.buildcfg}" )
-	filter {}
-	filter { "kind:StaticLib", "platforms:arm" }
-		targetdir ( "../../build/lib/" .. mpt_projectpathname .. "/ARM/%{cfg.buildcfg}" )
-	filter {}
-	filter { "kind:StaticLib", "platforms:ARM64" }
-		targetdir ( "../../build/lib/" .. mpt_projectpathname .. "/ARM64/%{cfg.buildcfg}" )
-	filter {}
-	filter { "kind:StaticLib", "platforms:arm64ec" }
-		targetdir ( "../../build/lib/" .. mpt_projectpathname .. "/ARM64EC/%{cfg.buildcfg}" )
-	filter {}
-	filter {}
-
+  filter { "kind:StaticLib" }
+	targetdir ( "../../build/lib/" .. mpt_projectpathname .. "/%{cfg.architecture}/%{cfg.buildcfg}" )
+  	
   filter { "kind:not StaticLib", "configurations:Debug", "architecture:x86" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/x86" )
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/x86" )
   filter { "kind:not StaticLib", "configurations:DebugShared", "architecture:x86" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/x86" )
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/x86" )
   filter { "kind:not StaticLib", "configurations:Checked", "architecture:x86" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/x86" )
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/x86" )
   filter { "kind:not StaticLib", "configurations:CheckedShared", "architecture:x86" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/x86" )
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/x86" )
   filter { "kind:not StaticLib", "configurations:Release", "architecture:x86" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/x86" )
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/x86" )
   filter { "kind:not StaticLib", "configurations:ReleaseShared", "architecture:x86" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/x86" )
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/x86" )
   filter { "kind:not StaticLib", "configurations:Debug", "architecture:x86_64" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/amd64" )
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/amd64" )
   filter { "kind:not StaticLib", "configurations:DebugShared", "architecture:x86_64" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/amd64" )
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/amd64" )
   filter { "kind:not StaticLib", "configurations:Checked", "architecture:x86_64" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/amd64" )
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/amd64" )
   filter { "kind:not StaticLib", "configurations:CheckedShared", "architecture:x86_64" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/amd64" )
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/amd64" )
   filter { "kind:not StaticLib", "configurations:Release", "architecture:x86_64" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/amd64" )
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/amd64" )
   filter { "kind:not StaticLib", "configurations:ReleaseShared", "architecture:x86_64" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/amd64" )
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/amd64" )
 		
   filter { "kind:not StaticLib", "configurations:Debug", "architecture:ARM" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/arm" )
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/arm" )
   filter { "kind:not StaticLib", "configurations:DebugShared", "architecture:ARM" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/arm" )
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/arm" )
   filter { "kind:not StaticLib", "configurations:Checked", "architecture:ARM" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/arm" )
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/arm" )
   filter { "kind:not StaticLib", "configurations:CheckedShared", "architecture:ARM" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/arm" )
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/arm" )
   filter { "kind:not StaticLib", "configurations:Release", "architecture:ARM" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/arm" )
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/arm" )
   filter { "kind:not StaticLib", "configurations:ReleaseShared", "architecture:ARM" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/arm" )
-  filter { "kind:not StaticLib", "configurations:Debug", "architecture:AARCH64" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/arm64" )
-  filter { "kind:not StaticLib", "configurations:DebugShared", "architecture:AARCH64" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/arm64" )
-  filter { "kind:not StaticLib", "configurations:Checked", "architecture:AARCH64" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/arm64" )
-  filter { "kind:not StaticLib", "configurations:CheckedShared", "architecture:AARCH64" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/arm64" )
-  filter { "kind:not StaticLib", "configurations:Release", "architecture:AARCH64" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/arm64" )
-  filter { "kind:not StaticLib", "configurations:ReleaseShared", "architecture:AARCH64" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/arm64" )
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/arm" )
+  filter { "kind:not StaticLib", "configurations:Debug", "architecture:ARM64" }
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/arm64" )
+  filter { "kind:not StaticLib", "configurations:DebugShared", "architecture:ARM64" }
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/arm64" )
+  filter { "kind:not StaticLib", "configurations:Checked", "architecture:ARM64" }
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/arm64" )
+  filter { "kind:not StaticLib", "configurations:CheckedShared", "architecture:ARM64" }
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/arm64" )
+  filter { "kind:not StaticLib", "configurations:Release", "architecture:ARM64" }
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/arm64" )
+  filter { "kind:not StaticLib", "configurations:ReleaseShared", "architecture:ARM64" }
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/arm64" )
   filter { "kind:not StaticLib", "configurations:Debug", "architecture:ARM64EC" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/arm64ec" )
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/arm64ec" )
   filter { "kind:not StaticLib", "configurations:DebugShared", "architecture:ARM64EC" }
-		targetdir ( "../../bin/debug/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/arm64ec" )
+		targetdir ( "../../bin/debug/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/arm64ec" )
   filter { "kind:not StaticLib", "configurations:Checked", "architecture:ARM64EC" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/arm64ec" )
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/arm64ec" )
   filter { "kind:not StaticLib", "configurations:CheckedShared", "architecture:ARM64EC" }
-		targetdir ( "../../bin/checked/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/arm64ec" )
+		targetdir ( "../../bin/checked/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/arm64ec" )
   filter { "kind:not StaticLib", "configurations:Release", "architecture:ARM64EC" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-static/arm64ec" )
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-static/arm64ec" )
   filter { "kind:not StaticLib", "configurations:ReleaseShared", "architecture:ARM64EC" }
-		targetdir ( "../../bin/release/" .. _ACTION .. mpt_actionsuffix .. "-" .. mpt_bindirsuffix .. "-shared/arm64ec" )
+		targetdir ( "../../bin/release/" .. _ACTION .. "-" .. mpt_bindirsuffix .. "-shared/arm64ec" )
 
 	filter { "configurations:Debug", "architecture:ARM" }
 		editandcontinue "Off"
-	filter { "configurations:Debug", "architecture:AARCH64" }
+	filter { "configurations:Debug", "architecture:ARM64" }
 		editandcontinue "Off"
 	filter { "configurations:Debug", "architecture:ARM64EC" }
 		editandcontinue "Off"
 	filter { "configurations:DebugShared", "architecture:ARM" }
 		editandcontinue "Off"
-	filter { "configurations:DebugShared", "architecture:AARCH64" }
+	filter { "configurations:DebugShared", "architecture:ARM64" }
 		editandcontinue "Off"
 	filter { "configurations:DebugShared", "architecture:ARM64EC" }
 		editandcontinue "Off"
@@ -297,21 +239,16 @@
 	filter { "configurations:Debug" }
    defines { "DEBUG" }
    defines { "MPT_BUILD_DEBUG" }
-	if MPT_MSVC_AT_LEAST(2017) and MPT_MSVC_BEFORE(2026) then
-		filter { "configurations:Debug", "architecture:ARM" }
-			symbols "On"
-		filter { "configurations:Debug", "architecture:AARCH64" }
-			symbols "On"
-		filter { "configurations:Debug", "architecture:ARM64EC" }
-			symbols "On"
-		filter { "configurations:Debug", "architecture:not ARM", "architecture:not AARCH64", "architecture:not ARM64EC" }
-			symbols "FastLink"
-	else
-		filter { "configurations:Debug" }
-			symbols "On"
-	end
+	filter { "configurations:Debug", "architecture:ARM" }
+		symbols "On"
+	filter { "configurations:Debug", "architecture:ARM64" }
+		symbols "On"
+	filter { "configurations:Debug", "architecture:ARM64EC" }
+		symbols "On"
+	filter { "configurations:Debug", "architecture:not ARM", "architecture:not ARM64", "architecture:not ARM64EC" }
+		symbols "FastLink"
 	filter { "configurations:Debug" }
-		if not MPT_OS_WINDOWS_WINRT then
+		if _OPTIONS["windows-family"] ~= "uwp" then
 			staticruntime "On"
 		end
 	 runtime "Debug"
@@ -329,14 +266,16 @@
    defines { "DEBUG" }
    defines { "MPT_BUILD_CHECKED" }
    symbols "On"
-		if not MPT_OS_WINDOWS_WINRT then
+		if _OPTIONS["windows-family"] ~= "uwp" then
 			staticruntime "On"
 		end
 	 runtime "Release"
    optimize "On"
-		if MPT_MSVC_AT_LEAST(2022) then
-			buildoptions { "/Gw" }
-			buildoptions { "/Zc:checkGwOdr" }
+		if not _OPTIONS["clang"] then
+			if _ACTION >= "vs2022" then
+				buildoptions { "/Gw" }
+				buildoptions { "/Zc:checkGwOdr" }
+			end
 		end
 	 omitframepointer "Off"
 
@@ -346,9 +285,11 @@
    symbols "On"
 	 runtime "Release"
    optimize "On"
-		if MPT_MSVC_AT_LEAST(2022) then
-			buildoptions { "/Gw" }
-			buildoptions { "/Zc:checkGwOdr" }
+		if not _OPTIONS["clang"] then
+			if _ACTION >= "vs2022" then
+				buildoptions { "/Gw" }
+				buildoptions { "/Zc:checkGwOdr" }
+			end
 		end
 	 omitframepointer "Off"
 
@@ -356,14 +297,14 @@
   filter { "configurations:Release" }
    defines { "NDEBUG" }
    symbols "On"
-		if MPT_COMPILER_MSVC then
-			linktimeoptimization "On"
+		if not _OPTIONS["clang"] then
+			flags { "LinkTimeOptimization" }
+			if _ACTION >= "vs2022" then
+				buildoptions { "/Gw" }
+				buildoptions { "/Zc:checkGwOdr" }
+			end
 		end
-		if MPT_MSVC_AT_LEAST(2022) then
-			buildoptions { "/Gw" }
-			buildoptions { "/Zc:checkGwOdr" }
-		end
-		if not MPT_OS_WINDOWS_WINRT then
+		if _OPTIONS["windows-family"] ~= "uwp" then
 			staticruntime "On"
 		end
 	 runtime "Release"
@@ -372,56 +313,57 @@
   filter { "configurations:ReleaseShared" }
    defines { "NDEBUG" }
    symbols "On"
-		if MPT_COMPILER_MSVC then
-			linktimeoptimization "Fast"
-		end
-		if MPT_MSVC_AT_LEAST(2022) then
-			buildoptions { "/Gw" }
-			buildoptions { "/Zc:checkGwOdr" }
+		if not _OPTIONS["clang"] then
+			flags { "LinkTimeOptimization" }
+			if _ACTION >= "vs2022" then
+				buildoptions { "/Gw" }
+				buildoptions { "/Zc:checkGwOdr" }
+			end
 		end
 	 runtime "Release"
    optimize "Speed"
 
 
 	filter {}
-		if MPT_BUILD_MSBUILD and MPT_COMPILER_CLANGCL then
+		if _OPTIONS["clang"] then
 			-- work-around
 			-- <https://github.com/llvm/llvm-project/issues/56285>
 			symbols "Off"
 		end
 
 	filter {}
-		if MPT_BUILD_MSBUILD and MPT_COMPILER_MSVC then
-			multiprocessorcompile "On"
+		if not _OPTIONS["clang"] then
+			flags { "MultiProcessorCompile" }
 		end
 
-	if MPT_WIN_BEFORE(MPT_WIN["7"]) then
-		filter {}
+	if _OPTIONS["windows-version"] == "winxp" then
+
 		filter { "architecture:x86" }
 			vectorextensions "IA32"
 		filter {}
+
 	else
+
 		filter {}
-		filter { "architecture:x86" }
+
+		filter { "architecture:x86", "configurations:Checked" }
 			vectorextensions "SSE2"
+
+		filter { "architecture:x86", "configurations:CheckedShared" }
+			vectorextensions "SSE2"
+
+		filter { "architecture:x86", "configurations:Release" }
+			vectorextensions "SSE2"
+
+		filter { "architecture:x86", "configurations:ReleaseShared" }
+			vectorextensions "SSE2"
+
 		filter {}
+	
 	end
 
-	if MPT_WIN_AT_LEAST(MPT_WIN["11_24H2"]) then
-		filter {}
-		filter { "architecture:x86_64" }
-			if MPT_MSVC_AT_LEAST(2022) then
-				buildoptions { "/arch:SSE4.2" }
-				defines { "MPT_BUILD_MSVC_REQUIRE_SSE42" }
-			elseif MPT_COMPILER_CLANGCL then
-				-- not supported at the moment for clang-cl
-				--vectorextensions "SSE4.2"
-			end
-		filter {}
-	end
-
-	filter {}
-		defines { "MPT_BUILD_MSVC" }
+  filter {}
+	defines { "MPT_BUILD_MSVC" }
 
 	filter {}
 		defines {
@@ -433,38 +375,82 @@
 			"_CRT_SECURE_CPP_OVERLOAD_STANDARD_NAMES_COUNT=1",
 		}
 
-	filter {}
-
-	if not MPT_OS_WINDOWS_WINRT then
+  filter {}
+  
+	if _OPTIONS["windows-version"] ~= "winxp" and _OPTIONS["windows-family"] ~= "uwp" then
 		filter {}
 		filter { "action:vs2017" }
-			if MPT_WIN_BEFORE(MPT_WIN["VISTA"]) then
-				systemversion "7.0"
-			elseif MPT_WIN_BEFORE(MPT_WIN["10"]) then
-				systemversion "8.1"
-			else
-				systemversion "10.0.19041.0"
-			end
+			systemversion "10.0.19041.0"
 		filter {}
 		filter { "action:vs2019" }
 			systemversion "10.0.22621.0"
 		filter {}
-		filter { "action:vs2022" }
-			if MPT_WIN_BEFORE(MPT_WIN["10"]) then
+		filter { "action:vs2022", "architecture:ARM" }
+			if _OPTIONS["windows-version"] == "win7" then
 				systemversion "10.0.22621.0"
-			elseif MPT_WIN_BEFORE(MPT_WIN["11"]) then
+			elseif _OPTIONS["windows-version"] == "win8" then
+				systemversion "10.0.22621.0"
+			elseif _OPTIONS["windows-version"] == "win81" then
 				systemversion "10.0.22621.0"
 			else
-				systemversion "10.0.26100.0"
+				systemversion "10.0.22621.0"
 			end
-		filter { "action:vs2026" }
-			systemversion "10.0.28000.0"
+		filter {}
+		filter { "action:vs2022", "not architecture:ARM" }
+			if _OPTIONS["windows-version"] == "win7" then
+				systemversion "10.0.22621.0"
+			elseif _OPTIONS["windows-version"] == "win8" then
+				systemversion "10.0.22621.0"
+			elseif _OPTIONS["windows-version"] == "win81" then
+				systemversion "10.0.22621.0"
+			else
+				systemversion "10.0.22621.0"
+			end
 		filter {}
 	end
 
-	filter {}
-		defines { "_WIN32_WINNT" .. "=" .. "0x" .. string.format("%04X", MPT_WIN_VERSION >> 16) }
-		defines { "NTDDI_VERSION" .. "=" .. "0x" .. string.format("%08X", MPT_WIN_VERSION) }
-	filter {}
+	if _OPTIONS["windows-version"] == "win10" then
+		filter {}
+		defines { "_WIN32_WINNT=0x0A00" }
+		filter {}
+		filter { "architecture:x86" }
+			defines { "NTDDI_VERSION=0x0A000008" } -- Windows 10 2004 Build 19041
+		filter {}
+		filter { "architecture:x86_64" }
+			defines { "NTDDI_VERSION=0x0A000008" } -- Windows 10 2004 Build 19041
+		filter {}
+		filter { "architecture:ARM" }
+			defines { "NTDDI_VERSION=0x0A000008" } -- Windows 10 2004 Build 19041
+		filter {}
+		filter { "architecture:ARM64" }
+			defines { "NTDDI_VERSION=0x0A000008" } -- Windows 10 2004 Build 19041
+		filter {}
+		filter { "architecture:ARM64EC" }
+			defines { "NTDDI_VERSION=0x0A00000B" } -- Windows 11 Build 22000
+		filter {}
+	elseif _OPTIONS["windows-version"] == "win81" then
+		filter {}
+		defines { "_WIN32_WINNT=0x0603" }
+		defines { "NTDDI_VERSION=0x06030000" }
+	elseif _OPTIONS["windows-version"] == "win8" then
+		filter {}
+		defines { "_WIN32_WINNT=0x0602" }
+		defines { "NTDDI_VERSION=0x06020000" }
+	elseif _OPTIONS["windows-version"] == "win7" then
+		filter {}
+		defines { "_WIN32_WINNT=0x0601" }
+		defines { "NTDDI_VERSION=0x06010000" }
+	elseif _OPTIONS["windows-version"] == "winxp" then
+		filter {}
+		systemversion "7.0"
+		filter {}
+		filter { "architecture:x86" }
+			defines { "_WIN32_WINNT=0x0501" }
+			defines { "NTDDI_VERSION=0x05010300" } -- Windows XP SP3
+		filter { "architecture:x86_64" }
+			defines { "_WIN32_WINNT=0x0502" }
+			defines { "NTDDI_VERSION=0x05020200" } -- Windows XP x64 SP2
+		filter {}
+	end
 
-	filter {}
+  filter {}

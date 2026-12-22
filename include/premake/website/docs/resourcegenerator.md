@@ -1,25 +1,22 @@
-Specifies the resource generator to use.
+resourcegenerator
 
 ```lua
-resourcegenerator ("value")
+resourcegenerator "value"
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| internal | Use the internal dotnet resource generator. |
-| public | Use the PublicResXFileCode generator. |
+`value` one of:
+* `internal` - needs documentation.
+* `public` - needs documentation.
 
 ### Applies To ###
 
-Project configurations.
+The `project` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha12 or later.
+Premake 5.0.0 alpha 12 or later.
 
 ### Examples ###
 

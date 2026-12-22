@@ -10,6 +10,7 @@
 
 #include "stdafx.h"
 
+#ifndef NO_PLUGINS
 #include "DigiBoosterEcho.h"
 #include "../Sndfile.h"
 
@@ -199,7 +200,8 @@ CString DigiBoosterEcho::GetParamDisplay(PlugParamIndex param)
 
 IMixPlugin::ChunkData DigiBoosterEcho::GetChunk(bool)
 {
-	return ChunkData(mpt::as_raw_memory(m_chunk));
+	auto data = reinterpret_cast<const std::byte *>(&m_chunk);
+	return ChunkData(data, sizeof(m_chunk));
 }
 
 
@@ -228,3 +230,5 @@ void DigiBoosterEcho::RecalculateEchoParams()
 }
 
 OPENMPT_NAMESPACE_END
+
+#endif // NO_PLUGINS

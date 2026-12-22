@@ -14,7 +14,6 @@
 #include "ExceptionHandler.h"
 #include "HighDPISupport.h"
 #include "Mainfrm.h"
-#include "MidiDeviceManager.h"
 #include "Moddoc.h"
 #include "Mpdlgs.h"
 #include "Mptrack.h"
@@ -342,27 +341,25 @@ TrackerSettings::TrackerSettings(SettingsContainer &conf)
 	, vstHostVendorString(conf, UL_("VST Plugins"), UL_("HostVendorString"), "OpenMPT project")
 	, vstHostVendorVersion(conf, UL_("VST Plugins"), UL_("HostVendorVersion"), Version::Current().GetRawVersion())
 	// Broken Plugins Workarounds
-	, BrokenPluginsWorkaroundSyncStartupCrashRecovery(conf, UL_("Broken Plugins Workarounds"), UL_("SyncStartupCrashRecovery"), false)
 	, BrokenPluginsWorkaroundVSTMaskAllCrashes(conf, UL_("Broken Plugins Workarounds"), UL_("VSTMaskAllCrashes"), true)  // TODO: really should be false
 	, BrokenPluginsWorkaroundVSTNeverUnloadAnyPlugin(conf, UL_("Broken Plugins Workarounds"), UL_("VSTNeverUnloadAnyPlugin"), false)
 #if defined(MPT_ENABLE_UPDATE)
 	// Update
 	, UpdateEnabled(conf, UL_("Update"), UL_("Enabled"), true)
 	, UpdateInstallAutomatically(conf, UL_("Update"), UL_("InstallAutomatically"), false)
-	, UpdateLastUpdateCheck(conf, UL_("Update"), UL_("LastUpdateCheck"), mpt::chrono::default_system_clock::time_point{})
+	, UpdateLastUpdateCheck(conf, UL_("Update"), UL_("LastUpdateCheck"), mpt::Date::Unix{})
 	, UpdateUpdateCheckPeriod_DEPRECATED(conf, UL_("Update"), UL_("UpdateCheckPeriod"), 7)
 	, UpdateIntervalDays(conf, UL_("Update"), UL_("UpdateCheckIntervalDays"), 7)
 	, UpdateChannel(conf, UL_("Update"), UL_("Channel"), UpdateChannelRelease)
 	, UpdateUpdateURL_DEPRECATED(conf, UL_("Update"), UL_("UpdateURL"), UL_("https://update.openmpt.org/check/$VERSION/$GUID"))
 	, UpdateAPIURL(conf, UL_("Update"), UL_("APIURL"), CUpdateCheck::GetDefaultAPIURL())
-	, UpdateStatisticsConsentAsked(conf, UL_("Update"), UL_("StatisticsConsentAsked"), false)
-	, UpdateStatistics(conf, UL_("Update"), UL_("Statistics"), false)
+	, UpdateStatisticsConsentAsked(conf, UL_("Update"), UL_("StatistisConsentAsked"), false)
+	, UpdateStatistics(conf, UL_("Update"), UL_("Statistis"), false)
 	, UpdateSendGUID_DEPRECATED(conf, UL_("Update"), UL_("SendGUID"), false)
 	, UpdateShowUpdateHint(conf, UL_("Update"), UL_("ShowUpdateHint"), true)
 	, UpdateIgnoreVersion(conf, UL_("Update"), UL_("IgnoreVersion"), _T(""))
 	, UpdateSkipSignatureVerificationUNSECURE(conf, UL_("Update"), UL_("SkipSignatureVerification"), false)
 	, UpdateSigningKeysRootAnchors(conf, UL_("Update"), UL_("SigningKeysRootAnchors"), CUpdateCheck::GetDefaultUpdateSigningKeysRootAnchors())
-	, UpdatePortableBackend(conf, UL_("Update"), UL_("PortableBackend"), 0)
 #endif // MPT_ENABLE_UPDATE
 	// Wine suppport
 	, WineSupportEnabled(conf, UL_("WineSupport"), UL_("Enabled"), false)
@@ -859,14 +856,7 @@ TrackerSettings::TrackerSettings(SettingsContainer &conf)
 	}
 	if(storedVersion < MPT_V("1.31.00.12"))
 	{
-		UpdateLastUpdateCheck = mpt::chrono::default_system_clock::time_point{};
-	}
-	if(storedVersion < MPT_V("1.33.00.20"))
-	{
-		UpdateStatisticsConsentAsked = conf.Read<bool>(UL_("Update"), UL_("StatistisConsentAsked"), false);
-		UpdateStatistics = conf.Read<bool>(UL_("Update"), UL_("Statistis"), false);
-		conf.Forget(UL_("Update"), UL_("StatistisConsentAsked"));
-		conf.Forget(UL_("Update"), UL_("Statistis"));
+		UpdateLastUpdateCheck = mpt::Date::Unix{};
 	}
 #endif // MPT_ENABLE_UPDATE
 
@@ -877,14 +867,9 @@ TrackerSettings::TrackerSettings(SettingsContainer &conf)
 		auto device = m_SoundDeviceIdentifier.Get();
 		if(device.substr(0, 5) == UL_("ASIO_"))
 		{
-			device = mpt::ToUpperCaseLocale(device);
+			device = mpt::ToUpperCase(device);
 			m_SoundDeviceIdentifier = device;
 		}
-	}
-
-	if(storedVersion < MPT_V("1.33.00.15"))
-	{
-		conf.Remove(U_("VST Plugins"), U_("FailedPlugin"));
 	}
 
 	// Effects
@@ -1529,14 +1514,11 @@ void TrackerSettings::SaveChords(MPTChords &chords)
 void TrackerSettings::SetMIDIDevice(UINT id)
 {
 	m_nMidiDevice = id;
-	const auto ports = MidiDeviceManager::Instance().EnumerateInputPorts();
-	for(const auto &port : ports)
+	MIDIINCAPS mic;
+	mic.szPname[0] = 0;
+	if(midiInGetDevCaps(id, &mic, sizeof(mic)) == MMSYSERR_NOERROR)
 	{
-		if(port.id == id)
-		{
-			midiDeviceName = mpt::ToCString(mpt::Charset::UTF8, port.name);
-			return;
-		}
+		midiDeviceName = mic.szPname;
 	}
 }
 
@@ -1549,22 +1531,31 @@ UINT TrackerSettings::GetCurrentMIDIDevice()
 	CString deviceName = midiDeviceName;
 	deviceName.TrimRight();
 
-	const auto ports = MidiDeviceManager::Instance().EnumerateInputPorts();
-	size_t numDevs = ports.size();
-	MidiPortID candidate = m_nMidiDevice;
-	for(size_t i = 0; i < numDevs; i++)
+	MIDIINCAPS mic;
+	UINT candidate = m_nMidiDevice, numDevs = midiInGetNumDevs();
+	for(UINT i = 0; i < numDevs; i++)
 	{
+		mic.szPname[0] = 0;
+		if(midiInGetDevCaps(i, &mic, sizeof(mic)) != MMSYSERR_NOERROR)
+			continue;
+
 		// Some device names have trailing spaces (e.g. "USB MIDI Interface "), but those may get lost in our settings framework.
-		CString portName = mpt::ToCString(mpt::Charset::UTF8, ports[i].name);
-		portName.TrimRight();
-		if(portName == deviceName)
+		mpt::String::SetNullTerminator(mic.szPname);
+		size_t strLen = _tcslen(mic.szPname);
+		while(strLen-- > 0)
 		{
-			candidate = ports[i].id;
+			if(mic.szPname[strLen] == _T(' '))
+				mic.szPname[strLen] = 0;
+			else
+				break;
+		}
+		if(CString(mic.szPname) == deviceName)
+		{
+			candidate = i;
+			numDevs = m_nMidiDevice + 1;
 			// If the same device name exists twice, try to match both device number and name
 			if(candidate == m_nMidiDevice)
 				return candidate;
-			// Already found a matching name, only need to check up to the device number we want to match
-			numDevs = m_nMidiDevice + 1;
 		}
 	}
 	// If the device changed its ID, update it now.

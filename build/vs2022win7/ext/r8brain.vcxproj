@@ -188,74 +188,74 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86\Debug\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86\Debug\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86\Debug\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86_64\Debug\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86_64\Debug\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86_64\Debug\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86_64\Debug\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86\Release\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86\Release\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86\Release\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86_64\Release\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86_64\Release\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86_64\Release\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86_64\Release\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86\Checked\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86\Checked\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86\Checked\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86_64\Checked\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86_64\Checked\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86_64\Checked\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86_64\Checked\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86\DebugShared\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86\DebugShared\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86\DebugShared\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86\DebugShared\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86_64\DebugShared\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86_64\DebugShared\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86_64\DebugShared\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86_64\DebugShared\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86\ReleaseShared\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86\ReleaseShared\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86\ReleaseShared\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86\ReleaseShared\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86_64\ReleaseShared\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86_64\ReleaseShared\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86_64\ReleaseShared\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86_64\ReleaseShared\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|Win32'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86\CheckedShared\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86\CheckedShared\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86\CheckedShared\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86\CheckedShared\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|x64'">
-    <OutDir>$(ProjectDir)..\..\lib\vs2022win7\x86_64\CheckedShared\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\vs2022win7\r8brain\x86_64\CheckedShared\</IntDir>
+    <OutDir>..\..\lib\vs2022win7\x86_64\CheckedShared\</OutDir>
+    <IntDir>..\..\obj\vs2022win7\r8brain\x86_64\CheckedShared\</IntDir>
     <TargetName>openmpt-r8brain</TargetName>
     <TargetExt>.lib</TargetExt>
   </PropertyGroup>
@@ -269,7 +269,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -282,8 +281,6 @@
       <FullProgramDatabaseFile>true</FullProgramDatabaseFile>
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -307,8 +304,6 @@
       <FullProgramDatabaseFile>true</FullProgramDatabaseFile>
       <GenerateDebugInformation>DebugFastLink</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
@@ -337,10 +332,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -368,10 +360,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Checked|Win32'">
     <ClCompile>
@@ -402,8 +391,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Checked|x64'">
     <ClCompile>
@@ -433,8 +420,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|Win32'">
     <ClCompile>
@@ -446,7 +431,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -458,8 +442,6 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|x64'">
     <ClCompile>
@@ -482,8 +464,6 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|Win32'">
     <ClCompile>
@@ -512,10 +492,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|x64'">
     <ClCompile>
@@ -543,10 +520,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|Win32'">
     <ClCompile>
@@ -577,8 +551,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|x64'">
     <ClCompile>
@@ -608,8 +580,6 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\include\r8brain\CDSPBlockConvolver.h" />
@@ -621,10 +591,13 @@
     <ClInclude Include="..\..\..\include\r8brain\CDSPRealFFT.h" />
     <ClInclude Include="..\..\..\include\r8brain\CDSPResampler.h" />
     <ClInclude Include="..\..\..\include\r8brain\CDSPSincFilterGen.h" />
-    <ClInclude Include="..\..\..\include\r8brain\fft\fft4g.h" />
+    <ClInclude Include="..\..\..\include\r8brain\fft4g.h" />
     <ClInclude Include="..\..\..\include\r8brain\r8bbase.h" />
     <ClInclude Include="..\..\..\include\r8brain\r8bconf.h" />
     <ClInclude Include="..\..\..\include\r8brain\r8butil.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\..\include\r8brain\r8bbase.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\..\include\r8brain\CDSPHBDownsampler.inc" />

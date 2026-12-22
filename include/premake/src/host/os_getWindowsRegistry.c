@@ -1,7 +1,7 @@
 /**
  * \file   os_reg.c
  * \brief  Returns true if the given file exists on the file system.
- * \author Copyright (c) 2002-2016 Jess Perkins and the Premake project
+ * \author Copyright (c) 2002-2016 Jason Perkins and the Premake project
  */
 
 #include "premake.h"
@@ -12,32 +12,28 @@ typedef struct RegKeyInfo
 {
 	HKEY key;
 	HKEY subkey;
-	DWORD keyType;
-	LPBYTE value;
-	DWORD valueBytes;
+	char * value;
 } RegKeyInfo;
 
-extern int convertString(const wchar_t *value, char **pbuf, int *psize); /* from os_listWindowsRegistry.c */
-
-HKEY getRegistryKey(const wchar_t **path)
+HKEY getRegistryKey(const char **path)
 {
-	if (_wcsnicmp(*path, L"HKCU:", 5) == 0) {
+	if (_strnicmp(*path, "HKCU:", 5) == 0) {
 		*path += 5;
 		return HKEY_CURRENT_USER;
 	}
-	if (_wcsnicmp(*path, L"HKLM:", 5) == 0) {
+	if (_strnicmp(*path, "HKLM:", 5) == 0) {
 		*path += 5;
 		return HKEY_LOCAL_MACHINE;
 	}
-	if (_wcsnicmp(*path, L"HKCR:", 5) == 0) {
+	if (_strnicmp(*path, "HKCR:", 5) == 0) {
 		*path += 5;
 		return HKEY_CLASSES_ROOT;
 	}
-	if (_wcsnicmp(*path, L"HKU:", 4) == 0) {
+	if (_strnicmp(*path, "HKU:", 4) == 0) {
 		*path += 4;
 		return HKEY_USERS;
 	}
-	if (_wcsnicmp(*path, L"HKCC:", 5) == 0) {
+	if (_strnicmp(*path, "HKCC:", 5) == 0) {
 		*path += 5;
 		return HKEY_CURRENT_CONFIG;
 	}
@@ -46,38 +42,38 @@ HKEY getRegistryKey(const wchar_t **path)
 	return NULL;
 }
 
-static HKEY getSubkey(HKEY key, const wchar_t **path)
+static HKEY getSubkey(HKEY key, const char **path)
 {
 	HKEY subkey;
 	size_t length;
-	wchar_t *subpath;
-	const wchar_t *valueName;
+	char *subpath;
+	const char *value;
 	char hasValue;
 
 	if (key == NULL)
 		return NULL;
 
 	// skip the initial path separator
-	if (**path == L'\\')
+	if ((*path)[0] == '\\')
 		(*path)++;
 
 	// make a copy of the subkey path that excludes the value name (if present)
-	valueName = wcsrchr(*path, L'\\');
-	hasValue = valueName ? valueName[1] != L'\0' : 0;
+	value = strrchr(*path, '\\');
+	hasValue = value ? value[1] : 0;
 	if (hasValue) {
-		length = (size_t)(valueName - *path);
-		subpath = (wchar_t *)malloc((length + 1) * sizeof(wchar_t));
-		wcsncpy(subpath, *path, length);
-		subpath[length] = L'\0';
+		length = (size_t)(value - *path);
+		subpath = (char *)malloc(length + 1);
+		strncpy(subpath, *path, length);
+		subpath[length] = 0;
 	}
 	// no value separator means we should check the default value
 	else {
-		subpath = (wchar_t *)*path;
-		length = wcslen(subpath);
+		subpath = (char *)*path;
+		length = strlen(subpath);
 	}
 
 	// open the key for reading
-	if (RegOpenKeyExW(key, subpath, 0, KEY_READ, &subkey) != ERROR_SUCCESS)
+	if (RegOpenKeyExA(key, subpath, 0, KEY_READ, &subkey) != ERROR_SUCCESS)
 		subkey = NULL;
 
 	// free the subpath if one was allocated
@@ -88,83 +84,51 @@ static HKEY getSubkey(HKEY key, const wchar_t **path)
 	return subkey;
 }
 
-static LPBYTE getValue(HKEY key, const wchar_t * name, RegKeyInfo *info)
+static char * getValue(HKEY key, const char * name)
 {
-	DWORD length_bytes;
-	LPBYTE value;
+	DWORD length;
+	char * value;
 
-	info->value = NULL;
-	info->valueBytes = 0;
 	if (key == NULL || name == NULL)
 		return NULL;
 
 	// skip the initial path separator
-	if (name[0] == L'\\')
+	if (name[0] == '\\')
 		name++;
 
 	// query length of value
-	if (RegQueryValueExW(key, name, NULL, NULL, NULL, &length_bytes) != ERROR_SUCCESS)
+	if (RegQueryValueExA(key, name, NULL, NULL, NULL, &length) != ERROR_SUCCESS)
 		return NULL;
 
 	// allocate room for the value and fetch it
-	value = (LPBYTE)malloc(length_bytes + (2 * sizeof(wchar_t)));
-	if (!value)
-		return NULL;
-
-	if (RegQueryValueExW(key, name, NULL, &info->keyType, value, &length_bytes) != ERROR_SUCCESS) {
+	value = (char *)malloc((size_t)length + 1);
+	if (RegQueryValueExA(key, name, NULL, NULL, (LPBYTE)value, &length) != ERROR_SUCCESS) {
 		free(value);
 		return NULL;
 	}
 
-	// ensure proper termination of strings (two terminators for the REG_MULTI_SZ)
-	memset(value + length_bytes, 0, 2 * sizeof(wchar_t));
-
-	info->value = value;
-	info->valueBytes = length_bytes;
+	value[length] = 0;
 	return value;
 }
 
-static void fetchKeyInfo(struct RegKeyInfo *info, const wchar_t *path)
+static void fetchKeyInfo(struct RegKeyInfo *info, const char *path)
 {
 	info->key = getRegistryKey(&path);
 	info->subkey = getSubkey(info->key, &path);
-	getValue(info->subkey, path, info);
+	info->value = getValue(info->subkey, path);
 }
 
 static void releaseKeyInfo(struct RegKeyInfo *info)
 {
-	if (info->value) free(info->value);
-	if (info->subkey) RegCloseKey(info->subkey);
+	free(info->value);
+	RegCloseKey(info->subkey);
 }
 
 int os_getWindowsRegistry(lua_State *L)
 {
-	RegKeyInfo info = {0, 0, 0, NULL, 0};
-	const wchar_t *wpath = luaL_checkconvertstring(L, 1);
-	fetchKeyInfo(&info, wpath);
-	lua_pop(L, 1);
-
-	switch (info.keyType)
-	{
-		case REG_NONE:
-			lua_pushnil(L);
-			break;
-
-		case REG_SZ:
-		case REG_EXPAND_SZ:
-		case REG_LINK: {
-			char *value = NULL;
-			int size = 0;
-			lua_pushstring(L, convertString((const wchar_t *)info.value, &value, &size) ? value : "Error converting value");
-			free(value);
-			break;
-		}
-
-		default: /* some of these are strange to push as a string... */
-			lua_pushlstring(L, (char *)info.value, info.valueBytes);
-			break;
-	}
-
+	RegKeyInfo info;
+	fetchKeyInfo(&info, luaL_checkstring(L, 1));
+	lua_pushstring(L, info.value);
 	releaseKeyInfo(&info);
 	return 1;
 }

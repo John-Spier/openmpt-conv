@@ -1,28 +1,18 @@
-Specifies which C++ Standard Library to use.
+stl - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-stl ("value")
+stl (value)
 ```
-
-The `stl` API is used to determine which STL is used.
 
 ### Parameters ###
 
 `value` is one of:
 
-| Value | Description |
-|-------|-------------|
-| none  | Minimal C++ runtime library. |
-| gabi++ | Google/Android C++ runtime library |
-| stlport | STLport runtime library |
-| gnu | GNU STL library |
-| libc++ | LLVM libc++ library |
-
-* `none`: Minimal C++ runtime library.
-* `gabi++`: C++ runtime library.
-* `stlport`: STLport runtime library.
-* `gnu`: GNU STL library.
-* `libc++`: LLVM libc++ library.
+* `none`: needs documentation
+* `gabi++`: needs documentation
+* `stlport`: needs documentation
+* `gnu`: needs documentation
+* `libc++`: needs documentation
 
 ## Applies To ###
 
@@ -30,11 +20,11 @@ The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio Android projects.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-stl "libc++"
+stl (value)
 ```
 

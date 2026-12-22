@@ -47,8 +47,6 @@ endif
 
 ifneq ($(STDCXX),)
 CXXFLAGS_STDCXX = -std=$(STDCXX) -fexceptions -frtti
-else ifeq ($(shell printf '\n' > bin/empty.cpp ; if $(CXX) -std=c++26 -c bin/empty.cpp -o bin/empty.out > /dev/null 2>&1 ; then echo 'c++26' ; fi ), c++26)
-CXXFLAGS_STDCXX = -std=c++26 -fexceptions -frtti
 else ifeq ($(shell printf '\n' > bin/empty.cpp ; if $(CXX) -std=c++23 -c bin/empty.cpp -o bin/empty.out > /dev/null 2>&1 ; then echo 'c++23' ; fi ), c++23)
 CXXFLAGS_STDCXX = -std=c++23 -fexceptions -frtti
 else ifeq ($(shell printf '\n' > bin/empty.cpp ; if $(CXX) -std=c++20 -c bin/empty.cpp -o bin/empty.out > /dev/null 2>&1 ; then echo 'c++20' ; fi ), c++20)
@@ -85,10 +83,10 @@ endif
 LDLIBS   += -lm
 ARFLAGS  := rcs
 
-LDLIBS_LIBOPENMPTTEST += -ladvapi32 -lole32 -lrpcrt4
+LDLIBS_LIBOPENMPTTEST += -lole32 -lrpcrt4
 LDLIBS_OPENMPT123 += -lwinmm
 
-PC_LIBS_PRIVATE += -ladvapi32 -lole32 -lrpcrt4
+PC_LIBS_PRIVATE += -lole32 -lrpcrt4
 
 ifeq ($(WINDOWS_FAMILY),)
 # nothing
@@ -107,25 +105,13 @@ endif
 ifeq ($(WINDOWS_VERSION),)
 # nothing
 else ifeq ($(WINDOWS_VERSION),win95)
-CPPFLAGS += -D_WIN32_WINDOWS=0x0400 -D_WIN32_IE=0x0000
-else ifeq ($(WINDOWS_VERSION),win95plus)
-CPPFLAGS += -D_WIN32_WINDOWS=0x0400 -D_WIN32_IE=0x0100
-else ifeq ($(WINDOWS_VERSION),win95osr1)
-CPPFLAGS += -D_WIN32_WINDOWS=0x0400 -D_WIN32_IE=0x0200
-else ifeq ($(WINDOWS_VERSION),win95osr2)
-CPPFLAGS += -D_WIN32_WINDOWS=0x0400 -D_WIN32_IE=0x0300
-else ifeq ($(WINDOWS_VERSION),win95osr21)
-CPPFLAGS += -D_WIN32_WINDOWS=0x0401 -D_WIN32_IE=0x0300
-else ifeq ($(WINDOWS_VERSION),win95c)
-CPPFLAGS += -D_WIN32_WINDOWS=0x0403 -D_WIN32_IE=0x0400
+CPPFLAGS += -D_WIN32_WINDOWS=0x0400
 else ifeq ($(WINDOWS_VERSION),win98)
-CPPFLAGS += -D_WIN32_WINDOWS=0x0410 -D_WIN32_IE=0x0400
-else ifeq ($(WINDOWS_VERSION),win98se)
-CPPFLAGS += -D_WIN32_WINDOWS=0x0410 -D_WIN32_IE=0x0500
+CPPFLAGS += -D_WIN32_WINDOWS=0x0410
 else ifeq ($(WINDOWS_VERSION),winme)
-CPPFLAGS += -D_WIN32_WINDOWS=0x0490 -D_WIN32_IE=0x0500
+CPPFLAGS += -D_WIN32_WINDOWS=0x0490
 else ifeq ($(WINDOWS_VERSION),winnt4)
-CPPFLAGS += -D_WIN32_WINNT=0x0400 -D_WIN32_IE=0x0200
+CPPFLAGS += -D_WIN32_WINNT=0x0400
 else ifeq ($(WINDOWS_VERSION),win2000)
 CPPFLAGS += -DNTDDI_VERSION=0x05000000 -D_WIN32_WINNT=0x0500
 else ifeq ($(WINDOWS_VERSION),winxp)

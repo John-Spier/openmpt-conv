@@ -10,6 +10,7 @@
 
 #include "stdafx.h"
 
+#ifndef NO_PLUGINS
 #include "SymMODEcho.h"
 #include "../Sndfile.h"
 
@@ -233,7 +234,8 @@ CString SymMODEcho::GetParamDisplay(PlugParamIndex param)
 
 IMixPlugin::ChunkData SymMODEcho::GetChunk(bool)
 {
-	return ChunkData(mpt::as_raw_memory(m_chunk));
+	auto data = reinterpret_cast<const std::byte *>(&m_chunk);
+	return ChunkData(data, sizeof(m_chunk));
 }
 
 
@@ -264,3 +266,5 @@ void SymMODEcho::RecalculateEchoParams()
 }
 
 OPENMPT_NAMESPACE_END
+
+#endif // NO_PLUGINS

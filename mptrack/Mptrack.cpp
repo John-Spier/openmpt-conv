@@ -18,7 +18,6 @@
 #include "ExceptionHandler.h"
 #include "FileDialog.h"
 #include "FolderScanner.h"
-#include "GdiplusUtils.h"
 #include "Globals.h"
 #include "Image.h"
 #include "InputHandler.h"
@@ -31,7 +30,6 @@
 #include "PlugNotFoundDlg.h"
 #include "Reporting.h"
 #include "resource.h"
-#include "SettingsIni.h"
 #include "TrackerSettings.h"
 #include "UpdateCheck.h"
 #include "WelcomeDialog.h"
@@ -73,6 +71,24 @@ AFX_INLINE UINT AFXAPI HashKey<CDocument*>(CDocument *key)
 #endif
 #include <afxdatarecovery.h>
 
+// GDI+
+#include <atlbase.h>
+#if MPT_MSVC_BEFORE(2019, 11)  // really < Windows 10 SDK 2104 (10.0.20348.0)
+#define max(a, b) (((a) > (b)) ? (a) : (b))
+#define min(a, b) (((a) < (b)) ? (a) : (b))
+#endif
+#if MPT_COMPILER_MSVC
+#pragma warning(push)
+#pragma warning(disable : 4458)  // declaration of 'x' hides class member
+#endif
+#include <gdiplus.h>
+#if MPT_COMPILER_MSVC
+#pragma warning(pop)
+#endif
+#if MPT_MSVC_BEFORE(2019, 11)  // really < Windows 10 SDK 2104 (10.0.20348.0)
+#undef min
+#undef max
+#endif
 
 #if MPT_COMPILER_MSVC
 #define _CRTDBG_MAP_ALLOC
@@ -714,18 +730,19 @@ public:
 			bRet = FALSE;
 
 			// Save the open document list and associated autosave info to the registry
-			IniFileSettingsContainer ini(theApp.GetConfigPath() + P_("restart.") + mpt::PathString::FromCString(GetRestartIdentifier()) + P_(".ini"));
+			IniFileSettingsBackend ini(theApp.GetConfigPath() + P_("restart.") + mpt::PathString::FromCString(GetRestartIdentifier()) + P_(".ini"));
+			ini.ConvertToUnicode();
 			int32 count = 0;
 			while (posAutosave != NULL)
 			{
 				CString strDocument, strAutosave;
 				m_mapDocNameToAutosaveName.GetNextAssoc(posAutosave, strDocument, strAutosave);
 
-				ini.Write<mpt::ustring>({ U_("RestartDocument"), mpt::ufmt::val(count) }, mpt::ToUnicode(strDocument));
-				ini.Write<mpt::ustring>({ U_("RestartAutosave"), mpt::ufmt::val(count) }, mpt::ToUnicode(strAutosave));
+				ini.WriteSetting({ U_("RestartDocument"), mpt::ufmt::val(count) }, SettingValue(mpt::ToUnicode(strDocument)));
+				ini.WriteSetting({ U_("RestartAutosave"), mpt::ufmt::val(count) }, SettingValue(mpt::ToUnicode(strAutosave)));
 				count++;
 			}
-			ini.Write<int32>({ U_("Restart"), U_("Count") }, count);
+			ini.WriteSetting({ U_("Restart"), U_("Count") }, SettingValue(count));
 
 			return TRUE;
 		}
@@ -747,22 +764,22 @@ public:
 	BOOL ReadOpenDocumentList() override
 	{
 		{
-			IniFileSettingsContainer ini(theApp.GetConfigPath() + P_("restart.") + mpt::PathString::FromCString(GetRestartIdentifier()) + P_(".ini"));
-			int32 count = ini.Read<int32>({ U_("Restart"), U_("Count") }, 0);
+			IniFileSettingsBackend ini(theApp.GetConfigPath() + P_("restart.") + mpt::PathString::FromCString(GetRestartIdentifier()) + P_(".ini"));
+			int32 count = ini.ReadSetting({ U_("Restart"), U_("Count") }, SettingValue(0));
 
 			for(int32 index = 0; index < count; ++index)
 			{
-				mpt::ustring document = ini.Read<mpt::ustring>({ U_("RestartDocument"), mpt::ufmt::val(index) }, U_(""));
-				mpt::ustring autosave = ini.Read<mpt::ustring>({ U_("RestartAutosave"), mpt::ufmt::val(index) }, U_(""));
+				mpt::ustring document = ini.ReadSetting({ U_("RestartDocument"), mpt::ufmt::val(index) }, SettingValue(U_("")));
+				mpt::ustring autosave = ini.ReadSetting({ U_("RestartAutosave"), mpt::ufmt::val(index) }, SettingValue(U_("")));
 				if(!document.empty())
 				{
 					m_mapDocNameToAutosaveName[mpt::ToCString(document)] = mpt::ToCString(autosave);
 				}
 			}
 
-			ini.Remove(U_("Restart"));
-			ini.Remove(U_("RestartDocument"));
-			ini.Remove(U_("RestartAutosave"));
+			ini.RemoveSection(U_("Restart"));
+			ini.RemoveSection(U_("RestartDocument"));
+			ini.RemoveSection(U_("RestartAutosave"));
 
 		}
 
@@ -890,12 +907,6 @@ bool ComponentManagerSettings::IsBlocked(const std::string &key) const
 }
 
 
-SettingsContainer &CTrackApp::GetPluginState()
-{
-	ASSERT(m_pPluginState);
-	return *m_pPluginState;
-}
-
 
 SettingsContainer &CTrackApp::GetPluginCache()
 {
@@ -913,7 +924,7 @@ SettingsContainer &CTrackApp::GetSongSettings()
 
 const mpt::PathString &CTrackApp::GetSongSettingsFilename() const
 {
-	return m_pSongSettingsIniFile->Filename();
+	return m_pSongSettingsIniFile->GetFilename();
 }
 
 
@@ -1024,7 +1035,6 @@ void CTrackApp::SetupPaths(bool overridePortable)
 
 	// Set up default file locations
 	m_szConfigFileName = m_ConfigPath + P_("mptrack.ini"); // config file
-	m_PluginStateFileName = m_ConfigPath + P_("PluginState.ini"); // state of plugin loader for crash recovery
 	m_szPluginCacheFileName = m_ConfigPath + P_("plugin.cache"); // plugin cache
 
 	// Force use of custom ini file rather than windowsDir\executableName.ini
@@ -1088,108 +1098,7 @@ mpt::PathString CTrackApp::GetExampleSongsPath() const
 }
 
 
-UINT CTrackApp::GetProfileInt(LPCTSTR lpszSection, LPCTSTR lpszEntry, int nDefault)
-{
-	if(!lpszSection)
-	{
-		return nDefault;
-	}
-	if(!lpszEntry)
-	{
-		return nDefault;
-	}
-	return GetSettings().Read<int32>(SettingPath{mpt::ToUnicode(CString(lpszSection)), mpt::ToUnicode(CString(lpszEntry))}, nDefault);
-}
-
-BOOL CTrackApp::WriteProfileInt(LPCTSTR lpszSection, LPCTSTR lpszEntry, int nValue)
-{
-	if(!lpszSection)
-	{
-		return FALSE;
-	}
-	if(!lpszEntry)
-	{
-		return FALSE;
-	}
-	GetSettings().Write<int32>(SettingPath{mpt::ToUnicode(CString(lpszSection)), mpt::ToUnicode(CString(lpszEntry))}, nValue);
-	return TRUE;
-}
-
-CString CTrackApp::GetProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszDefault)
-{
-	if(!lpszSection)
-	{
-		return lpszDefault ? CString(lpszDefault) : CString();
-	}
-	if(!lpszEntry)
-	{
-		return lpszDefault ? CString(lpszDefault) : CString();
-	}
-	return mpt::ToCString(GetSettings().Read<mpt::ustring>(SettingPath{mpt::ToUnicode(CString(lpszSection)), mpt::ToUnicode(CString(lpszEntry))}, mpt::ToUnicode(lpszDefault ? CString(lpszDefault) : CString())));
-}
-
-BOOL CTrackApp::WriteProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszValue)
-{
-	if(!lpszSection)
-	{
-		return FALSE;
-	}
-	if(!lpszEntry)
-	{
-		GetSettings().Remove(mpt::ToUnicode(CString(lpszSection)));
-		return TRUE;
-	}
-	GetSettings().Write<mpt::ustring>(SettingPath{mpt::ToUnicode(CString(lpszSection)), mpt::ToUnicode(CString(lpszEntry))}, lpszValue ? mpt::ToUnicode(CString(lpszValue)) : mpt::ustring{});
-	return TRUE;
-}
-
-BOOL CTrackApp::GetProfileBinary(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPBYTE* ppData, UINT* pBytes)
-{
-	if(!lpszSection)
-	{
-		return FALSE;
-	}
-	if(!lpszEntry)
-	{
-		return FALSE;
-	}
-	if(!ppData)
-	{
-		return FALSE;
-	}
-	if(!pBytes)
-	{
-		return FALSE;
-	}
-	std::vector<std::byte> data = GetSettings().Read<std::vector<std::byte>>(SettingPath{mpt::ToUnicode(CString(lpszSection)), mpt::ToUnicode(CString(lpszEntry))});
-	*pBytes = mpt::saturate_cast<UINT>(data.size());
-	*ppData = new BYTE[data.size()];
-	std::memcpy(*ppData, data.data(), data.size());
-	return TRUE;
-}
-
-BOOL CTrackApp::WriteProfileBinary(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPBYTE pData, UINT nBytes)
-{
-	if(!lpszSection)
-	{
-		return FALSE;
-	}
-	if(!lpszEntry)
-	{
-		return FALSE;
-	}
-	if(!pData && nBytes > 0)
-	{
-		return FALSE;
-	}
-	std::vector<std::byte> data = mpt::make_vector(mpt::byte_cast<std::byte*>(pData), nBytes);
-	GetSettings().Write<std::vector<std::byte>>(SettingPath{mpt::ToUnicode(CString(lpszSection)), mpt::ToUnicode(CString(lpszEntry))}, data);
-	return TRUE;
-}
-
-
-
-#if defined(MPT_ENABLE_SYSTEM_SUPPORT_CHECK)
+#if !defined(MPT_BUILD_RETRO)
 
 static bool ProcessorCanRunCurrentBuild()
 {
@@ -1214,9 +1123,9 @@ static bool SystemCanRunCurrentBuild()
 		{
 			return false;
 		}
-	} else if(mpt::OS::Windows::IsWine() && theApp.GetWineVersion()->IsValid())
+	} else if(mpt::OS::Windows::IsWine() && theApp.GetWineVersion()->Version().IsValid())
 	{
-		if(theApp.GetWineVersion()->IsBefore(mpt::OS::Wine::GetMinimumWineVersion()))
+		if(theApp.GetWineVersion()->Version().IsBefore(mpt::OS::Wine::GetMinimumWineVersion()))
 		{
 			return false;
 		}
@@ -1256,7 +1165,7 @@ bool CTrackApp::CheckSystemSupport()
 	return true;
 }
 
-#endif // MPT_ENABLE_SYSTEM_SUPPORT_CHECK
+#endif // !MPT_BUILD_RETRO
 
 
 BOOL CTrackApp::InitInstanceEarly(CMPTCommandLineInfo &cmdInfo)
@@ -1388,18 +1297,18 @@ BOOL CTrackApp::InitInstanceImpl(CMPTCommandLineInfo &cmdInfo)
 
 	if(mpt::OS::Windows::IsWine())
 	{
-		m_WineVersion = std::make_shared<mpt::OS::Wine::VersionContext>(mpt::OS::Wine::VersionContext::Current().value());
+		SetWineVersion(std::make_shared<mpt::OS::Wine::VersionContext>());
 	}
 
 	// Create paths to store configuration in
 	CreatePaths();
 
-	m_pSettingsIniFile = std::make_unique<IniFileSettingsBackend>(m_szConfigFileName);
-	m_pSettings = std::make_unique<SettingsContainer>(m_pSettingsIniFile.get());
+	m_pSettingsIniFile = new IniFileSettingsBackend(m_szConfigFileName);
+	m_pSettings = new SettingsContainer(m_pSettingsIniFile);
 
-	m_pDebugSettings = std::make_unique<DebugSettings>(*m_pSettings);
+	m_pDebugSettings = new DebugSettings(*m_pSettings);
 
-	m_pTrackerSettings = std::make_unique<TrackerSettings>(*m_pSettings);
+	m_pTrackerSettings = new TrackerSettings(*m_pSettings);
 
 	MPT_LOG_GLOBAL(LogInformation, "", U_("OpenMPT settings initialized."));
 
@@ -1415,13 +1324,12 @@ BOOL CTrackApp::InitInstanceImpl(CMPTCommandLineInfo &cmdInfo)
 
 	IPCWindow::Open(m_hInstance);
 
-	m_pSongSettingsIniFile = std::make_unique<IniFileSettingsBackend>(GetConfigPath() + P_("SongSettings.ini"));
-	m_pSongSettings = std::make_unique<SettingsContainer>(m_pSongSettingsIniFile.get());
+	m_pSongSettingsIniFile = new IniFileSettingsBackend(GetConfigPath() + P_("SongSettings.ini"));
+	m_pSongSettings = new SettingsContainer(m_pSongSettingsIniFile);
 
-	m_pPluginState = std::make_unique<IniFileSettingsContainer>(m_PluginStateFileName);
-	m_pPluginCache = std::make_unique<IniFileSettingsContainer>(m_szPluginCacheFileName);
+	m_pComponentManagerSettings = new ComponentManagerSettings(TrackerSettings::Instance(), GetConfigPath());
 
-	m_pComponentManagerSettings = std::make_unique<ComponentManagerSettings>(TrackerSettings::Instance(), GetConfigPath());
+	m_pPluginCache = new IniFileSettingsContainer(m_szPluginCacheFileName);
 
 	// Load standard INI file options (without MRU)
 	// requires SetupPaths+CreatePaths called
@@ -1457,9 +1365,7 @@ BOOL CTrackApp::InitInstanceImpl(CMPTCommandLineInfo &cmdInfo)
 	// create main MDI Frame window
 	CMainFrame *pMainFrame = new CMainFrame();
 	if(!pMainFrame->LoadFrame(IDR_MAINFRAME))
-	{
 		return FALSE;
-	}
 	m_pMainWnd = pMainFrame;
 
 	// Show splash screen
@@ -1503,9 +1409,9 @@ BOOL CTrackApp::InitInstanceImpl(CMPTCommandLineInfo &cmdInfo)
 	{
 		if(mpt::OS::Windows::IsWine())
 		{
-			return SoundDevice::SysInfo(mpt::osinfo::get_class(), mpt::osinfo::windows::Version::Current(), GetWineVersion()->Version(), GetWineVersion()->HostClass());
+			return SoundDevice::SysInfo(mpt::osinfo::get_class(), mpt::osinfo::windows::Version::Current(), mpt::OS::Windows::IsWine(), GetWineVersion()->HostClass(), GetWineVersion()->Version());
 		}
-		return SoundDevice::SysInfo(mpt::osinfo::get_class(), mpt::osinfo::windows::Version::Current());
+		return SoundDevice::SysInfo(mpt::osinfo::get_class(), mpt::osinfo::windows::Version::Current(), mpt::OS::Windows::IsWine(), mpt::osinfo::osclass::Unknown, mpt::osinfo::windows::wine::version());
 	};
 	SoundDevice::SysInfo sysInfo = GetSysInfo();
 	SoundDevice::AppInfo appInfo;
@@ -1542,18 +1448,13 @@ BOOL CTrackApp::InitInstanceImpl(CMPTCommandLineInfo &cmdInfo)
 	CSoundFile::SetDefaultNoteNames();
 
 	// Load Soundfonts and default MIDI Library
-	if(!cmdInfo.m_noDls)
-	{
+	if (!cmdInfo.m_noDls)
 		m_scannedDlsBanks = LoadDefaultDLSBanks();
-	}
 	// Load user-defined MIDI Library
 	ImportMidiConfig(theApp.GetSettings(), {}, true);
 
 	// Initialize Plugins
-	if(!cmdInfo.m_noPlugins)
-	{
-		InitializeDXPlugins();
-	}
+	if (!cmdInfo.m_noPlugins) InitializeDXPlugins();
 
 	// Initialize CMainFrame
 	pMainFrame->Initialize();
@@ -1593,9 +1494,10 @@ BOOL CTrackApp::InitInstanceImpl(CMPTCommandLineInfo &cmdInfo)
 
 	EndWaitCursor();
 
+
 	// Perform startup tasks.
 
-#if defined(MPT_ENABLE_SYSTEM_SUPPORT_CHECK)
+#if !defined(MPT_BUILD_RETRO)
 	// Check whether we are running the best build for the given system.
 	if(!cmdInfo.m_noSysCheck)
 	{
@@ -1605,14 +1507,14 @@ BOOL CTrackApp::InitInstanceImpl(CMPTCommandLineInfo &cmdInfo)
 			return FALSE;
 		}
 	}
-#endif // MPT_ENABLE_SYSTEM_SUPPORT_CHECK
+#endif // !MPT_BUILD_RETRO
 
 	if(TrackerSettings::Instance().FirstRun)
 	{
 		new WelcomeDlg(m_pMainWnd);
 	} else
 	{
-#if defined(MPT_ENABLE_SYSTEM_SUPPORT_CHECK)
+#if !defined(MPT_BUILD_RETRO)
 		bool deprecatedSoundDevice = GetSoundDevicesManager()->FindDeviceInfo(TrackerSettings::Instance().GetSoundDeviceIdentifier()).IsDeprecated();
 		bool showSettings = deprecatedSoundDevice && !TrackerSettings::Instance().m_SoundDeprecatedDeviceWarningShown && (Reporting::Confirm(
 			U_("You have currently selected a sound device which is deprecated. MME/WaveOut support will be removed in a future OpenMPT version.\n") +
@@ -1625,17 +1527,13 @@ BOOL CTrackApp::InitInstanceImpl(CMPTCommandLineInfo &cmdInfo)
 			TrackerSettings::Instance().m_SoundDeprecatedDeviceWarningShown = true;
 			m_pMainWnd->PostMessage(WM_COMMAND, ID_VIEW_OPTIONS);
 		}
-#endif // MPT_ENABLE_SYSTEM_SUPPORT_CHECK
+#endif // !MPT_BUILD_RETRO
 	}
 
 #ifdef ENABLE_TESTS
 	if(!cmdInfo.m_noTests)
-	{
 		Test::DoTests();
-	}
 #endif
-
-	theApp.GetSettings().Flush();
 
 	if(TrackerSettings::Instance().m_SoundSettingsOpenDeviceAtStartup)
 	{
@@ -1769,37 +1667,38 @@ int CTrackApp::ExitInstanceImpl()
 {
 	IPCWindow::Close();
 
-	// Uninitialize Plugins
-	UninitializeDXPlugins();
-
+	m_pSoundDevicesManager = nullptr;
+	m_pAllSoundDeviceComponents = nullptr;
 	ExportMidiConfig(theApp.GetSettings());
 	AddScannedDLSBanks();
 	SaveDefaultDLSBanks();
 	gpDLSBanks.clear();
 
-	m_pSoundDevicesManager.reset();
-	m_pAllSoundDeviceComponents.reset();
-
-	// implicitly unload Wine Integration in next step
+	// Uninitialize Plugins
+	UninitializeDXPlugins();
 
 	ComponentManager::Release();
 
-	m_pComponentManagerSettings.reset();
-
-	m_pPluginCache.reset();
-	m_pPluginState.reset();
-
-	m_pSongSettings.reset();
-	m_pSongSettingsIniFile.reset();
-
-	m_pTrackerSettings.reset();
-	m_pDebugSettings.reset();
-	m_pSettings.reset();
-	m_pSettingsIniFile.reset();
+	delete m_pPluginCache;
+	m_pPluginCache = nullptr;
+	delete m_pComponentManagerSettings;
+	m_pComponentManagerSettings = nullptr;
+	delete m_pTrackerSettings;
+	m_pTrackerSettings = nullptr;
+	delete m_pDebugSettings;
+	m_pDebugSettings = nullptr;
+	delete m_pSettings;
+	m_pSettings = nullptr;
+	delete m_pSettingsIniFile;
+	m_pSettingsIniFile = nullptr;
+	delete m_pSongSettings;
+	m_pSongSettings = nullptr;
+	delete m_pSongSettingsIniFile;
+	m_pSongSettingsIniFile = nullptr;
 
 	if(mpt::OS::Windows::IsWine())
 	{
-		m_WineVersion.reset();
+		SetWineVersion(nullptr);
 	}
 
 	m_Gdiplus.reset();
@@ -1814,11 +1713,6 @@ int CTrackApp::ExitInstanceImpl()
 		ExceptionHandler::UnconfigureSystemHandler();
 		ExceptionHandler::Unregister();
 	}
-
-#ifdef USE_PROFILER
-	Profiler::Update();
-	Reporting::Information(Profiler::DumpProfiles());
-#endif
 
 	return CWinApp::ExitInstance();
 }
@@ -2222,7 +2116,7 @@ void ErrorBox(UINT nStringID, CWnd *parent)
 		str.Format(_T("Resource string %u not found."), nStringID);
 	}
 	MPT_ASSERT(resourceLoaded);
-	Reporting::Error(str, _T("Error!"), parent);
+	Reporting::CustomNotification(str, _T("Error!"), MB_OK | MB_ICONERROR, parent);
 }
 
 
@@ -2231,6 +2125,12 @@ CString GetWindowTextString(const CWnd &wnd)
 	CString result;
 	wnd.GetWindowText(result);
 	return result;
+}
+
+
+mpt::ustring GetWindowTextUnicode(const CWnd &wnd)
+{
+	return mpt::ToUnicode(GetWindowTextString(wnd));
 }
 
 
@@ -2460,7 +2360,7 @@ void CTrackApp::InitializeDXPlugins()
 	bool maskCrashes = TrackerSettings::Instance().BrokenPluginsWorkaroundVSTMaskAllCrashes;
 
 	std::vector<VSTPluginLib *> nonFoundPlugs;
-	const mpt::PathString failedPlugin = GetPluginState().Read<mpt::PathString>(U_("VST Plugins"), U_("FailedPlugin"));
+	const mpt::PathString failedPlugin = GetSettings().Read<mpt::PathString>(U_("VST Plugins"), U_("FailedPlugin"));
 	ConfirmAnswer skipFailed = cnfCancel;
 
 	CDialog pluginScanDlg;
@@ -2477,7 +2377,7 @@ void CTrackApp::InitializeDXPlugins()
 	if(TrackerSettings::Instance().PreviousSettingsVersion < MPT_V("1.27.00.15"))
 	{
 		DeleteFile(m_szPluginCacheFileName.AsNative().c_str());
-		GetPluginCache().InvalidateCache();
+		GetPluginCache().ForgetAll();
 	}
 
 	m_pPluginManager->reserve(numPlugins);
@@ -2509,8 +2409,7 @@ void CTrackApp::InitializeDXPlugins()
 
 		if(plugPath == failedPlugin)
 		{
-			GetPluginState().Remove(U_("VST Plugins"), U_("FailedPlugin"));
-			GetPluginState().Flush(TrackerSettings::Instance().BrokenPluginsWorkaroundSyncStartupCrashRecovery ? Caching::WriteThrough : Caching::WriteBack);
+			GetSettings().Remove(U_("VST Plugins"), U_("FailedPlugin"));
 			if(skipFailed == cnfCancel)
 			{
 				const CString text = MPT_CFORMAT("The following plugin has previously crashed OpenMPT during initialisation:\n\n{}\n\nDo you still want to load it?")
@@ -2562,6 +2461,8 @@ void CTrackApp::UninitializeDXPlugins()
 {
 	if(!m_pPluginManager) return;
 
+#ifndef NO_PLUGINS
+
 	size_t plugIndex = 0;
 	for(auto &plug : *m_pPluginManager)
 	{
@@ -2594,6 +2495,7 @@ void CTrackApp::UninitializeDXPlugins()
 		}
 	}
 	theApp.GetSettings().Write(U_("VST Plugins"), U_("NumPlugins"), static_cast<uint32>(plugIndex));
+#endif // NO_PLUGINS
 
 	delete m_pPluginManager;
 	m_pPluginManager = nullptr;

@@ -20,8 +20,8 @@ LDFLAGS_WARNINGS  += -Wl,--no-undefined
 endif
 
 ifeq ($(MODERN),1)
-CXXFLAGS_WARNINGS += -Wno-gnu-line-marker
-CFLAGS_WARNINGS   += -Wno-gnu-line-marker
+CXXFLAGS_WARNINGS += 
+CFLAGS_WARNINGS   += 
 LDFLAGS_WARNINGS  += 
 endif
 

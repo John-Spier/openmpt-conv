@@ -14,8 +14,6 @@
 #pragma once
 
 #include "openmpt/all/BuildSettings.hpp"
-#include "mpt/base/namespace.hpp"
-#include "mpt/base/integer.hpp"
 
 #if MPT_OS_WINDOWS
 #define VSTCALLBACK __cdecl
@@ -25,8 +23,6 @@
 
 namespace Vst
 {
-
-using namespace mpt;
 
 inline constexpr int32 kVstVersion = 2400;
 
@@ -659,7 +655,7 @@ struct VstMidiEvent : public VstEvent
 {
 	int32 noteLength;
 	int32 noteOffset;
-	std::array<std::byte, 4> midiData;
+	uint32 midiData;
 	int8 detune;
 	int8 noteOffVelocity;
 	int8 reserved1;

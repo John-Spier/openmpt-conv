@@ -2,7 +2,7 @@
  * \file   os_touchfile.c
  * \brief markes a file as modified without changing its contents.
  * \author Blizzard Entertainment (contact tvandijck@blizzard.com)
- * \author Copyright (c) 2015 Jess Perkins and the Premake project
+ * \author Copyright (c) 2015 Jason Perkins and the Premake project
  */
 
 #include <stdio.h>
@@ -15,8 +15,6 @@
 #else
 	#include <unistd.h>
 	#include <sys/types.h>
-	#include <utime.h>
-	#include <time.h>
 #endif
 
 #ifndef FALSE
@@ -26,15 +24,41 @@
 #define TRUE 1
 #endif
 
-#if !PLATFORM_WINDOWS
-/* if this is ever used on windows, we need to convert to properly treat `fn` as UTF-8 */
-static int touch_file(const char* fn)
+static int truncate_file(const char* fn)
 {
-	struct utimbuf buf;
-	buf.actime = buf.modtime = time(NULL);
-	return utime(fn, &buf) == 0;
-}
+	FILE* file = fopen(fn, "rb");
+	size_t size;
+	file = fopen(fn, "ab");
+	if (file == NULL)
+	{
+		return FALSE;
+	}
+	fseek(file, 0, SEEK_END);
+	size = ftell(file);
+	// append a dummy space. There are better ways to do
+	// a touch, however this is a rather simple
+	// multiplatform method
+	if (fwrite(" ", 1, 1, file) != 1)
+	{
+		fclose(file);
+		return FALSE;
+	}
+#if PLATFORM_WINDOWS
+	if (_chsize(_fileno(file), (long)size) != 0)
+	{
+		fclose(file);
+		return FALSE;
+	}
 #endif
+	fclose(file);
+#if !PLATFORM_WINDOWS
+	if (truncate(fn, (off_t)size) != 0)
+	{
+		return FALSE;
+	}
+#endif
+	return TRUE;
+}
 
 int os_touchfile(lua_State* L)
 {
@@ -44,22 +68,20 @@ int os_touchfile(lua_State* L)
 	// if destination exist, mark the file as modified
 	if (do_isfile(L, dst))
 	{
-		/* existing file */
 #if PLATFORM_WINDOWS
 		SYSTEMTIME systemTime;
 		FILETIME fileTime;
 		HANDLE fileHandle;
-		const wchar_t *wpath = luaL_convertstringi(L, 1);
-		if (!wpath)
+		wchar_t wide_path[PATH_MAX];
+		if (MultiByteToWideChar(CP_UTF8, 0, dst, -1, wide_path, PATH_MAX) == 0)
 		{
 			lua_pushinteger(L, -1);
 			lua_pushstring(L, "unable to encode path");
 			return 2;
 		}
 
-		fileHandle = CreateFileW(wpath, FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-		lua_pop(L, 1);
-		if (fileHandle == NULL || fileHandle == INVALID_HANDLE_VALUE)
+		fileHandle = CreateFileW(wide_path, FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+		if (fileHandle == NULL)
 		{
 			lua_pushinteger(L, -1);
 			lua_pushfstring(L, "unable to touch file '%s'", dst);
@@ -69,7 +91,6 @@ int os_touchfile(lua_State* L)
 		GetSystemTime(&systemTime);
 		if (SystemTimeToFileTime(&systemTime, &fileTime) == 0)
 		{
-			CloseHandle(fileHandle);
 			lua_pushinteger(L, -1);
 			lua_pushfstring(L, "unable to touch file '%s'", dst);
 			return 2;
@@ -77,17 +98,15 @@ int os_touchfile(lua_State* L)
 
 		if (SetFileTime(fileHandle, NULL, NULL, &fileTime) == 0)
 		{
-			CloseHandle(fileHandle);
 			lua_pushinteger(L, -1);
 			lua_pushfstring(L, "unable to touch file '%s'", dst);
 			return 2;
 		}
 
-		CloseHandle(fileHandle);
 		lua_pushinteger(L, 0);
 		return 1;
 #else
-		if (touch_file(dst))
+		if (truncate_file(dst))
 		{
 			lua_pushinteger(L, 0);
 			return 1;
@@ -99,18 +118,16 @@ int os_touchfile(lua_State* L)
 #endif
 	}
 
-	/* new file (doesn't previously exist) */
 #if PLATFORM_WINDOWS
-	const wchar_t *wpath = luaL_convertstring(L, dst);
-	if (!wpath)
+	wchar_t wide_path[PATH_MAX];
+	if (MultiByteToWideChar(CP_UTF8, 0, dst, -1, wide_path, PATH_MAX) == 0)
 	{
 		lua_pushinteger(L, -1);
 		lua_pushstring(L, "unable to encode path");
 		return 2;
 	}
 
-	file = _wfopen(wpath, L"wb");
-	lua_pop(L, 1);
+	file = _wfopen(wide_path, L"wb");
 #else
 	file = fopen(dst, "wb");
 #endif
@@ -124,6 +141,6 @@ int os_touchfile(lua_State* L)
 	}
 
 	lua_pushinteger(L, -1);
-	lua_pushfstring(L, "unable to touch file '%s'", dst);
+	lua_pushfstring(L, "unable to open file to '%s'", dst);
 	return 2;
 }

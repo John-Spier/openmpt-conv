@@ -17,7 +17,7 @@
 #include "DialogBase.h"
 #include "../common/FileReaderFwd.h"
 #include "../soundlib/SampleIO.h"
-#include "../tracklib/Types.h"
+#include "../tracklib/FadeLaws.h"
 
 OPENMPT_NAMESPACE_BEGIN
 
@@ -30,33 +30,25 @@ public:
 	struct AmpSettings
 	{
 		Fade::Law fadeLaw;
-		double fadeInStart, fadeOutEnd;
-		double factor;
-		AmplificationUnit unit;
+		int fadeInStart, fadeOutEnd;
+		int16 factor;
 		bool fadeIn, fadeOut;
 	};
 
 	AmpSettings &m_settings;
+	int16 m_nFactorMin, m_nFactorMax;
 
 protected:
-	const double m_factorMinLinear, m_factorMaxLinear;
-	const double m_factorMinDecibels, m_factorMaxDecibels;
-
 	CComboBoxEx m_fadeBox;
-	CComboBox m_unitBox;
 	CImageList m_list;
-	std::array<CNumberEdit, 3> m_edit;
-	std::array<CStatic, 3> m_unitLabel;
-	std::array<CSpinButtonCtrl, 3> m_spin;
-
-	AmplificationUnit m_unit = AmplificationUnit::Percent;
+	CNumberEdit m_edit, m_editFadeIn, m_editFadeOut;
 	bool m_locked = true;
 
 public:
-	CAmpDlg(CWnd *parent, AmpSettings &settings, double factorMin = int32_min, double factorMax = int32_max);
+	CAmpDlg(CWnd *parent, AmpSettings &settings, int16 factorMin = int16_min, int16 factorMax = int16_max);
 
 protected:
-	void DoDataExchange(CDataExchange *pDX) override;
+	void DoDataExchange(CDataExchange* pDX) override;
 	BOOL OnInitDialog() override;
 	void OnDPIChanged() override;
 	void OnOK() override;
@@ -64,8 +56,6 @@ protected:
 
 	afx_msg void EnableFadeIn();
 	afx_msg void EnableFadeOut();
-	afx_msg void OnUnitChanged();
-	void UpdateUnitLabels();
 
 	DECLARE_MESSAGE_MAP()
 };
@@ -127,6 +117,12 @@ public:
 		kOPLInstrument,      // Initialize as OPL instrument
 	};
 
+	enum Unit
+	{
+		kSamples = 0,
+		kMilliseconds,
+	};
+
 	SmpLength m_numSamples; // Add x samples (also containes the return value in all cases)
 	SmpLength m_length;  // Set size to x samples (init value: current sample size)
 	AddSilenceOptions m_editOption; // See above
@@ -136,8 +132,8 @@ protected:
 	CNumberEdit m_EditAmount;
 	static SmpLength m_addSamples;
 	static SmpLength m_createSamples;
-	const uint32 m_sampleRate;
-	SampleLengthUnit m_unit = SampleLengthUnit::Samples;
+	uint32 m_sampleRate;
+	Unit m_unit = kSamples;
 	bool m_allowOPL;
 
 public:
@@ -159,40 +155,22 @@ protected:
 /////////////////////////////////////////////////////////////////////////
 // Sample grid dialog
 
-
 class CSampleGridDlg : public DialogBase
 {
 public:
-	SampleGridMode m_mode = SampleGridMode::NoGrid;
-	const SmpLength m_maxSegments;
-	double m_segments = 0.0;
-	double m_spacing = 0.0;
-	SampleLengthUnit m_unit = SampleLengthUnit::Samples;
-	const uint32 m_sampleRate;
-	bool m_locked = true;
+	SmpLength m_nSegments, m_nMaxSegments;
 
 protected:
-	CNumberEdit m_EditSegments, m_EditSpacing;
-	CSpinButtonCtrl m_SpinSegments, m_SpinSpacing;
-	AccessibleComboBox m_ComboUnit;
+	CEdit m_EditSegments;
+	CSpinButtonCtrl m_SpinSegments;
 
 public:
-	CSampleGridDlg(CWnd *parent, SampleGridMode mode, double segments, double spacing, SampleLengthUnit unit, SmpLength maxSegments, uint32 sampleRate);
+	CSampleGridDlg(CWnd *parent, SmpLength nSegments, SmpLength nMaxSegments);
 
 protected:
-	void DoDataExchange(CDataExchange *pDX) override;
+	void DoDataExchange(CDataExchange* pDX) override;
 	BOOL OnInitDialog() override;
 	void OnOK() override;
-
-	void OnEditChanged(int radio, bool onlyMouse);
-
-	afx_msg void OnUnitChanged();
-	afx_msg void OnSegmentsFocus() { OnEditChanged(1, true); }
-	afx_msg void OnSpacingFocus() { OnEditChanged(2, true); }
-	afx_msg void OnSegmentsChanged() { OnEditChanged(1, false); }
-	afx_msg void OnSpacingChanged() { OnEditChanged(2, false); }
-
-	DECLARE_MESSAGE_MAP()
 };
 
 
@@ -242,24 +220,17 @@ protected:
 class CResamplingDlg : public DialogBase
 {
 public:
-	enum ResamplingOption : uint8
+	enum ResamplingOption
 	{
 		Upsample,
 		Downsample,
 		Custom
 	};
 
-	enum class Action : uint8
-	{
-		OneSample,
-		OneChannel,
-		AllSamples,
-	};
-
 protected:
 	ResamplingMode m_srcMode;
 	uint32 m_frequency;
-	const Action m_action;
+	const bool m_resampleAll;
 	const bool m_allowAdjustNotes;
 	static uint32 m_lastFrequency;
 	static ResamplingOption m_lastChoice;
@@ -267,7 +238,7 @@ protected:
 	static bool m_updatePatternNotes;
 
 public:
-	CResamplingDlg(CWnd *parent, uint32 frequency, ResamplingMode srcMode, Action action, bool allowAdjustNotes);
+	CResamplingDlg(CWnd *parent, uint32 frequency, ResamplingMode srcMode, bool resampleAll, bool allowAdjustNotes);
 	uint32 GetFrequency() const { return m_frequency; }
 	ResamplingMode GetFilter() const { return m_srcMode; }
 	static ResamplingOption GetResamplingOption() { return m_lastChoice; }
@@ -291,40 +262,23 @@ protected:
 class CMixSampleDlg : public DialogBase
 {
 protected:
-	using SmpLengthSigned = std::make_signed<SmpLength>::type;
-
 	// Dialog controls
-	CNumberEdit m_EditOffset;
-	CSpinButtonCtrl m_SpinOffset;
-	AccessibleComboBox m_ampUnitBox, m_lengthUnitBox;
-	std::array<CNumberEdit, 2> m_edit;
-	std::array<CStatic, 2> m_unitLabel;
-	std::array<CSpinButtonCtrl, 2> m_spin;
-
-	const double m_factorMinLinear, m_factorMaxLinear;
-	const double m_factorMinDecibels, m_factorMaxDecibels;
-	const uint32 m_sampleRate;
+	CEdit m_EditOffset;
+	CNumberEdit m_EditVolOriginal, m_EditVolMix;
+	CSpinButtonCtrl m_SpinOffset, m_SpinVolOriginal, m_SpinVolMix;
 
 public:
-	static SmpLengthSigned sampleOffset;
-	static double amplifyOriginal;
-	static double amplifyMix;
-	static AmplificationUnit m_ampUnit;
-	static SampleLengthUnit m_lengthUnit;
+	static SmpLength sampleOffset;
+	static int amplifyOriginal;
+	static int amplifyMix;
 
 public:
-	CMixSampleDlg(CWnd *parent, uint32 sampleRate);
+	CMixSampleDlg(CWnd *parent);
 
 protected:
 	void DoDataExchange(CDataExchange* pDX) override;
 	BOOL OnInitDialog() override;
 	void OnOK() override;
-
-	afx_msg void OnLengthUnitChanged();
-	afx_msg void OnAmpUnitChanged();
-	void UpdateUnitLabels();
-
-	DECLARE_MESSAGE_MAP()
 };
 
 

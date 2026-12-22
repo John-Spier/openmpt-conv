@@ -1,7 +1,7 @@
 /**
  * \file   os_getversioninfo.c
  * \brief  Retrieve operating system version information.
- * \author Copyright (c) 2011-2012 Jess Perkins and the Premake project
+ * \author Copyright (c) 2011-2012 Jason Perkins and the Premake project
  */
 
 #include "premake.h"
@@ -61,62 +61,46 @@ int os_getversion(lua_State* L)
 
 int getKernelVersion(struct OsVersionInfo* info)
 {
-	int success = 0;
-	DWORD size = GetFileVersionInfoSizeW(L"kernel32.dll", NULL);
+	DWORD size = GetFileVersionInfoSizeA("kernel32.dll", NULL);
 	if (size > 0)
 	{
 		void* data = malloc(size);
-		if (data && GetFileVersionInfoW(L"kernel32.dll", 0, size, data))
+		if (GetFileVersionInfoA("kernel32.dll", 0, size, data))
 		{
 			void* fixedInfoPtr;
 			UINT fixedInfoSize;
-			if (VerQueryValueW(data, L"\\", &fixedInfoPtr, &fixedInfoSize))
+			if (VerQueryValueA(data, "\\", &fixedInfoPtr, &fixedInfoSize))
 			{
 				VS_FIXEDFILEINFO* fileInfo = (VS_FIXEDFILEINFO*)fixedInfoPtr;
 				info->majorversion = HIWORD(fileInfo->dwProductVersionMS);
 				info->minorversion = LOWORD(fileInfo->dwProductVersionMS);
 				info->revision = HIWORD(fileInfo->dwProductVersionLS);
-				success = 1;
+				return TRUE;
 			}
 		}
-		if (data) free(data);
 	}
-	return success;
-}
-
-static int getProductName(struct OsVersionInfo* info)
-{
-	// First get a friendly product name from the registry.
-	HKEY key;
-	info->description = "Windows";
-	info->isalloc = 0;
-	if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows NT\\CurrentVersion", 0, KEY_READ, &key) == ERROR_SUCCESS)
-	{
-		#define CHARS 512
-		wchar_t wvalue[CHARS];
-		DWORD wvalue_bytes = sizeof(wvalue);
-		DWORD type;
-		if (RegQueryValueExW(key, L"productName", NULL, &type, (LPBYTE)wvalue, &wvalue_bytes) == ERROR_SUCCESS)
-		{
-			int size = WideCharToMultiByte(CP_UTF8, 0, wvalue, wvalue_bytes / sizeof(wchar_t), NULL, 0, NULL, NULL);
-			char *value = size > 0 ? malloc(size + 1) : NULL;
-			if (value)
-			{
-				WideCharToMultiByte(CP_UTF8, 0, wvalue, wvalue_bytes / sizeof(wchar_t), value, size, NULL, NULL);
-				value[size] = '\0';
-				info->description = value;
-				info->isalloc = 1;
-			}
-		}
-		RegCloseKey(key);
-		#undef CHARS
-	}
-	return info->isalloc;
+	return FALSE;
 }
 
 int getversion(struct OsVersionInfo* info)
 {
-	getProductName(info);
+	HKEY key;
+	info->description = "Windows";
+
+	// First get a friendly product name from the registry.
+	if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, "Software\\Microsoft\\Windows NT\\CurrentVersion", 0, KEY_READ, &key) == ERROR_SUCCESS)
+	{
+		char value[512];
+		DWORD value_length = sizeof(value);
+		DWORD type;
+		RegQueryValueExA(key, "productName", NULL, &type, (LPBYTE)value, &value_length);
+		RegCloseKey(key);
+		if (type == REG_SZ)
+		{
+			info->description = strdup(value);
+			info->isalloc = 1;
+		}
+	}
 
 	// See if we can get a product version number from kernel32.dll
 	return getKernelVersion(info);
@@ -288,7 +272,7 @@ getversion_macosx_cleanup:
 
 /*************************************************************/
 
-#elif defined(PLATFORM_BSD) || defined(PLATFORM_LINUX) || defined(PLATFORM_SOLARIS) || defined(PLATFORM_HURD) || defined(PLATFORM_HAIKU) || defined(PLATFORM_COSMO)
+#elif defined(PLATFORM_BSD) || defined(PLATFORM_LINUX) || defined(PLATFORM_SOLARIS) || defined(PLATFORM_HURD) || defined(PLATFORM_HAIKU)
 
 #include <string.h>
 #include <sys/utsname.h>
@@ -302,17 +286,23 @@ int getversion(struct OsVersionInfo* info)
 	info->minorversion = 0;
 	info->revision = 0;
 
-	// uname returns -1 on error, and returns 0 on success for most platforms
-	// except Solaris, which returns non-negative.
-	if (uname(&u) < 0)
+	if (uname(&u))
 	{
 		// error
-		info->description = PLATFORM_OS;
+		info->description = PLATFORM_STRING;
 		return 0;
 	}
 
-	info->description = strdup(u.sysname);
+#if __GLIBC__
+	// When using glibc, info->description gets set to u.sysname,
+	// but it isn't passed out of this function, so we need to copy
+	// the string.
+	info->description = malloc(strlen(u.sysname) + 1);
+	strcpy((char*)info->description, u.sysname);
 	info->isalloc = 1;
+#else
+	info->description = u.sysname;
+#endif
 
 	if ((ver = strtok(u.release, ".-")) != NULL)
 	{

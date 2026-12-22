@@ -20,7 +20,6 @@
 
 #include <map>
 #include <set>
-#include <utility>
 #include <variant>
 
 
@@ -402,66 +401,15 @@ inline bool operator == (const SettingPath &left, const SettingPath &right) { re
 inline bool operator != (const SettingPath &left, const SettingPath &right) { return left.compare(right) != 0; }
 
 
-enum class CaseSensitivity
+class ISettingsBackend
 {
-	Sensitive,
-	Insensitive,
-};
-
-enum class SettingsBatching
-{
-	Single,
-	Section,
-	All,
-};
-
-enum class Caching
-{
-	WriteBack,
-	WriteThrough,
-};
-
-template <SettingsBatching batching>
-class ISettingsBackend;
-
-template <>
-class ISettingsBackend<SettingsBatching::Single>
-{
-protected:
-	virtual ~ISettingsBackend() = default;
 public:
-	virtual CaseSensitivity GetCaseSensitivity() const = 0;
 	virtual SettingValue ReadSetting(const SettingPath &path, const SettingValue &def) const = 0;
-	virtual void RemoveSection(const mpt::ustring &section) = 0;
-	virtual void RemoveSetting(const SettingPath &path) = 0;
 	virtual void WriteSetting(const SettingPath &path, const SettingValue &val) = 0;
-	virtual void Sync(std::optional<Caching> sync_hint) = 0;
-};
-
-template <>
-class ISettingsBackend<SettingsBatching::Section>
-{
+	virtual void RemoveSetting(const SettingPath &path) = 0;
+	virtual void RemoveSection(const mpt::ustring &section) = 0;
 protected:
 	virtual ~ISettingsBackend() = default;
-public:
-	virtual CaseSensitivity GetCaseSensitivity() const = 0;
-	virtual void InvalidateCache() = 0;
-	virtual SettingValue ReadSetting(const SettingPath &path, const SettingValue &def) const = 0;
-	virtual void WriteRemovedSections(const std::set<mpt::ustring> &removeSections) = 0;
-	virtual void WriteMultipleSettings(const std::map<SettingPath, std::optional<SettingValue>> &settings) = 0;
-	virtual void Sync(std::optional<Caching> sync_hint) = 0;
-};
-
-template <>
-class ISettingsBackend<SettingsBatching::All>
-{
-protected:
-	virtual ~ISettingsBackend() = default;
-public:
-	virtual CaseSensitivity GetCaseSensitivity() const = 0;
-	virtual void InvalidateCache() = 0;
-	virtual SettingValue ReadSetting(const SettingPath &path, const SettingValue &def) const = 0;
-	virtual void WriteAllSettings(const std::set<mpt::ustring> &removeSections, const std::map<SettingPath, std::optional<SettingValue>> &settings, std::optional<Caching> sync_hint) = 0;
 };
 
 
@@ -473,53 +421,46 @@ protected:
 	virtual ~ISettingChanged() = default;
 };
 
+enum SettingFlushMode
+{
+	SettingWriteBack    = 0,
+	SettingWriteThrough = 1,
+};
+
 // SettingContainer basically represents a frontend to 1 or 2 backends (e.g. ini files or registry subtrees) for a collection of configuration settings.
 // SettingContainer provides basic read/write access to individual setting. The values are cached and only flushed on destruction or explicit flushs.
 class SettingsContainer
 {
 
 public:
-	using SettingsMap = std::map<SettingPath, std::optional<SettingState>>;
-	using SectionsSet = std::set<mpt::ustring>;
+	using SettingsMap = std::map<SettingPath,SettingState>;
 	using SettingsListenerMap = std::map<SettingPath,std::set<ISettingChanged*>>;
-	using BackendVariant = std::variant<std::monostate, ISettingsBackend<SettingsBatching::Single>*, ISettingsBackend<SettingsBatching::Section>*, ISettingsBackend<SettingsBatching::All>*>;
 private:
 	mutable SettingsMap map;
 	mutable SettingsListenerMap mapListeners;
-	mutable SectionsSet removedSections;
+
 private:
-	BackendVariant backend;
-	std::optional<Caching> sync_fallback;
+	ISettingsBackend *backend;
 private:
-	SettingsBatching BackendsSettingsBatching() const;
-	void BackendsInvalidateCache();
+	bool immediateFlush = false;
 	SettingValue BackendsReadSetting(const SettingPath &path, const SettingValue &def) const;
 	void BackendsWriteSetting(const SettingPath &path, const SettingValue &val);
 	void BackendsRemoveSetting(const SettingPath &path);
 	void BackendsRemoveSection(const mpt::ustring &section);
-	void BackendsWriteRemovedSections(const std::set<mpt::ustring> &removeSections);
-	void BackendsWriteMultipleSettings(const std::map<SettingPath, std::optional<SettingValue>> &settings);
-	void BackendsWriteAllSettings(const std::set<mpt::ustring> &removeSections, const std::map<SettingPath, std::optional<SettingValue>> &settings, std::optional<Caching> sync_hint);
-	void BackendsSync(std::optional<Caching> sync_hint);
 	void NotifyListeners(const SettingPath &path);
 	SettingValue ReadSetting(const SettingPath &path, const SettingValue &def) const;
 	bool IsDefaultSetting(const SettingPath &path) const;
-	void WriteSetting(const SettingPath &path, const SettingValue &val);
+	void WriteSetting(const SettingPath &path, const SettingValue &val, SettingFlushMode flushMode);
 	void ForgetSetting(const SettingPath &path);
 	void RemoveSetting(const SettingPath &path);
 	void RemoveSection(const mpt::ustring &section);
-	void WriteSettings(std::optional<Caching> sync_hint);
+	void WriteSettings();
 private:
 	SettingsContainer(const SettingsContainer &other); // disable
 	SettingsContainer& operator = (const SettingsContainer &other); // disable
 public:
-	SettingsContainer(SettingsContainer &&other) = default; 
-public:
-	SettingsContainer(ISettingsBackend<SettingsBatching::Single> *backend, std::optional<Caching> sync_hint = std::nullopt);
-	SettingsContainer(ISettingsBackend<SettingsBatching::Section> *backend, std::optional<Caching> sync_hint = std::nullopt);
-	SettingsContainer(ISettingsBackend<SettingsBatching::All> *backend, std::optional<Caching> sync_hint = std::nullopt);
-public:
-	void InvalidateCache();
+	SettingsContainer(ISettingsBackend *backend);
+	void SetImmediateFlush(bool newImmediateFlush);
 	template <typename T>
 	T Read(const SettingPath &path, const T &def = T()) const
 	{
@@ -539,14 +480,14 @@ public:
 		return IsDefaultSetting(SettingPath(std::move(section), std::move(key)));
 	}
 	template <typename T>
-	void Write(const SettingPath &path, const T &val)
+	void Write(const SettingPath &path, const T &val, SettingFlushMode flushMode = SettingWriteBack)
 	{
-		WriteSetting(path, ToSettingValue<T>(val));
+		WriteSetting(path, ToSettingValue<T>(val), flushMode);
 	}
 	template <typename T>
-	void Write(mpt::ustring section, mpt::ustring key, const T &val)
+	void Write(mpt::ustring section, mpt::ustring key, const T &val, SettingFlushMode flushMode = SettingWriteBack)
 	{
-		WriteSetting(SettingPath(std::move(section), std::move(key)), ToSettingValue<T>(val));
+		WriteSetting(SettingPath(std::move(section), std::move(key)), ToSettingValue<T>(val), flushMode);
 	}
 	void Forget(const SettingPath &path)
 	{
@@ -556,6 +497,7 @@ public:
 	{
 		ForgetSetting(SettingPath(std::move(section), std::move(key)));
 	}
+	void ForgetAll();
 	void Remove(const SettingPath &path)
 	{
 		RemoveSetting(path);
@@ -568,8 +510,7 @@ public:
 	{
 		RemoveSection(section);
 	}
-	void SetSync(std::optional<Caching> sync_hint);
-	void Flush(std::optional<Caching> sync_hint = std::nullopt);
+	void Flush();
 	~SettingsContainer();
 
 public:
@@ -743,6 +684,51 @@ public:
 };
 
 
+class IniFileSettingsBackend : public ISettingsBackend
+{
+private:
+	const mpt::PathString filename;
+private:
+	std::vector<std::byte> ReadSettingRaw(const SettingPath &path, const std::vector<std::byte> &def) const;
+	mpt::ustring ReadSettingRaw(const SettingPath &path, const mpt::ustring &def) const;
+	double ReadSettingRaw(const SettingPath &path, double def) const;
+	int32 ReadSettingRaw(const SettingPath &path, int32 def) const;
+	bool ReadSettingRaw(const SettingPath &path, bool def) const;
+	void WriteSettingRaw(const SettingPath &path, const std::vector<std::byte> &val);
+	void WriteSettingRaw(const SettingPath &path, const mpt::ustring &val);
+	void WriteSettingRaw(const SettingPath &path, double val);
+	void WriteSettingRaw(const SettingPath &path, int32 val);
+	void WriteSettingRaw(const SettingPath &path, bool val);
+	void RemoveSettingRaw(const SettingPath &path);
+	void RemoveSectionRaw(const mpt::ustring &section);
+	static mpt::winstring GetSection(const SettingPath &path);
+	static mpt::winstring GetKey(const SettingPath &path);
+public:
+	IniFileSettingsBackend(const mpt::PathString &filename);
+	~IniFileSettingsBackend() override;
+	void ConvertToUnicode(const mpt::ustring &backupTag = mpt::ustring());
+	virtual SettingValue ReadSetting(const SettingPath &path, const SettingValue &def) const override;
+	virtual void WriteSetting(const SettingPath &path, const SettingValue &val) override;
+	virtual void RemoveSetting(const SettingPath &path) override;
+	virtual void RemoveSection(const mpt::ustring &section) override;
+	const mpt::PathString& GetFilename() const { return filename; }
+};
+
+class IniFileSettingsContainer : private IniFileSettingsBackend, public SettingsContainer
+{
+public:
+	IniFileSettingsContainer(const mpt::PathString &filename);
+	~IniFileSettingsContainer() override;
+};
+
+class DefaultSettingsContainer : public IniFileSettingsContainer
+{
+public:
+	DefaultSettingsContainer();
+	~DefaultSettingsContainer() override;
+};
+
+
 class SettingChangedNotifyGuard
 {
 private:
@@ -776,26 +762,6 @@ public:
 			conf.UnRegister(m_Handler, m_Path);
 			m_Registered = false;
 		}
-	}
-};
-
-
-template <typename Backend>
-class FileSettingsContainer
-	: private Backend
-	, public SettingsContainer
-{
-public:
-	template <typename ... Args>
-	FileSettingsContainer(mpt::PathString filename_, Args && ... args)
-		: Backend(std::move(filename_), std::forward<Args>(args) ...)
-		, SettingsContainer(this)
-	{
-		return;
-	}
-	~FileSettingsContainer()
-	{
-		return;
 	}
 };
 

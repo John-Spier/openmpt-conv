@@ -1,7 +1,7 @@
 ---
 -- workspace.lua
 -- Work with the list of workspaces loaded from the script.
--- Copyright (c) 2002-2015 Jess Perkins and the Premake project
+-- Copyright (c) 2002-2015 Jason Perkins and the Premake project
 ---
 
 	local p = premake
@@ -50,19 +50,13 @@
 	function workspace.eachconfig(self)
 		self = p.oven.bakeWorkspace(self)
 
-		local sorted = {}
-		for _, item in ipairs(self.configs) do
-			table.insert(sorted, item)
-		end
-		table.sort(sorted, function(a,b) return a.name < b.name end)
-
 		local i = 0
 		return function()
 			i = i + 1
-			if i > #sorted then
+			if i > #self.configs then
 				return nil
 			else
-				return sorted[i]
+				return self.configs[i]
 			end
 		end
 	end
@@ -76,17 +70,11 @@
 --
 
 	function workspace.eachproject(self)
-		local sorted = {}
-		for id, _ in ipairs(self.projects) do
-			table.insert(sorted, p.workspace.getproject(self, id))
-		end
-		table.sort(sorted, function(a,b) return a.name < b.name end)
-
 		local i = 0
 		return function ()
 			i = i + 1
-			if i <= #sorted then
-				return sorted[i]
+			if i <= #self.projects then
+				return p.workspace.getproject(self, i)
 			end
 		end
 	end
@@ -96,7 +84,7 @@
 -- Locate a project by name, case insensitive.
 --
 -- @param name
---    The name of the project to find.
+--    The name of the projec to find.
 -- @return
 --    The project object, or nil if a matching project could not be found.
 --

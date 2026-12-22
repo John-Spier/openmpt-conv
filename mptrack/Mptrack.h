@@ -34,10 +34,8 @@ struct AllSoundDeviceComponents;
 class CDLSBank;
 class DebugSettings;
 class TrackerSettings;
-class CachedIniFileSettingsBackend;
-template <typename Backend> class FileSettingsContainer;
-using IniFileSettingsBackend = CachedIniFileSettingsBackend;
-using IniFileSettingsContainer = FileSettingsContainer<CachedIniFileSettingsBackend>;
+class IniFileSettingsBackend;
+class IniFileSettingsContainer;
 class SettingsContainer;
 namespace mpt
 {
@@ -143,10 +141,33 @@ public:
 	static std::vector<std::unique_ptr<CDLSBank>> gpDLSBanks;
 
 protected:
-
 	mpt::recursive_mutex_with_lock_count m_GlobalMutex;
 
+	DWORD m_GuiThreadId = 0;
+
+	std::future<std::vector<std::unique_ptr<CDLSBank>>> m_scannedDlsBanks;
+	std::atomic<bool> m_scannedDlsBanksAvailable = false;
+
+	std::unique_ptr<mpt::random_device> m_RD;
+	std::unique_ptr<mpt::thread_safe_prng<mpt::default_prng>> m_PRNG;
+
+	std::unique_ptr<GdiplusRAII> m_Gdiplus;
+
+	std::shared_ptr<mpt::OS::Wine::VersionContext> m_WineVersion;
+
+	IniFileSettingsBackend *m_pSettingsIniFile;
+	SettingsContainer *m_pSettings = nullptr;
+	DebugSettings *m_pDebugSettings = nullptr;
+	TrackerSettings *m_pTrackerSettings = nullptr;
+	IniFileSettingsBackend *m_pSongSettingsIniFile = nullptr;
+	SettingsContainer *m_pSongSettings = nullptr;
+	ComponentManagerSettings *m_pComponentManagerSettings = nullptr;
+	IniFileSettingsContainer *m_pPluginCache = nullptr;
+	CModDocTemplate *m_pModTemplate = nullptr;
+	CVstPluginManager *m_pPluginManager = nullptr;
 	mpt::log::GlobalLogger m_GlobalLogger{};
+	std::unique_ptr<AllSoundDeviceComponents> m_pAllSoundDeviceComponents;
+	std::unique_ptr<SoundDevice::Manager> m_pSoundDevicesManager;
 
 	mpt::PathString m_InstallPath;         // i.e. "C:\Program Files\OpenMPT\" (installer mode) or "G:\OpenMPT\" (portable mode)
 	mpt::PathString m_InstallBinPath;      // i.e. "C:\Program Files\OpenMPT\bin\" (multi-arch mode) or InstallPath (legacy mode)
@@ -156,52 +177,16 @@ protected:
 	mpt::PathString m_ConfigPath;  // InstallPath (portable mode) or "%AppData%\OpenMPT\"
 
 	mpt::PathString m_szConfigFileName;
-	mpt::PathString m_PluginStateFileName;
 	mpt::PathString m_szPluginCacheFileName;
 
+	std::shared_ptr<mpt::Wine::Context> m_Wine;
+	mpt::PathString m_WineWrapperDllName;
+	// Default macro configuration
+	MIDIMacroConfig m_MidiCfg;
+	DWORD m_dwLastPluginIdleCall = 0;
 	bool m_bInstallerMode = false;
 	bool m_bPortableMode = false;
 	bool m_bSourceTreeMode = false;
-
-	DWORD m_GuiThreadId = 0;
-
-	std::unique_ptr<mpt::random_device> m_RD;
-	std::unique_ptr<mpt::thread_safe_prng<mpt::default_prng>> m_PRNG;
-
-	std::unique_ptr<GdiplusRAII> m_Gdiplus;
-
-	std::shared_ptr<mpt::OS::Wine::VersionContext> m_WineVersion;
-
-	std::unique_ptr<IniFileSettingsBackend> m_pSettingsIniFile;
-	std::unique_ptr<SettingsContainer> m_pSettings;
-	std::unique_ptr<DebugSettings> m_pDebugSettings;
-	std::unique_ptr<TrackerSettings> m_pTrackerSettings;
-
-	std::unique_ptr<IniFileSettingsBackend> m_pSongSettingsIniFile;
-	std::unique_ptr<SettingsContainer> m_pSongSettings;
-
-	std::unique_ptr<IniFileSettingsContainer> m_pPluginState;
-	std::unique_ptr<IniFileSettingsContainer> m_pPluginCache;
-
-	std::unique_ptr<ComponentManagerSettings> m_pComponentManagerSettings;
-
-	std::shared_ptr<mpt::Wine::Context> m_WineIntegration;
-	mpt::PathString m_WineWrapperDllName;
-
-	CModDocTemplate *m_pModTemplate = nullptr;
-
-	std::unique_ptr<AllSoundDeviceComponents> m_pAllSoundDeviceComponents;
-	std::unique_ptr<SoundDevice::Manager> m_pSoundDevicesManager;
-
-	std::future<std::vector<std::unique_ptr<CDLSBank>>> m_scannedDlsBanks;
-	std::atomic<bool> m_scannedDlsBanksAvailable = false;
-
-	CVstPluginManager *m_pPluginManager = nullptr;
-
-	// Default macro configuration
-	MIDIMacroConfig m_MidiCfg;
-
-	DWORD m_dwLastPluginIdleCall = 0;
 
 public:
 	CTrackApp();
@@ -263,11 +248,10 @@ public:
 	SoundDevice::Manager *GetSoundDevicesManager() const { return m_pSoundDevicesManager.get(); }
 	void GetDefaultMidiMacro(MIDIMacroConfig &cfg) const { cfg = m_MidiCfg; }
 	void SetDefaultMidiMacro(const MIDIMacroConfig &cfg) { m_MidiCfg = cfg; }
-	mpt::PathString GetConfigDirectory() const { return m_ConfigPath; }
 	mpt::PathString GetConfigFileName() const { return m_szConfigFileName; }
 	SettingsContainer *GetpSettings()
 	{
-		return m_pSettings.get();
+		return m_pSettings;
 	}
 	SettingsContainer &GetSettings()
 	{
@@ -308,11 +292,15 @@ public:
 		return MPT_USTRING("unknown");
 	}
 
-	SettingsContainer &GetPluginState();
 	SettingsContainer &GetPluginCache();
 	SettingsContainer &GetSongSettings();
 	const mpt::PathString &GetSongSettingsFilename() const;
 
+	void SetWineVersion(std::shared_ptr<mpt::OS::Wine::VersionContext> wineVersion)
+	{
+		MPT_ASSERT_ALWAYS(mpt::OS::Windows::IsWine());
+		m_WineVersion = wineVersion;
+	}
 	std::shared_ptr<mpt::OS::Wine::VersionContext> GetWineVersion() const
 	{
 		MPT_ASSERT_ALWAYS(mpt::OS::Windows::IsWine());
@@ -320,13 +308,13 @@ public:
 		return m_WineVersion;
 	}
 
-	void SetWineIntegration(std::shared_ptr<mpt::Wine::Context> wine)
+	void SetWine(std::shared_ptr<mpt::Wine::Context> wine)
 	{
-		m_WineIntegration = wine;
+		m_Wine = wine;
 	}
-	std::shared_ptr<mpt::Wine::Context> GetWineIntegration() const
+	std::shared_ptr<mpt::Wine::Context> GetWine() const
 	{
-		return m_WineIntegration;
+		return m_Wine;
 	}
 
 	void SetWineWrapperDllFilename(mpt::PathString filename)
@@ -345,9 +333,9 @@ public:
 	void SetupPaths(bool overridePortable);
 	void CreatePaths();
 
-#if defined(MPT_ENABLE_SYSTEM_SUPPORT_CHECK)
+#if !defined(MPT_BUILD_RETRO)
 	bool CheckSystemSupport();
-#endif // MPT_ENABLE_SYSTEM_SUPPORT_CHECK
+#endif // !MPT_BUILD_RETRO
 
 	// Relative / absolute paths conversion
 	mpt::PathString PathAbsoluteToInstallRelative(const mpt::PathString &path) { return mpt::AbsolutePathToRelative(path, GetInstallPath()); }
@@ -402,14 +390,6 @@ protected:
 	void UninitializeDXPlugins();
 
 	bool MoveConfigFile(const mpt::PathString &fileName, mpt::PathString subDir = {}, mpt::PathString newFileName = {});
-
-	UINT GetProfileInt(LPCTSTR lpszSection, LPCTSTR lpszEntry, int nDefault) override;
-	BOOL WriteProfileInt(LPCTSTR lpszSection, LPCTSTR lpszEntry, int nValue) override;
-	CString GetProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszDefault = NULL) override;
-	BOOL WriteProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszValue) override;
-	BOOL GetProfileBinary(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPBYTE* ppData, UINT* pBytes) override;
-	BOOL WriteProfileBinary(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPBYTE pData, UINT nBytes) override;
-
 };
 
 
@@ -491,6 +471,9 @@ void AppendNotesToControlEx(CComboBox &combobox, const CSoundFile &sndFile, INST
 
 // Get window text (e.g. edit box content) as a CString
 CString GetWindowTextString(const CWnd &wnd);
+
+// Get window text (e.g. edit box content) as a unicode string
+mpt::ustring GetWindowTextUnicode(const CWnd &wnd);
 
 CString FormatFileSize(uint64 fileSize);
 

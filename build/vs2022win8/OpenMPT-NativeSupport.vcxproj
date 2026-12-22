@@ -281,127 +281,127 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win8-static\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86\Debug\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win8-static\x86\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86\Debug\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win8-static\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\Debug\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win8-static\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\Debug\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win8-static\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\arm\Debug\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win8-static\arm\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\arm\Debug\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win8-static\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86\Release\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win8-static\x86\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86\Release\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win8-static\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\Release\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win8-static\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\Release\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win8-static\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\arm\Release\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win8-static\arm\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\arm\Release\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win8-static\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86\Checked\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win8-static\x86\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86\Checked\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win8-static\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\Checked\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win8-static\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\Checked\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Checked|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win8-static\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\arm\Checked\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win8-static\arm\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\arm\Checked\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win8-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win8-shared\x86\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86\DebugShared\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win8-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win8-shared\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\DebugShared\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugShared|ARM'">
     <LinkIncremental>true</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\debug\vs2022-win8-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\arm\DebugShared\</IntDir>
+    <OutDir>..\..\bin\debug\vs2022-win8-shared\arm\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\arm\DebugShared\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win8-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win8-shared\x86\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86\ReleaseShared\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win8-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win8-shared\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\ReleaseShared\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ReleaseShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\release\vs2022-win8-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\arm\ReleaseShared\</IntDir>
+    <OutDir>..\..\bin\release\vs2022-win8-shared\arm\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\arm\ReleaseShared\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|Win32'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win8-shared\x86\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win8-shared\x86\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86\CheckedShared\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win8-shared\amd64\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win8-shared\amd64\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\x86_64\CheckedShared\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='CheckedShared|ARM'">
     <LinkIncremental>false</LinkIncremental>
-    <OutDir>$(ProjectDir)..\..\bin\checked\vs2022-win8-shared\arm\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\vs2022win8\OpenMPT-NativeSupport\arm\CheckedShared\</IntDir>
+    <OutDir>..\..\bin\checked\vs2022-win8-shared\arm\</OutDir>
+    <IntDir>..\obj\vs2022win8\OpenMPT-NativeSupport\arm\CheckedShared\</IntDir>
     <TargetName>OpenMPT-NativeSupport</TargetName>
     <TargetExt>.dll</TargetExt>
   </PropertyGroup>
@@ -415,7 +415,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -430,8 +429,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win8-static\x86\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -460,8 +457,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win8-static\amd64\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -489,8 +484,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win8-static\arm\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -522,12 +515,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win8-static\x86\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -558,12 +548,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win8-static\amd64\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -594,12 +581,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win8-static\arm\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -635,8 +619,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win8-static\x86\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -671,8 +653,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win8-static\amd64\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -707,8 +687,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win8-static\arm\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -723,7 +701,6 @@
       <Optimization>Disabled</Optimization>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
@@ -737,8 +714,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win8-shared\x86\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -766,8 +741,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win8-shared\amd64\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -795,8 +768,6 @@
       <ImportLibrary>..\..\bin\debug\vs2022-win8-shared\arm\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -828,12 +799,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win8-shared\x86\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -864,12 +832,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win8-shared\amd64\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -900,12 +865,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <LinkTimeCodeGeneration>UseFastLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <ImportLibrary>..\..\bin\release\vs2022-win8-shared\arm\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -941,8 +903,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win8-shared\x86\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -977,8 +937,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win8-shared\amd64\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1013,8 +971,6 @@
       <ImportLibrary>..\..\bin\checked\vs2022-win8-shared\arm\OpenMPT-NativeSupport.lib</ImportLibrary>
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
-    <ProjectReference>
-    </ProjectReference>
     <PreBuildEvent>
       <Command>..\..\build\svn_version\update_svn_version_vs_premake.cmd $(IntDir)</Command>
     </PreBuildEvent>
@@ -1025,6 +981,7 @@
     <ClInclude Include="..\..\common\ComponentManager.h" />
     <ClInclude Include="..\..\common\FileReader.h" />
     <ClInclude Include="..\..\common\FileReaderFwd.h" />
+    <ClInclude Include="..\..\common\GzipWriter.h" />
     <ClInclude Include="..\..\common\Logging.h" />
     <ClInclude Include="..\..\common\Profiler.h" />
     <ClInclude Include="..\..\common\misc_util.h" />
@@ -1046,7 +1003,6 @@
     <ClInclude Include="..\..\common\stdafx.h" />
     <ClInclude Include="..\..\common\version.h" />
     <ClInclude Include="..\..\common\versionNumber.h" />
-    <ClInclude Include="..\..\common\zlib_helper.h" />
     <ClInclude Include="..\..\include\asiomodern\include\ASIOModern\ASIO.hpp" />
     <ClInclude Include="..\..\include\asiomodern\include\ASIOModern\ASIOConfig.hpp" />
     <ClInclude Include="..\..\include\asiomodern\include\ASIOModern\ASIOCore.hpp" />
@@ -1103,7 +1059,6 @@
     <ClInclude Include="..\..\include\nlohmann-json\include\nlohmann\ordered_map.hpp" />
     <ClInclude Include="..\..\include\nlohmann-json\include\nlohmann\thirdparty\hedley\hedley.hpp" />
     <ClInclude Include="..\..\include\nlohmann-json\include\nlohmann\thirdparty\hedley\hedley_undef.hpp" />
-    <ClInclude Include="..\..\misc\GzipWriter.h" />
     <ClInclude Include="..\..\misc\WriteMemoryDump.h" />
     <ClInclude Include="..\..\misc\mptClock.h" />
     <ClInclude Include="..\..\misc\mptColor.h" />
@@ -1178,8 +1133,6 @@
     <ClInclude Include="..\..\src\mpt\check\libcxx.hpp" />
     <ClInclude Include="..\..\src\mpt\check\mfc.hpp" />
     <ClInclude Include="..\..\src\mpt\check\windows.hpp" />
-    <ClInclude Include="..\..\src\mpt\chrono\system_clock.hpp" />
-    <ClInclude Include="..\..\src\mpt\chrono\unix_clock.hpp" />
     <ClInclude Include="..\..\src\mpt\crc\crc.hpp" />
     <ClInclude Include="..\..\src\mpt\crc\tests\tests_crc.hpp" />
     <ClInclude Include="..\..\src\mpt\crypto\config.hpp" />
@@ -1231,7 +1184,6 @@
     <ClInclude Include="..\..\src\mpt\io_file\inputfile.hpp" />
     <ClInclude Include="..\..\src\mpt\io_file\outputfile.hpp" />
     <ClInclude Include="..\..\src\mpt\io_file_adapter\fileadapter.hpp" />
-    <ClInclude Include="..\..\src\mpt\io_file_atomic\atomic_file.hpp" />
     <ClInclude Include="..\..\src\mpt\io_file_read\inputfile_filecursor.hpp" />
     <ClInclude Include="..\..\src\mpt\io_file_unique\unique_basename.hpp" />
     <ClInclude Include="..\..\src\mpt\io_file_unique\unique_tempfilename.hpp" />
@@ -1260,11 +1212,8 @@
     <ClInclude Include="..\..\src\mpt\osinfo\class.hpp" />
     <ClInclude Include="..\..\src\mpt\osinfo\dos_memory.hpp" />
     <ClInclude Include="..\..\src\mpt\osinfo\dos_version.hpp" />
-    <ClInclude Include="..\..\src\mpt\osinfo\windows_hx_version.hpp" />
     <ClInclude Include="..\..\src\mpt\osinfo\windows_version.hpp" />
     <ClInclude Include="..\..\src\mpt\osinfo\windows_wine_version.hpp" />
-    <ClInclude Include="..\..\src\mpt\osinfo_hx\hx.hpp" />
-    <ClInclude Include="..\..\src\mpt\osinfo_wine\wine.hpp" />
     <ClInclude Include="..\..\src\mpt\out_of_memory\out_of_memory.hpp" />
     <ClInclude Include="..\..\src\mpt\parse\parse.hpp" />
     <ClInclude Include="..\..\src\mpt\parse\split.hpp" />
@@ -1274,15 +1223,6 @@
     <ClInclude Include="..\..\src\mpt\path\os_path.hpp" />
     <ClInclude Include="..\..\src\mpt\path\os_path_long.hpp" />
     <ClInclude Include="..\..\src\mpt\path\path.hpp" />
-    <ClInclude Include="..\..\src\mpt\profiler\clock.hpp" />
-    <ClInclude Include="..\..\src\mpt\profiler\clock_base.hpp" />
-    <ClInclude Include="..\..\src\mpt\profiler\clock_get_tick_count.hpp" />
-    <ClInclude Include="..\..\src\mpt\profiler\clock_query_performance_counter.hpp" />
-    <ClInclude Include="..\..\src\mpt\profiler\clock_std_chrono.hpp" />
-    <ClInclude Include="..\..\src\mpt\profiler\clock_system.hpp" />
-    <ClInclude Include="..\..\src\mpt\profiler\clock_tsc.hpp" />
-    <ClInclude Include="..\..\src\mpt\profiler\frequency.hpp" />
-    <ClInclude Include="..\..\src\mpt\profiler\profiler.hpp" />
     <ClInclude Include="..\..\src\mpt\random\any_engine.hpp" />
     <ClInclude Include="..\..\src\mpt\random\crand.hpp" />
     <ClInclude Include="..\..\src\mpt\random\default_engines.hpp" />
@@ -1303,14 +1243,12 @@
     <ClInclude Include="..\..\src\mpt\system_error\system_error.hpp" />
     <ClInclude Include="..\..\src\mpt\test\test.hpp" />
     <ClInclude Include="..\..\src\mpt\test\test_macros.hpp" />
-    <ClInclude Include="..\..\src\mpt\textfile\textfile.hpp" />
     <ClInclude Include="..\..\src\mpt\uuid\guid.hpp" />
     <ClInclude Include="..\..\src\mpt\uuid\tests\tests_uuid.hpp" />
     <ClInclude Include="..\..\src\mpt\uuid\uuid.hpp" />
     <ClInclude Include="..\..\src\mpt\uuid_namespace\tests\tests_uuid_namespace.hpp" />
     <ClInclude Include="..\..\src\mpt\uuid_namespace\uuid_namespace.hpp" />
     <ClInclude Include="..\..\src\openmpt\all\BuildSettings.hpp" />
-    <ClInclude Include="..\..\src\openmpt\all\BuildSettingsCompiler.hpp" />
     <ClInclude Include="..\..\src\openmpt\all\PlatformFixes.hpp" />
     <ClInclude Include="..\..\src\openmpt\base\Endian.hpp" />
     <ClInclude Include="..\..\src\openmpt\base\FlagSet.hpp" />

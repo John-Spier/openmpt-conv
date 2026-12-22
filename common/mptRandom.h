@@ -71,15 +71,15 @@ public:
 		return;
 	}
 public:
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr static typename engine_traits<Trng>::result_type min()
+	static MPT_CONSTEXPRINLINE typename engine_traits<Trng>::result_type min()
 	{
 		return Trng::min();
 	}
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr static typename engine_traits<Trng>::result_type max()
+	static MPT_CONSTEXPRINLINE typename engine_traits<Trng>::result_type max()
 	{
 		return Trng::max();
 	}
-	MPT_ATTR_ALWAYSINLINE MPT_INLINE_FORCE constexpr static int result_bits()
+	static MPT_CONSTEXPRINLINE int result_bits()
 	{
 		return engine_traits<Trng>::result_bits();
 	}

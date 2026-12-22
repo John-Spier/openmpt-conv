@@ -41,6 +41,8 @@
 #include "mpt/io/io_span.hpp"
 #include "mpt/io/io_stdstream.hpp"
 #include "mpt/io/io_virtual_wrapper.hpp"
+#include "openmpt/soundbase/SampleConvert.hpp"
+#include "openmpt/soundbase/SampleDecode.hpp" 
 
 OPENMPT_NAMESPACE_BEGIN
 
@@ -125,7 +127,6 @@ BEGIN_MESSAGE_MAP(CViewSample, CModScrollView)
 	ON_COMMAND(ID_SAMPLE_MONOCONVERT_LEFT,	&CViewSample::OnMonoConvertLeft)
 	ON_COMMAND(ID_SAMPLE_MONOCONVERT_RIGHT,	&CViewSample::OnMonoConvertRight)
 	ON_COMMAND(ID_SAMPLE_MONOCONVERT_SPLIT,	&CViewSample::OnMonoConvertSplit)
-	ON_COMMAND(ID_SAMPLE_STEREOCONVERT,		&CViewSample::OnStereoConvert)
 	ON_COMMAND(ID_SAMPLE_TRIM,				&CViewSample::OnSampleTrim)
 	ON_COMMAND(ID_PREVINSTRUMENT,			&CViewSample::OnPrevInstrument)
 	ON_COMMAND(ID_NEXTINSTRUMENT,			&CViewSample::OnNextInstrument)
@@ -148,13 +149,13 @@ BEGIN_MESSAGE_MAP(CViewSample, CModScrollView)
 	ON_COMMAND(ID_SAMPLE_SLICE_GRID,		&CViewSample::OnSampleSliceGrid)
 	ON_COMMAND(ID_SAMPLE_INSERT_CUEPOINT,	&CViewSample::OnSampleInsertCuePoint)
 	ON_COMMAND(ID_SAMPLE_DELETE_CUEPOINT,	&CViewSample::OnSampleDeleteCuePoint)
-	ON_COMMAND(ID_SAMPLE_SEND_TO_NEW_SLOT,	&CViewSample::OnSendSelectionToNewSlot)
 	ON_COMMAND(ID_SAMPLE_TIMELINE_SECONDS,	&CViewSample::OnTimelineFormatSeconds)
 	ON_COMMAND(ID_SAMPLE_TIMELINE_SAMPLES,	&CViewSample::OnTimelineFormatSamples)
 	ON_COMMAND(ID_SAMPLE_TIMELINE_SAMPLES_POW2, &CViewSample::OnTimelineFormatSamplesPow2)
 	ON_COMMAND_RANGE(ID_SAMPLE_CUE_1, ID_SAMPLE_CUE_9, &CViewSample::OnSetCuePoint)
 	ON_UPDATE_COMMAND_UI(ID_EDIT_UNDO,		&CViewSample::OnUpdateUndo)
 	ON_UPDATE_COMMAND_UI(ID_EDIT_REDO,		&CViewSample::OnUpdateRedo)
+	ON_MESSAGE(WM_MOD_MIDIMSG,				&CViewSample::OnMidiMsg)
 	ON_MESSAGE(WM_MOD_KEYCOMMAND,			&CViewSample::OnCustomKeyMsg) //rewbs.customKeys
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
@@ -165,6 +166,7 @@ END_MESSAGE_MAP()
 
 CViewSample::CViewSample()
 	: m_timelineHeight{TIMELINE_HEIGHT}
+	, m_lastDrawPoint{-1, -1}
 {
 	MemsetZero(m_NcButtonState);
 	m_dwNotifyPos.fill(Notification::PosInvalid);
@@ -191,7 +193,7 @@ void CViewSample::OnInitialUpdate()
 
 
 // updateAll: Update all views including this one. Otherwise, only update update other views.
-void CViewSample::SetModified(SAMPLEINDEX smp, SampleHint hint, bool updateAll, bool waveformModified)
+void CViewSample::SetModified(SampleHint hint, bool updateAll, bool waveformModified)
 {
 	CModDoc *pModDoc = GetDocument();
 	pModDoc->SetModified();
@@ -199,12 +201,12 @@ void CViewSample::SetModified(SAMPLEINDEX smp, SampleHint hint, bool updateAll, 
 	if(waveformModified)
 	{
 		// Update on-disk sample status in tree
-		ModSample &sample = pModDoc->GetSoundFile().GetSample(smp);
+		ModSample &sample = pModDoc->GetSoundFile().GetSample(m_nSample);
 		if(sample.uFlags[SMP_KEEPONDISK] && !sample.uFlags[SMP_MODIFIED])
 			hint.Names();
 		sample.uFlags.set(SMP_MODIFIED);
 	}
-	pModDoc->UpdateAllViews(nullptr, hint.SetData(smp), updateAll ? nullptr : this);
+	pModDoc->UpdateAllViews(nullptr, hint.SetData(m_nSample), updateAll ? nullptr : this);
 }
 
 
@@ -462,54 +464,20 @@ void CViewSample::SetZoom(int nZoom, SmpLength centeredSample)
 }
 
 
-double CViewSample::GetGridSegmentSize(const ModSample &sample, const CSoundFile &sndFile) const
-{
-	switch(m_gridMode)
-	{
-	case SampleGridMode::NoGrid:
-		return 0.0;
-	case SampleGridMode::DivideIntoSegments:
-		if(m_gridSegments > 1.0 && m_gridSegments < sample.nLength)
-			return static_cast<double>(sample.nLength) / m_gridSegments;
-		break;
-	case SampleGridMode::DivideEveryN:
-		if(m_gridSpacing > 0.0)
-		{
-			if(m_gridUnit == SampleLengthUnit::Milliseconds)
-			{
-				uint32 sampleRate = sample.GetSampleRate(sndFile.GetType());
-				if(!sampleRate)
-					sampleRate = 8363;
-				return m_gridSpacing * sampleRate * (1.0 / 1000.0);
-			}
-			return m_gridSpacing;
-		}
-		break;
-	}
-	return 0.0;
-}
-
-
 SmpLength CViewSample::SnapToGrid(const SmpLength pos) const
 {
-	if(m_gridMode == SampleGridMode::NoGrid || GetDocument() == nullptr)
+	if(m_nGridSegments <= 0 || GetDocument() == nullptr)
 		return pos;
-	const CSoundFile &sndFile = GetDocument()->GetSoundFile();
-	const ModSample &sample = sndFile.GetSample(m_nSample);
-	const double samplesPerSegment = GetGridSegmentSize(sample, sndFile);
-	if(samplesPerSegment <= 1.0)
+	const auto &sample = GetDocument()->GetSoundFile().GetSample(m_nSample);
+	if(m_nGridSegments >= sample.nLength)
 		return pos;
-	SmpLength snapped = mpt::saturate_round<SmpLength>(mpt::round(pos / samplesPerSegment) * samplesPerSegment);
-	// Also consider the sample end as a snap point, so that a short final segment in "divide every N" mode remains selectable
-	SmpLength distToGrid = (snapped > pos) ? (snapped - pos) : (pos - snapped);
-	SmpLength distToEnd = (sample.nLength > pos) ? (sample.nLength - pos) : (pos - sample.nLength);
-	if(distToEnd < distToGrid)
-		snapped = sample.nLength;
-	return snapped;
+	
+	const auto samplesPerSegment = static_cast<double>(sample.nLength) / m_nGridSegments;
+	return static_cast<SmpLength>(mpt::round(pos / samplesPerSegment) * samplesPerSegment);
 }
 
 
-void CViewSample::SetCurSel(SmpLength begin, SmpLength end, SampleChannelSelection channelSel)
+void CViewSample::SetCurSel(SmpLength nBegin, SmpLength nEnd)
 {
 	if(GetDocument() == nullptr)
 		return;
@@ -517,137 +485,84 @@ void CViewSample::SetCurSel(SmpLength begin, SmpLength end, SampleChannelSelecti
 	CSoundFile &sndFile = GetDocument()->GetSoundFile();
 	const ModSample &sample = sndFile.GetSample(m_nSample);
 
-	begin = SnapToGrid(begin);
-	end = SnapToGrid(end);
+	nBegin = SnapToGrid(nBegin);
+	nEnd = SnapToGrid(nEnd);
 
-	if(begin > end)
-		std::swap(begin, end);
-
-	if(channelSel == SampleChannelSelection::None)
-		end = begin;
-
-	if(begin == m_dwBeginSel && end == m_dwEndSel && channelSel == m_channelSelection)
-		return;
-
-	SmpLength updateBegin = m_dwBeginSel, updateEnd = m_dwEndSel;
-	if(m_dwBeginSel >= m_dwEndSel)
+	if(nBegin > nEnd)
 	{
-		// There was no active selection
-		updateBegin = begin;
-		updateEnd = end;
-	}
-	if(begin == updateBegin && updateEnd != end)
-	{
-		// Extend existing selection to the right
-		updateBegin = updateEnd;
-		updateBegin = std::min(updateBegin, end);
-		updateEnd = std::max(updateEnd, end);
-	} else if(end == updateEnd && updateBegin != begin)
-	{
-		// Extend existing selection to the left
-		updateEnd = updateBegin;
-		updateBegin = std::min(updateBegin, begin);
-		updateEnd = std::max(updateEnd, begin);
-	} else
-	{
-		// Extend in both directions
-		updateBegin = std::min(updateBegin, begin);
-		updateEnd = std::max(updateEnd, end);
+		std::swap(nBegin, nEnd);
 	}
 
-	SampleChannelSelection updateChannels = channelSel;
-	if(channelSel != m_channelSelection)
+	if ((nBegin != m_dwBeginSel) || (nEnd != m_dwEndSel))
 	{
-		updateChannels = SampleChannelSelection::Both;
-		updateBegin = std::min(updateBegin, begin);
-		updateEnd = std::max(updateEnd, end);
-	}
-
-	m_dwBeginSel = begin;
-	m_dwEndSel = end;
-	m_channelSelection = channelSel;
-
-	CRect rect{std::max(0, SampleToScreen(updateBegin)), m_timelineHeight, std::min(static_cast<int>(m_rcClient.right), SampleToScreen(updateEnd) + 1), m_rcClient.bottom};
-	const int halfHeight = WaveformHeight() / 2;
-	if(updateChannels == SampleChannelSelection::Left)
-		rect.bottom = m_timelineHeight + halfHeight;
-	else if(updateChannels == SampleChannelSelection::Right)
-		rect.top = m_timelineHeight + halfHeight;
-	if(rect.right > rect.left)
-		InvalidateRect(&rect, FALSE);
-
-	CMainFrame *pMainFrm = CMainFrame::GetMainFrame();
-	if(!pMainFrm)
-		return;
-
-	mpt::ustring s;
-	if(HasSelection())
-	{
-		const SmpLength selLength = m_dwEndSel - m_dwBeginSel;
-
-		mpt::ustring channelStr;
-		if(m_channelSelection == SampleChannelSelection::Left)
-			channelStr = UL_(" L");
-		else if(m_channelSelection == SampleChannelSelection::Right)
-			channelStr = UL_(" R");
-
-		mpt::ustring (*fmt)(unsigned int, mpt::ustring, const SmpLength &) = &mpt::ufmt::dec<SmpLength>;
-		if(TrackerSettings::Instance().cursorPositionInHex)
-			fmt = &mpt::ufmt::HEX<SmpLength>;
-		s = MPT_UFORMAT("[{}-{}{}] ({} sample{}, ")(fmt(3, U_(","), m_dwBeginSel), fmt(3, U_(","), m_dwEndSel), channelStr, fmt(3, U_(","), selLength), (selLength == 1) ? U_("") : U_("s"));
-
-		// Length in seconds
-		auto sampleRate = sample.GetSampleRate(sndFile.GetType());
-		if(sampleRate <= 0) sampleRate = 8363;
-		double sec = selLength / static_cast<double>(sampleRate);
-		if(sec < 1)
-			s += MPT_UFORMAT("{}ms")(mpt::ufmt::flt(sec * 1000.0, 3));
-		else
-			s += MPT_UFORMAT("{}s")(mpt::ufmt::flt(sec, 3));
-
-		// Length in beats
-		double beats = selLength;
-		if(sndFile.m_nTempoMode == TempoMode::Modern)
+		RECT rect;
+		SmpLength dMin = m_dwBeginSel, dMax = m_dwEndSel;
+		if (m_dwBeginSel >= m_dwEndSel)
 		{
-			beats *= sndFile.m_PlayState.m_nMusicTempo.ToDouble() * (1.0 / 60.0) / sampleRate;
+			dMin = nBegin;
+			dMax = nEnd;
+		}
+		if ((nBegin == dMin) && (dMax != nEnd))
+		{
+			dMin = dMax;
+			if (nEnd < dMin) dMin = nEnd;
+			if (nEnd > dMax) dMax = nEnd;
+		} else if ((nEnd == dMax) && (dMin != nBegin))
+		{
+			dMax = dMin;
+			if (nBegin < dMin) dMin = nBegin;
+			if (nBegin > dMax) dMax = nBegin;
 		} else
 		{
-			sndFile.RecalculateSamplesPerTick();
-			beats *= sndFile.GetSampleRate() / static_cast<double>(Util::mul32to64_unsigned(sndFile.m_PlayState.m_nCurrentRowsPerBeat, sndFile.m_PlayState.m_nMusicSpeed) * Util::mul32to64_unsigned(sndFile.m_PlayState.m_nSamplesPerTick, sampleRate));
+			if (nBegin < dMin) dMin = nBegin;
+			if (nEnd > dMax) dMax = nEnd;
 		}
-		s += MPT_UFORMAT(", {} beats)")(mpt::ufmt::flt(beats, 5));
+		m_dwBeginSel = nBegin;
+		m_dwEndSel = nEnd;
+		rect.top = m_rcClient.top;
+		rect.bottom = m_rcClient.bottom;
+		rect.left = SampleToScreen(dMin);
+		rect.right = SampleToScreen(dMax) + 1;
+		if (rect.left < 0) rect.left = 0;
+		if (rect.right > m_rcClient.right) rect.right = m_rcClient.right;
+		if (rect.right > rect.left) InvalidateRect(&rect, FALSE);
+		CMainFrame *pMainFrm = CMainFrame::GetMainFrame();
+		if(pMainFrm)
+		{
+			mpt::ustring s;
+			if(m_dwEndSel > m_dwBeginSel)
+			{
+				const SmpLength selLength = m_dwEndSel - m_dwBeginSel;
+
+				mpt::ustring (*fmt)(unsigned int, mpt::ustring, const SmpLength &) = &mpt::ufmt::dec<SmpLength>;
+				if(TrackerSettings::Instance().cursorPositionInHex)
+					fmt = &mpt::ufmt::HEX<SmpLength>;
+				s = MPT_UFORMAT("[{}-{}] ({} sample{}, ")(fmt(3, U_(","), m_dwBeginSel), fmt(3, U_(","), m_dwEndSel), fmt(3, U_(","), selLength), (selLength == 1) ? U_("") : U_("s"));
+
+				// Length in seconds
+				auto sampleRate = sample.GetSampleRate(sndFile.GetType());
+				if(sampleRate <= 0) sampleRate = 8363;
+				double sec = selLength / static_cast<double>(sampleRate);
+				if(sec < 1)
+					s += MPT_UFORMAT("{}ms")(mpt::ufmt::flt(sec * 1000.0, 3));
+				else
+					s += MPT_UFORMAT("{}s")(mpt::ufmt::flt(sec, 3));
+
+				// Length in beats
+				double beats = selLength;
+				if(sndFile.m_nTempoMode == TempoMode::Modern)
+				{
+					beats *= sndFile.m_PlayState.m_nMusicTempo.ToDouble() * (1.0 / 60.0) / sampleRate;
+				} else
+				{
+					sndFile.RecalculateSamplesPerTick();
+					beats *= sndFile.GetSampleRate() / static_cast<double>(Util::mul32to64_unsigned(sndFile.m_PlayState.m_nCurrentRowsPerBeat, sndFile.m_PlayState.m_nMusicSpeed) * Util::mul32to64_unsigned(sndFile.m_PlayState.m_nSamplesPerTick, sampleRate));
+				}
+				s += MPT_UFORMAT(", {} beats)")(mpt::ufmt::flt(beats, 5));
+			}
+			pMainFrm->SetInfoText(mpt::ToCString(s));
+		}
 	}
-	pMainFrm->SetInfoText(mpt::ToCString(s));
-}
-
-
-SampleChannelSelection CViewSample::GetChannelSelectionFromPoint(const CPoint &point, const ModSample &sample) const
-{
-	if(!sample.uFlags[CHN_STEREO])
-		return SampleChannelSelection::Both;
-	const int waveformHeight = WaveformHeight();
-	if(waveformHeight <= 0)
-		return SampleChannelSelection::Both;
-	const int y = point.y - m_timelineHeight;
-	if(y < waveformHeight / 4)
-		return SampleChannelSelection::Left;
-	if(y >= waveformHeight * 3 / 4)
-		return SampleChannelSelection::Right;
-	return SampleChannelSelection::Both;
-}
-
-
-SampleChannelSelection CViewSample::GetChannelFromPoint(const CPoint &point, const ModSample &sample) const
-{
-	if(!sample.uFlags[CHN_STEREO])
-		return SampleChannelSelection::Left;
-	const int waveformHeight = WaveformHeight();
-	if(waveformHeight <= 0)
-		return SampleChannelSelection::Left;
-	const int y = point.y - m_timelineHeight;
-	if(y < waveformHeight / 2)
-		return SampleChannelSelection::Left;
-	return SampleChannelSelection::Right;
 }
 
 
@@ -746,18 +661,19 @@ std::pair<CViewSample::HitTestItem, SmpLength> CViewSample::PointToItem(CPoint p
 		return {HitTestItem::Nothing, MAX_SAMPLE_LENGTH};
 
 	const bool inTimeline = point.y < m_timelineHeight;
-	const CSoundFile &sndFile = GetDocument()->GetSoundFile();
-	if(m_nSample > sndFile.GetNumSamples())
+	if(m_dwEndSel > m_dwBeginSel && !inTimeline && !m_dwStatus[SMPSTATUS_DRAWING])
 	{
-		if(inTimeline)
-			return {HitTestItem::Nothing, MAX_SAMPLE_LENGTH};
-		else
-			return {HitTestItem::SampleData, ScreenToSample(point.x)};
+		const int margin = HighDPISupport::ScalePixels(5, m_hWnd);
+		if(HitTest(point.x, SampleToScreen(m_dwBeginSel), margin, margin, m_timelineHeight, m_rcClient.bottom, rect))
+			return {HitTestItem::SelectionStart, m_dwBeginSel};
+		if(HitTest(point.x, SampleToScreen(m_dwEndSel), margin, margin, m_timelineHeight, m_rcClient.bottom, rect))
+			return {HitTestItem::SelectionEnd, m_dwEndSel};
 	}
-	const ModSample &sample = sndFile.GetSample(m_nSample);
 
-	if(inTimeline)
+	const auto &sndFile = GetDocument()->GetSoundFile();
+	if(m_nSample <= sndFile.GetNumSamples() && inTimeline)
 	{
+		const auto &sample = sndFile.GetSample(m_nSample);
 		if(sample.nSustainStart < sample.nSustainEnd && sample.nSustainStart < sample.nLength)
 		{
 			if(HitTest(point.x, SampleToScreen(sample.nSustainEnd), m_timelineHeight / 2, 0, 0, m_timelineHeight, rect))
@@ -778,32 +694,11 @@ std::pair<CViewSample::HitTestItem, SmpLength> CViewSample::PointToItem(CPoint p
 			if(sample.cues[cue] < sample.nLength && HitTest(point.x, SampleToScreen(sample.cues[cue]), m_timelineHeight / 2, m_timelineHeight / 2, 0, m_timelineHeight, rect))
 				return {static_cast<HitTestItem>(static_cast<size_t>(HitTestItem::CuePointFirst) + cue), sample.cues[cue]};
 		}
-		return {HitTestItem::Nothing, MAX_SAMPLE_LENGTH};
-	} else
-	{
-		if(HasSelection() && !m_dwStatus[SMPSTATUS_DRAWING])
-		{
-			// Only one channel selected? Limit vertical range of selection marker
-			int yMin = m_timelineHeight, yMax = m_rcClient.bottom, yCenter = m_timelineHeight + WaveformHeight() / 2;
-			if(sample.GetNumChannels() == 2)
-			{
-				if(m_channelSelection == SampleChannelSelection::Left)
-					yMax = yCenter;
-				else if(m_channelSelection == SampleChannelSelection::Right)
-					yMin = yCenter;
-			}
-
-			if(mpt::is_in_range(point.y, yMin, yMax))
-			{
-				const int margin = HighDPISupport::ScalePixels(5, m_hWnd);
-				if(HitTest(point.x, SampleToScreen(m_dwBeginSel), margin, margin, yMin, yMax, rect))
-					return {HitTestItem::SelectionStart, m_dwBeginSel};
-				if(HitTest(point.x, SampleToScreen(m_dwEndSel), margin, margin, yMin, yMax, rect))
-					return {HitTestItem::SelectionEnd, m_dwEndSel};
-			}
-		}
-		return {HitTestItem::SampleData, ScreenToSample(point.x)};
 	}
+	if(inTimeline)
+		return {HitTestItem::Nothing, MAX_SAMPLE_LENGTH};
+	else
+		return {HitTestItem::SampleData, ScreenToSample(point.x)};
 }
 
 
@@ -838,7 +733,7 @@ LRESULT CViewSample::OnModViewMsg(WPARAM wParam, LPARAM lParam)
 			SampleViewState *pState = (SampleViewState *)lParam;
 			if (pState->nSample == m_nSample)
 			{
-				SetCurSel(pState->dwBeginSel, pState->dwEndSel, pState->channelSelection);
+				SetCurSel(pState->dwBeginSel, pState->dwEndSel);
 				SetScrollPos(SB_HORZ, pState->dwScrollPos);
 				UpdateScrollSize();
 				InvalidateSample();
@@ -853,7 +748,6 @@ LRESULT CViewSample::OnModViewMsg(WPARAM wParam, LPARAM lParam)
 			pState->dwScrollPos = m_nScrollPosX;
 			pState->dwBeginSel = m_dwBeginSel;
 			pState->dwEndSel = m_dwEndSel;
-			pState->channelSelection = m_channelSelection;
 			pState->nSample = m_nSample;
 		}
 		break;
@@ -927,21 +821,22 @@ void CViewSample::UpdateView(UpdateHint hint, CObject *pObj)
 
 
 // Draw one channel of sample data, 1:1 ratio or higher (zoomed in)
-template <typename Tsample>
-void CViewSample::DrawSampleData1(HDC hdc, int ymed, int cx, int cy, SmpLength len, SampleFlags uFlags, const Tsample *psample)
+void CViewSample::DrawSampleData1(HDC hdc, int ymed, int cx, int cy, SmpLength len, SampleFlags uFlags, const void *pSampleData)
 {
+	int smplsize;
 	int yrange = cy/2;
+	const int8 *psample = static_cast<const int8 *>(pSampleData);
 	int y0 = 0;
 
-	const int numChannels = (uFlags & CHN_STEREO) ? 2 : 1;
-	MPT_ASSERT(sizeof(Tsample) == ((uFlags & CHN_16BIT) ? 2 : 1));
-
+	smplsize = (uFlags & CHN_16BIT) ? 2 : 1;
+	if (uFlags & CHN_STEREO) smplsize *= 2;
 	if (uFlags & CHN_16BIT)
 	{
-		y0 = YCVT(*(psample-numChannels),15);
+		// cppcheck-suppress dangerousTypeCast
+		y0 = YCVT(*((int16 *)(psample-smplsize)),15);
 	} else
 	{
-		y0 = YCVT(*(psample-numChannels),7);
+		y0 = YCVT(*(psample-smplsize),7);
 	}
 
 	SmpLength numDrawSamples, loopDiv = 0;
@@ -974,9 +869,10 @@ void CViewSample::DrawSampleData1(HDC hdc, int ymed, int cx, int cy, SmpLength l
 		for (SmpLength n = 0; n <= numDrawSamples; n++)
 		{
 			int x = loopDiv ? ((n * cx) / loopDiv) : (n << loopShift);
-			int y = *psample;
+			// cppcheck-suppress dangerousTypeCast
+			int y = *(const int16 *)psample;
 			::LineTo(hdc, x, YCVT(y, 15));
-			psample += numChannels;
+			psample += smplsize;
 		}
 	} else
 	{
@@ -986,32 +882,33 @@ void CViewSample::DrawSampleData1(HDC hdc, int ymed, int cx, int cy, SmpLength l
 			int x = loopDiv ? ((n * cx) / loopDiv) : (n << loopShift);
 			int y = *psample;
 			::LineTo(hdc, x, YCVT(y, 7));
-			psample += numChannels;
+			psample += smplsize;
 		}
 	}
 }
 
 
 // Draw one channel of zoomed-out sample data
-template <typename Tsample>
-void CViewSample::DrawSampleData2(HDC hdc, int ymed, int cx, int cy, SmpLength len, SampleFlags uFlags, const Tsample *psample)
+void CViewSample::DrawSampleData2(HDC hdc, int ymed, int cx, int cy, SmpLength len, SampleFlags uFlags, const void *pSampleData)
 {
 	int oldsmin, oldsmax;
 	int yrange = cy/2;
+	const int8 *psample = static_cast<const int8 *>(pSampleData);
 	int32 y0 = 0, xmax;
 	SmpLength poshi;
 	uint64 posincr, posfrac;	// Increments have 16-bit fractional part
 
 	if (len <= 0) return;
 	const int numChannels = (uFlags & CHN_STEREO) ? 2 : 1;
-	MPT_ASSERT(sizeof(Tsample) == ((uFlags & CHN_16BIT) ? 2 : 1));
+	const int smplsize = ((uFlags & CHN_16BIT) ? 2 : 1) * numChannels;
 
 	if (uFlags & CHN_16BIT)
 	{
-		y0 = YCVT(*(psample-numChannels), 15);
+		// cppcheck-suppress dangerousTypeCast
+		y0 = YCVT(*((const int16 *)(psample-smplsize)), 15);
 	} else
 	{
-		y0 = YCVT(*(psample-numChannels), 7);
+		y0 = YCVT(*(psample-smplsize), 7);
 	}
 	oldsmin = oldsmax = y0;
 	if (m_nZoom > 0)
@@ -1042,14 +939,14 @@ void CViewSample::DrawSampleData2(HDC hdc, int ymed, int cx, int cy, SmpLength l
 		// 16-bit
 		if (uFlags & CHN_16BIT)
 		{
-			const Tsample *p = psample + poshi * numChannels;
+			signed short *p = (signed short *)(psample + poshi*smplsize);
 			auto minMax = SampleEdit::FindMinMax(p, scanlen, numChannels);
 			smin = YCVT(minMax.first, 15);
 			smax = YCVT(minMax.second, 15);
 		} else
 		// 8-bit
 		{
-			const Tsample *p = psample + poshi * numChannels;
+			const int8 *p = psample + poshi * smplsize;
 			auto minMax = SampleEdit::FindMinMax(p, scanlen, numChannels);
 			smin = YCVT(minMax.first, 7);
 			smax = YCVT(minMax.second, 7);
@@ -1274,7 +1171,7 @@ void CViewSample::OnDraw(CDC *pDC)
 	rect.top = timelineHeight;
 	if((rcClient.bottom > rcClient.top) && (rcClient.right > rcClient.left))
 	{
-		const int ymed = mpt::midpoint(rect.top, rect.bottom);
+		const int ymed = (rect.top + rect.bottom) / 2;
 		const int yrange = (rect.Height()) / 2;
 
 		// Erase background
@@ -1292,19 +1189,7 @@ void CViewSample::OnDraw(CDC *pDC)
 			rc.right = SampleToScreen(m_dwEndSel) + 1;
 			if (rc.right > rcClient.right) rc.right = rcClient.right;
 			if(rc.right > rc.left)
-			{
-				if(SampleEdit::IsSingleChannel(sample, m_channelSelection))
-				{
-					CRect rcLeft = rc, rcRight = rc;
-					rcLeft.bottom = ymed;
-					rcRight.top = ymed;
-					m_offScreenDC.FillSolidRect(&rcLeft, m_channelSelection == SampleChannelSelection::Left ? colors[MODCOLOR_SAMPLESELECTED] : colors[MODCOLOR_BACKSAMPLE]);
-					m_offScreenDC.FillSolidRect(&rcRight, m_channelSelection == SampleChannelSelection::Right ? colors[MODCOLOR_SAMPLESELECTED] : colors[MODCOLOR_BACKSAMPLE]);
-				} else
-				{
-					m_offScreenDC.FillSolidRect(&rc, colors[MODCOLOR_SAMPLESELECTED]);
-				}
-			}
+				m_offScreenDC.FillSolidRect(&rc, colors[MODCOLOR_SAMPLESELECTED]);
 			rc.left = rc.right;
 			if (rc.left < 0) rc.left = 0;
 			rc.right = rcClient.right;
@@ -1387,32 +1272,19 @@ void CViewSample::OnDraw(CDC *pDC)
 				m_waveformDC.SelectStockObject(DC_PEN);
 				m_waveformDC.FillSolidRect(rect, backgroundCol);
 				m_waveformDC.SetDCPenColor(colors[MODCOLOR_SAMPLE]);
+				const int smplsize = sample.GetBytesPerSample();
 				if(m_nZoom == 1 || m_nZoom < 0 || ((!m_nZoom) && (sample.nLength <= (SmpLength)rect.Width())))
 				{
 					// Draw sample data in 1:1 ratio or higher (zoom in)
 					SmpLength len = sample.nLength - smpScrollPos;
-					if(sample.uFlags[CHN_16BIT])
+					const std::byte *psample = sample.sampleb() + smpScrollPos * smplsize;
+					if(sample.uFlags[CHN_STEREO])
 					{
-						const int16 *psample = sample.sample16() + smpScrollPos * sample.GetNumChannels();
-						if(sample.uFlags[CHN_STEREO])
-						{
-							DrawSampleData1(m_waveformDC, ymed - yrange / 2, rect.right, yrange, len, sample.uFlags, psample);
-							DrawSampleData1(m_waveformDC, ymed + yrange / 2, rect.right, yrange, len, sample.uFlags, psample + 1);
-						} else
-						{
-							DrawSampleData1(m_waveformDC, ymed, rect.right, yrange * 2, len, sample.uFlags, psample);
-						}
+						DrawSampleData1(m_waveformDC, ymed - yrange / 2, rect.right, yrange, len, sample.uFlags, psample);
+						DrawSampleData1(m_waveformDC, ymed + yrange / 2, rect.right, yrange, len, sample.uFlags, psample + smplsize / 2);
 					} else
 					{
-						const int8 *psample = sample.sample8() + smpScrollPos * sample.GetNumChannels();
-						if(sample.uFlags[CHN_STEREO])
-						{
-							DrawSampleData1(m_waveformDC, ymed - yrange / 2, rect.right, yrange, len, sample.uFlags, psample);
-							DrawSampleData1(m_waveformDC, ymed + yrange / 2, rect.right, yrange, len, sample.uFlags, psample + 1);
-						} else
-						{
-							DrawSampleData1(m_waveformDC, ymed, rect.right, yrange * 2, len, sample.uFlags, psample);
-						}
+						DrawSampleData1(m_waveformDC, ymed, rect.right, yrange * 2, len, sample.uFlags, psample);
 					}
 				} else
 				{
@@ -1424,28 +1296,14 @@ void CViewSample::OnDraw(CDC *pDC)
 						xscroll = smpScrollPos;
 						len -= smpScrollPos;
 					}
-					if(sample.uFlags[CHN_16BIT])
+					const std::byte *psample = sample.sampleb() + xscroll * smplsize;
+					if(sample.uFlags[CHN_STEREO])
 					{
-						const int16 *psample = sample.sample16() + xscroll * sample.GetNumChannels();
-						if(sample.uFlags[CHN_STEREO])
-						{
-							DrawSampleData2(m_waveformDC, ymed - yrange / 2, rect.right, yrange, len, sample.uFlags, psample);
-							DrawSampleData2(m_waveformDC, ymed + yrange / 2, rect.right, yrange, len, sample.uFlags, psample + 1);
-						} else
-						{
-							DrawSampleData2(m_waveformDC, ymed, rect.right, yrange * 2, len, sample.uFlags, psample);
-						}
+						DrawSampleData2(m_waveformDC, ymed - yrange / 2, rect.right, yrange, len, sample.uFlags, psample);
+						DrawSampleData2(m_waveformDC, ymed + yrange / 2, rect.right, yrange, len, sample.uFlags, psample + smplsize / 2);
 					} else
 					{
-						const int8 *psample = sample.sample8() + xscroll * sample.GetNumChannels();
-						if(sample.uFlags[CHN_STEREO])
-						{
-							DrawSampleData2(m_waveformDC, ymed - yrange / 2, rect.right, yrange, len, sample.uFlags, psample);
-							DrawSampleData2(m_waveformDC, ymed + yrange / 2, rect.right, yrange, len, sample.uFlags, psample + 1);
-						} else
-						{
-							DrawSampleData2(m_waveformDC, ymed, rect.right, yrange * 2, len, sample.uFlags, psample);
-						}
+						DrawSampleData2(m_waveformDC, ymed, rect.right, yrange * 2, len, sample.uFlags, psample);
 					}
 				}
 			}
@@ -1453,29 +1311,20 @@ void CViewSample::OnDraw(CDC *pDC)
 		}
 	}
 
-	if(m_gridMode != SampleGridMode::NoGrid && sample.nLength != 0)
+	if(m_nGridSegments > 0 && m_nGridSegments < sample.nLength && sample.nLength != 0)
 	{
 		// Draw sample grid
-		const double samplesPerSegment = GetGridSegmentSize(sample, sndFile);
-		if(samplesPerSegment >= 1.0)
+		m_offScreenDC.SetBkColor(TrackerSettings::Instance().rgbCustomColors[MODCOLOR_BACKSAMPLE]);
+		m_offScreenDC.SelectObject(CMainFrame::penHalfDarkGray);
+		const auto segmentsByLength = static_cast<double>(m_nGridSegments) / sample.nLength;
+		const auto samplesPerSegment = static_cast<double>(sample.nLength) / m_nGridSegments;
+		const auto leftSegment = std::max(uint32(1), mpt::saturate_round<uint32>(ScreenToSample(rect.left) * segmentsByLength));
+		const auto rightSegment = std::min(m_nGridSegments, mpt::saturate_round<uint32>(ScreenToSample(rect.right) * segmentsByLength));
+		for(uint32 i = leftSegment; i <= rightSegment; i++)
 		{
-			m_offScreenDC.SetBkColor(TrackerSettings::Instance().rgbCustomColors[MODCOLOR_BACKSAMPLE]);
-			m_offScreenDC.SelectObject(CMainFrame::penHalfDarkGray);
-			const uint32 leftSegment = std::max(uint32(1), mpt::saturate_round<uint32>(ScreenToSample(rect.left) / samplesPerSegment));
-			const uint32 rightSegment = mpt::saturate_round<uint32>(ScreenToSample(rect.right) / samplesPerSegment);
-			int lastScreenPos = -1;
-			for(uint32 i = leftSegment; i <= rightSegment; i++)
-			{
-				SmpLength samplePos = mpt::saturate_round<SmpLength>(samplesPerSegment * i);
-				if(samplePos >= sample.nLength)
-					break;
-				int screenPos = SampleToScreen(samplePos);
-				if(screenPos <= lastScreenPos)
-					continue;
-				m_offScreenDC.MoveTo(screenPos, rect.top);
-				m_offScreenDC.LineTo(screenPos, rect.bottom);
-				lastScreenPos = screenPos + 1;  // Leave at least one empty pixel row between lines, otherwise this makes no sense visually
-			}
+			int screenPos = SampleToScreen(mpt::saturate_round<SmpLength>(samplesPerSegment * i));
+			m_offScreenDC.MoveTo(screenPos, rect.top);
+			m_offScreenDC.LineTo(screenPos, rect.bottom);
 		}
 	}
 
@@ -1835,7 +1684,7 @@ template<class T>
 T CViewSample::GetSampleValueFromPoint(const ModSample &smp, const CPoint &point) const
 {
 	static_assert(sizeof(T) < sizeof(int));
-	const int channelHeight = WaveformHeight() / smp.GetNumChannels();
+	const int channelHeight = (m_rcClient.Height() - m_timelineHeight) / smp.GetNumChannels();
 	const int yPos = point.y - m_drawChannel * channelHeight - m_timelineHeight;
 
 	const int value = std::numeric_limits<T>::max() - (std::numeric_limits<T>::max() - std::numeric_limits<T>::min()) * yPos / channelHeight;
@@ -1846,8 +1695,8 @@ T CViewSample::GetSampleValueFromPoint(const ModSample &smp, const CPoint &point
 template<class T>
 void CViewSample::SetInitialDrawPoint(ModSample &smp, const CPoint &point)
 {
-	if(const auto waveformHeight = WaveformHeight(); waveformHeight > 0)
-		m_drawChannel = (point.y - m_timelineHeight) * smp.GetNumChannels() / waveformHeight;
+	if(m_rcClient.Height() >= m_timelineHeight)
+		m_drawChannel = (point.y - m_timelineHeight) * smp.GetNumChannels() / (m_rcClient.Height() - m_timelineHeight);
 	else
 		m_drawChannel = 0;
 	Limit(m_drawChannel, 0, static_cast<int>(smp.GetNumChannels() - 1));
@@ -1907,7 +1756,7 @@ void CViewSample::OnMouseMove(UINT flags, CPoint point)
 		UpdateIndicator(MPT_CFORMAT("Cursor: {}")(fmt(3, _T(","), x)));
 
 		CMainFrame *pMainFrm = CMainFrame::GetMainFrame();
-		if(pMainFrm && !HasSelection())
+		if(pMainFrm && m_dwEndSel <= m_dwBeginSel)
 		{
 			// Show cursor position as offset effect if no selection is made.
 			if(m_nSample > 0 && sample.HasSampleData() && x < sample.nLength)
@@ -1929,7 +1778,7 @@ void CViewSample::OnMouseMove(UINT flags, CPoint point)
 				pMainFrm->SetInfoText(s);
 
 				double linear;
-				SmpLength offset = x * sample.GetNumChannels() + (point.y - m_timelineHeight) * sample.GetNumChannels() / std::max(1, WaveformHeight());
+				SmpLength offset = x * sample.GetNumChannels() + (point.y - m_timelineHeight) * sample.GetNumChannels() / (m_rcClient.Height() - m_timelineHeight);
 				if(sample.uFlags[CHN_16BIT])
 					linear = sample.sample16()[offset] / 32768.0;
 				else
@@ -2023,22 +1872,11 @@ void CViewSample::OnMouseMove(UINT flags, CPoint point)
 		{
 		case HitTestItem::SelectionStart:
 		case HitTestItem::SelectionEnd:
+			if(m_dwEndDrag != x)
 			{
-				// If the selection originated from only one stereo channel, switch to selecting both channels
-				// when the cursor crosses into the other channel's half, and switch back if the cursor crosses
-				// back into the starting channel's region.
-				SampleChannelSelection newChannelSelection = m_startDragChannelSelection;
-				if(SampleEdit::IsSingleChannel(sample, m_startDragChannelSelection))
-				{
-					if(m_startDragChannelSelection != GetChannelFromPoint(point, sample))
-						newChannelSelection = SampleChannelSelection::Both;
-				}
-				if(m_dwEndDrag != x || newChannelSelection != m_channelSelection)
-				{
-					m_dwEndDrag = x;
-					SetCurSel(m_dwBeginDrag, m_dwEndDrag, newChannelSelection);
-					update = true;
-				}
+				m_dwEndDrag = x;
+				SetCurSel(m_dwBeginDrag, m_dwEndDrag);
+				update = true;
 			}
 			break;
 		case HitTestItem::LoopStart:
@@ -2190,7 +2028,6 @@ void CViewSample::OnLButtonDown(UINT flags, CPoint point)
 	m_dwStatus.reset(SMPSTATUS_MOUSEMOVED);
 	SetFocus();
 	SetCapture();
-	SampleChannelSelection newSelection = m_channelSelection;
 	bool oldsel = (m_dwBeginSel != m_dwEndSel);
 
 	// shift + click = update selection
@@ -2199,16 +2036,7 @@ void CViewSample::OnLButtonDown(UINT flags, CPoint point)
 	{
 		oldsel = true;
 		m_dwEndDrag = itemPos;
-
-		// Extend single-channel selection into both channels if the shift-clicked point is inside the other channel region
-		SampleChannelSelection newChannelSelection = m_channelSelection;
-		if(SampleEdit::IsSingleChannel(sample, m_channelSelection))
-		{
-			if(m_channelSelection != GetChannelFromPoint(point, sample))
-				newChannelSelection = SampleChannelSelection::Both;
-		}
-
-		SetCurSel(m_dwBeginDrag, m_dwEndDrag, newChannelSelection);
+		SetCurSel(m_dwBeginDrag, m_dwEndDrag);
 	} else
 	{
 		m_dragItem = item;
@@ -2224,24 +2052,14 @@ void CViewSample::OnLButtonDown(UINT flags, CPoint point)
 			m_dwBeginDrag = m_dwEndDrag = ScreenToSample(point.x);
 			if(!m_dwStatus[SMPSTATUS_DRAWING])
 				m_dragItem = HitTestItem::SelectionEnd;
-			m_startDragChannelSelection = newSelection = GetChannelSelectionFromPoint(point, sample);
-			oldsel = true;
 			break;
 		case HitTestItem::SelectionStart:
 			m_dwBeginDrag = m_dwEndSel;
 			m_dwEndDrag = itemPos;
-			if(m_channelSelection == SampleChannelSelection::Both)
-				m_startDragChannelSelection = GetChannelSelectionFromPoint(point, sample);
-			else
-				m_startDragChannelSelection = m_channelSelection;  // Continue dragging just this channel even if mouse is now in the "both channels" area
 			break;
 		case HitTestItem::SelectionEnd:
 			m_dwBeginDrag = m_dwBeginSel;
 			m_dwEndDrag = itemPos;
- 			if(m_channelSelection == SampleChannelSelection::Both)
- 				m_startDragChannelSelection = GetChannelSelectionFromPoint(point, sample);
- 			else
-				m_startDragChannelSelection = m_channelSelection;  // Continue dragging just this channel even if mouse is now in the "both channels" area
 			break;
 		default:
 			if(IsCuePoint(m_dragItem))
@@ -2249,8 +2067,8 @@ void CViewSample::OnLButtonDown(UINT flags, CPoint point)
 			break;
 		}
 	}
-	if(oldsel || newSelection != m_channelSelection)
-		SetCurSel(m_dwBeginDrag, m_dwEndDrag, newSelection);
+	if(oldsel)
+		SetCurSel(m_dwBeginDrag, m_dwEndDrag);
 
 	// set initial point for sample drawing
 	if (m_dwStatus[SMPSTATUS_DRAWING] && m_dragItem == HitTestItem::SampleData)
@@ -2381,7 +2199,7 @@ void CViewSample::OnLButtonDblClk(UINT, CPoint pt)
 	{
 		SmpLength len = sample.nLength;
 		if(len && !m_dwStatus[SMPSTATUS_DRAWING])
-			SetCurSel(0, len, GetChannelSelectionFromPoint(pt, sample));
+			SetCurSel(0, len);
 	}
 }
 
@@ -2432,14 +2250,12 @@ void CViewSample::OnRButtonUp(UINT, CPoint pt)
 
 		if (sample.HasSampleData() && !sample.uFlags[CHN_ADLIB])
 		{
-			m_menuChannelSelection = GetChannelSelectionFromPoint(pt, sample);
-			if(m_dwEndSel >= m_dwBeginSel + 4)
+			if (m_dwEndSel >= m_dwBeginSel + 4)
 			{
-				::AppendMenu(hMenu, MF_STRING | (CanZoomSelection() ? 0 : MF_GRAYED), ID_SAMPLE_ZOOMONSEL, ih->GetKeyTextFromCommand(kcSampleZoomSelection, _T("&Zoom")));
-				::AppendMenu(hMenu, MF_STRING, ID_SAMPLE_SETLOOP, _T("Set As &Loop"));
+				::AppendMenu(hMenu, MF_STRING | (CanZoomSelection() ? 0 : MF_GRAYED), ID_SAMPLE_ZOOMONSEL, ih->GetKeyTextFromCommand(kcSampleZoomSelection, _T("Zoom")));
+				::AppendMenu(hMenu, MF_STRING, ID_SAMPLE_SETLOOP, _T("Set As Loop"));
 				if (sndFile.GetType() & (MOD_TYPE_IT|MOD_TYPE_MPT))
-					::AppendMenu(hMenu, MF_STRING, ID_SAMPLE_SETSUSTAINLOOP, _T("Set As &Sustain Loop"));
-				::AppendMenu(hMenu, MF_STRING, ID_SAMPLE_SEND_TO_NEW_SLOT, ih->GetKeyTextFromCommand(kcSampleSendSelectionToNew, _T("Send to &New Sample Slot")));
+					::AppendMenu(hMenu, MF_STRING, ID_SAMPLE_SETSUSTAINLOOP, _T("Set As Sustain Loop"));
 				::AppendMenu(hMenu, MF_SEPARATOR, 0, _T(""));
 			} else
 			{
@@ -2494,7 +2310,7 @@ void CViewSample::OnRButtonUp(UINT, CPoint pt)
 						wsprintf(s, _T("Set Sample Cu&e to:\t%s"), pos.GetString());
 						::AppendMenu(hMenu, MF_POPUP, reinterpret_cast<UINT_PTR>(hCueMenu), s);
 						::AppendMenu(hMenu, MF_STRING | (hasValidCues ? 0 : MF_GRAYED), ID_SAMPLE_SLICE, ih->GetKeyTextFromCommand(kcSampleSliceCuePoints, _T("Slice at cue points")));
-						if(m_gridMode != SampleGridMode::NoGrid)
+						if(m_nGridSegments > 1)
 							::AppendMenu(hMenu, MF_STRING, ID_SAMPLE_SLICE_GRID, ih->GetKeyTextFromCommand(kcSampleSliceGrid, _T("Slice at grid")));
 					}
 
@@ -2513,15 +2329,12 @@ void CViewSample::OnRButtonUp(UINT, CPoint pt)
 				::AppendMenu(hMonoMenu, MF_STRING, ID_SAMPLE_MONOCONVERT_RIGHT, ih->GetKeyTextFromCommand(kcSampleMonoRight, _T("&Right Channel")));
 				::AppendMenu(hMonoMenu, MF_STRING, ID_SAMPLE_MONOCONVERT_SPLIT, ih->GetKeyTextFromCommand(kcSampleMonoSplit, _T("&Split Sample")));
 				::AppendMenu(hMenu, MF_POPUP, reinterpret_cast<UINT_PTR>(hMonoMenu), _T("Convert to &Mono"));
-			} else
-			{
-				::AppendMenu(hMenu, MF_STRING, ID_SAMPLE_STEREOCONVERT, ih->GetKeyTextFromCommand(kcSampleStereo, _T("Convert to Stere&o")));
 			}
 
 			// "Trim" menu item is responding differently if there's no selection,
 			// but a loop present: "trim around loop point"! (jojo in topic 2258)
 			CString trimMenuText = _T("Tr&im");
-			bool isGrayed = (!HasSelection() || (m_dwEndSel - m_dwBeginSel < MIN_TRIM_LENGTH)
+			bool isGrayed = ((m_dwEndSel <= m_dwBeginSel) || (m_dwEndSel - m_dwBeginSel < MIN_TRIM_LENGTH)
 								|| (m_dwEndSel - m_dwBeginSel == sample.nLength));
 
 			if ((m_dwBeginSel == m_dwEndSel) && (sample.nLoopStart < sample.nLoopEnd))
@@ -2543,20 +2356,12 @@ void CViewSample::OnRButtonUp(UINT, CPoint pt)
 			::AppendMenu(hMenu, MF_STRING, ID_EDIT_CUT, ih->GetKeyTextFromCommand(kcEditCut, _T("Cu&t")));
 			::AppendMenu(hMenu, MF_STRING, ID_EDIT_COPY, ih->GetKeyTextFromCommand(kcEditCopy, _T("&Copy")));
 		}
-
 		const UINT clipboardFlag = (IsClipboardFormatAvailable(CF_WAVE) ? 0 : MF_GRAYED);
-		CString paste = _T("Paste");
-		if(m_menuChannelSelection == SampleChannelSelection::Left)
-			paste += _T(" into Left channel");
-		else if(m_menuChannelSelection == SampleChannelSelection::Right)
-			paste += _T(" into Right channel");
 		::AppendMenu(hMenu, MF_STRING | clipboardFlag, ID_EDIT_PASTE, ih->GetKeyTextFromCommand(kcEditPaste, _T("&Paste (Replace)")));
-		::AppendMenu(hMenu, MF_STRING | clipboardFlag, ID_EDIT_PUSHFORWARDPASTE, ih->GetKeyTextFromCommand(kcEditPushForwardPaste, paste + _T(" (&Insert)")));
-		::AppendMenu(hMenu, MF_STRING | clipboardFlag, ID_EDIT_MIXPASTE, ih->GetKeyTextFromCommand(kcEditMixPaste, _T("Mi&x " + paste)));
-
+		::AppendMenu(hMenu, MF_STRING | clipboardFlag, ID_EDIT_PUSHFORWARDPASTE, ih->GetKeyTextFromCommand(kcEditPushForwardPaste, _T("Paste (&Insert)")));
+		::AppendMenu(hMenu, MF_STRING | clipboardFlag, ID_EDIT_MIXPASTE, ih->GetKeyTextFromCommand(kcEditMixPaste, _T("Mi&x Paste")));
 		::AppendMenu(hMenu, MF_STRING | (pModDoc->GetSampleUndo().CanUndo(m_nSample) ? 0 : MF_GRAYED), ID_EDIT_UNDO, ih->GetKeyTextFromCommand(kcEditUndo, _T("&Undo ") + mpt::ToCString(pModDoc->GetSoundFile().GetCharsetInternal(), pModDoc->GetSampleUndo().GetUndoName(m_nSample))));
 		::AppendMenu(hMenu, MF_STRING | (pModDoc->GetSampleUndo().CanRedo(m_nSample) ? 0 : MF_GRAYED), ID_EDIT_REDO, ih->GetKeyTextFromCommand(kcEditRedo, _T("&Redo ") + mpt::ToCString(pModDoc->GetSoundFile().GetCharsetInternal(), pModDoc->GetSampleUndo().GetRedoName(m_nSample))));
-
 		ClientToScreen(&pt);
 		::TrackPopupMenu(hMenu, TPM_LEFTALIGN|TPM_RIGHTBUTTON, pt.x, pt.y, 0, m_hWnd, NULL);
 		::DestroyMenu(hMenu);
@@ -2689,8 +2494,7 @@ void CViewSample::OnEditSelectAll()
 	if (pModDoc)
 	{
 		SmpLength len = pModDoc->GetSoundFile().GetSample(m_nSample).nLength;
-		if(len)
-			SetCurSel(0, len, SampleChannelSelection::Both);
+		if (len) SetCurSel(0, len);
 	}
 }
 
@@ -2698,32 +2502,27 @@ void CViewSample::OnEditSelectAll()
 void CViewSample::OnEditDelete()
 {
 	CModDoc *pModDoc = GetDocument();
-	if(!pModDoc)
-		return;
-
 	SampleHint updateHint;
 	updateHint.Info().Data();
 
+	if (!pModDoc) return;
 	CSoundFile &sndFile = pModDoc->GetSoundFile();
 	ModSample &sample = sndFile.GetSample(m_nSample);
-	if(!sample.HasSampleData())
-		return;
-
-	LimitMax(m_dwEndSel, sample.nLength);
-	if(m_dwBeginSel >= m_dwEndSel ||
-		(!SampleEdit::IsSingleChannel(sample, m_channelSelection) && (m_dwEndSel - m_dwBeginSel + 4 >= sample.nLength)))
+	if (!sample.HasSampleData()) return;
+	if (m_dwEndSel > sample.nLength) m_dwEndSel = sample.nLength;
+	if ((m_dwBeginSel >= m_dwEndSel)
+	 || (m_dwEndSel - m_dwBeginSel + 4 >= sample.nLength))
 	{
-		if(Reporting::Confirm("Remove this sample?", "Remove Sample", true) != cnfYes)
-			return;
+		if (Reporting::Confirm("Remove this sample?", "Remove Sample", true) != cnfYes) return;
 		pModDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_replace, "Delete Sample");
 		sndFile.DestroySampleThreadsafe(m_nSample);
 		updateHint.Names();
 	} else
 	{
-		pModDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_delete, "Delete Selection", m_dwBeginSel, m_dwEndSel, m_channelSelection);
+		pModDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_delete, "Delete Selection", m_dwBeginSel, m_dwEndSel);
 
 		CriticalSection cs;
-		SampleEdit::RemoveRange(sample, m_dwBeginSel, m_dwEndSel, m_channelSelection, sndFile);
+		SampleEdit::RemoveRange(sample, m_dwBeginSel, m_dwEndSel, sndFile);
 	}
 	SetCurSel(0, 0);
 	SetModified(updateHint, true, true);
@@ -2765,28 +2564,24 @@ void CViewSample::OnEditCopy()
 	}
 
 	SmpLength rangeStart = 0, rangeEnd = sample.nLength;
-	SampleChannelSelection channelSel = SampleChannelSelection::Both;
 
 	// First things first: Calculate sample size, taking partial selections into account.
 	LimitMax(m_dwEndSel, sample.nLength);
-	if(HasSelection())
+	if(m_dwEndSel > m_dwBeginSel)
 	{
 		rangeStart = m_dwBeginSel;
 		rangeEnd = m_dwEndSel;
-		channelSel = m_channelSelection;
 	}
 
-	const bool singleChannel = SampleEdit::IsSingleChannel(sample, channelSel);
-	const uint8 writeNumChannels = singleChannel ? uint8(1) : sample.GetNumChannels();
-	const SmpLength rangeLength = rangeEnd - rangeStart;
-	const size_t sampleDataSize = rangeLength * sample.GetElementarySampleSize() * writeNumChannels;
+	size_t smpSize = (rangeEnd - rangeStart) * sample.GetBytesPerSample();
+	size_t smpOffset = rangeStart * sample.GetBytesPerSample();
 
 	// Ok, now calculate size of the resulting WAV file.
-	size_t memSize = sizeof(RIFFHeader)                    // RIFF Header
-		+ sizeof(RIFFChunk) + sizeof(WAVFormatChunk)       // Sample format
-		+ sizeof(RIFFChunk) + ((sampleDataSize + 1) & ~1)  // Sample data
-		+ sizeof(RIFFChunk) + sizeof(WAVExtraChunk)        // Sample metadata
-		+ MAX_SAMPLENAME + MAX_SAMPLEFILENAME;             // Sample name
+	size_t memSize = sizeof(RIFFHeader)									// RIFF Header
+		+ sizeof(RIFFChunk) + sizeof(WAVFormatChunk)					// Sample format
+		+ sizeof(RIFFChunk) + ((smpSize + 1) & ~1)						// Sample data
+		+ sizeof(RIFFChunk) + sizeof(WAVExtraChunk)						// Sample metadata
+		+ MAX_SAMPLENAME + MAX_SAMPLEFILENAME;							// Sample name
 	static_assert((sizeof(WAVExtraChunk) % 2u) == 0);
 	static_assert((MAX_SAMPLENAME % 2u) == 0);
 	static_assert((MAX_SAMPLEFILENAME % 2u) == 0);
@@ -2807,24 +2602,22 @@ void CViewSample::OnEditCopy()
 		WAVSampleWriter file(ff);
 
 		// Write sample format
-		file.WriteFormat(sample.GetSampleRate(sndFile.GetType()), sample.GetElementarySampleSize() * 8, writeNumChannels, WAVFormatChunk::fmtPCM);
+		file.WriteFormat(sample.GetSampleRate(sndFile.GetType()), sample.GetElementarySampleSize() * 8, sample.GetNumChannels(), WAVFormatChunk::fmtPCM);
 
 		// Write sample data
 		file.StartChunk(RIFFChunk::iddata);
 		
-		std::byte *sampleData = data.data() + ff.TellWrite();
-		const uint8 selectedChn = SampleEdit::SelectedChannel(channelSel);
-		const uint8 srcChannels = sample.GetNumChannels();
-		switch(sample.GetElementarySampleSize())
+		uint8 *sampleData = mpt::byte_cast<uint8 *>(data.data()) + ff.TellWrite();
+		memcpy(sampleData, sample.sampleb() + smpOffset, smpSize);
+		if(sample.GetElementarySampleSize() == 1)
 		{
-		case 1:
-			EncodeSample<SC::EncodeChain<SC::EncodeEndian<mpt::endian::little, uint8>, SC::Convert<uint8, int8>>>(sampleData, rangeLength * (singleChannel ? 1 : srcChannels), 1, sample.sample8() + rangeStart * srcChannels + selectedChn, rangeLength * sample.GetBytesPerSample(), singleChannel ? srcChannels : 1);
-			break;
-		case 2:
-			EncodeSample<SC::EncodeEndian<mpt::endian::little, int16>>(sampleData, rangeLength * (singleChannel ? 1 : srcChannels), 1, sample.sample16() + rangeStart * srcChannels + selectedChn, rangeLength * sample.GetBytesPerSample(), singleChannel ? srcChannels : 1);
-			break;
+			// 8-Bit samples have to be unsigned.
+			for(size_t i = smpSize; i != 0; i--)
+			{
+				*(sampleData++) ^= 0x80u;
+			}
 		}
-		ff.SeekRelative(sampleDataSize);
+		ff.SeekRelative(smpSize);
 
 		file.WriteLoopInformation(sample, rangeStart, rangeEnd);
 		file.WriteCueInformation(sample, rangeStart, rangeEnd);
@@ -2855,35 +2648,35 @@ void CViewSample::OnEditMixPaste()
 
 void CViewSample::OnEditInsertPaste()
 {
-	m_dwBeginSel = m_dwEndSel = m_dwBeginDrag = m_dwEndDrag = m_dwMenuParam;
+	if(m_dwBeginSel <= m_dwEndSel)
+		m_dwBeginSel = m_dwEndSel = m_dwBeginDrag = m_dwEndDrag = m_dwMenuParam;
 	DoPaste(PasteMode::Insert);
 }
 
 
-template<typename Tsrc>
-static void MixSampleLoop(SmpLength numSamples, const Tsrc *src, uint8 srcInc, double amplify, int32 *dst, uint8 dstInc)
+template<typename Tdst, typename Tsrc>
+static void MixSampleLoop(SmpLength numSamples, const Tsrc *src, uint8 srcInc, int srcFact, Tdst *dst, uint8 dstInc)
 {
-	SC::Convert<int16, Tsrc> conv;  // Mixing 16-bit data into 32-bit accumulation buffer
+	SC::Convert<Tdst, Tsrc> conv;
 	while(numSamples--)
 	{
-		*dst += mpt::saturate_round<int32>(conv(*src) * amplify);
+		*dst = mpt::saturate_cast<Tdst>(*dst + Util::muldivr(conv(*src), srcFact, 100));
 		src += srcInc;
 		dst += dstInc;
 	}
 }
 
 
-static void MixSampleOnto(const ModSample &sample, SmpLength srcStart, SmpLength srcLen, double amplify, uint8 srcChn, uint8 dstChn, uint8 dstStride, int32 *dst)
+static void MixSampleOnto(const ModSample &sample, SmpLength offset, int amplify, uint8 chn, uint8 newNumChannels, int16 *pNewSample)
 {
 	uint8 numChannels = sample.GetNumChannels();
-	srcLen = std::min(srcLen, sample.nLength - srcStart);
 	switch(sample.GetElementarySampleSize())
 	{
 	case 1:
-		MixSampleLoop(srcLen, sample.sample8() + srcStart * numChannels + (srcChn % numChannels), numChannels, amplify / 100.0, dst + dstChn, dstStride);
+		MixSampleLoop(sample.nLength, sample.sample8() + (chn % numChannels), numChannels, amplify, pNewSample + offset * newNumChannels + chn, newNumChannels);
 		break;
 	case 2:
-		MixSampleLoop(srcLen, sample.sample16() + srcStart * numChannels + (srcChn % numChannels), numChannels, amplify / 100.0, dst + dstChn, dstStride);
+		MixSampleLoop(sample.nLength, sample.sample16() + (chn % numChannels), numChannels, amplify, pNewSample + offset * newNumChannels + chn, newNumChannels);
 		break;
 	default:
 		MPT_ASSERT_NOTREACHED();
@@ -2910,7 +2703,7 @@ void CViewSample::DoPaste(PasteMode pasteMode)
 		// Show mix paste dialog
 		if(pasteMode == PasteMode::MixPaste)
 		{
-			CMixSampleDlg dlg(this, sample.GetSampleRate(sndFile.GetType()));
+			CMixSampleDlg dlg(this);
 			if(dlg.DoModal() != IDOK)
 			{
 				EndWaitCursor();
@@ -2947,15 +2740,11 @@ void CViewSample::DoPaste(PasteMode pasteMode)
 			sample.filename = oldSample.filename;
 		}
 
-		const bool singleChannel = pasteMode != PasteMode::Replace && SampleEdit::IsSingleChannel(oldSample, m_menuChannelSelection);
-		const uint8 targetChn = SampleEdit::SelectedChannel(m_menuChannelSelection);
 		if(pasteMode == PasteMode::MixPaste && ok)
 		{
 			// Mix new sample (stored in the actual sample slot) and old sample (stored in oldSample)
-			SmpLength newLength = std::max(oldSample.nLength, mpt::saturate_cast<SmpLength>(CMixSampleDlg::sampleOffset + sample.nLength));
-			// When pasting into a single channel, the result keeps the old channel count;
-			// otherwise pick the wider of the two samples.
-			const uint8 newNumChannels = singleChannel ? oldSample.GetNumChannels() : std::max(oldSample.GetNumChannels(), sample.GetNumChannels());
+			SmpLength newLength = std::max(oldSample.nLength, CMixSampleDlg::sampleOffset + sample.nLength);
+			const uint8 newNumChannels = std::max(oldSample.GetNumChannels(), sample.GetNumChannels());
 
 			// Result is at least 9 bits (when mixing two 8-bit samples), so always enforce 16-bit resolution
 			int16 *pNewSample = static_cast<int16 *>(ModSample::AllocateSample(newLength, 2u * newNumChannels));
@@ -2966,51 +2755,13 @@ void CViewSample::DoPaste(PasteMode pasteMode)
 				ok = false;
 			} else
 			{
-				selBegin = mpt::saturate_cast<SmpLength>(CMixSampleDlg::sampleOffset);
+				selBegin = CMixSampleDlg::sampleOffset;
 				selEnd = selBegin + sample.nLength;
-
-				static constexpr SmpLength chunkSize = 4096;
-				std::vector<int32> mixBuffer;
-				const int64 mixOffset = CMixSampleDlg::sampleOffset;
-				const uint8 srcChannels = sample.GetNumChannels();
-
-				for(SmpLength pos = 0; pos < newLength; pos += chunkSize)
+				for(uint8 chn = 0; chn < newNumChannels; chn++)
 				{
-					const SmpLength chunkLen = std::min(chunkSize, newLength - pos);
-					mixBuffer.assign(chunkLen * newNumChannels, 0);
-
-					// Mix old sample
-					if(pos < oldSample.nLength)
-					{
-						SmpLength oldChunk = std::min(chunkLen, oldSample.nLength - pos);
-						for(uint8 chn = 0; chn < newNumChannels; chn++)
-							MixSampleOnto(oldSample, pos, oldChunk, CMixSampleDlg::amplifyOriginal, chn, chn, newNumChannels, mixBuffer.data());
-					}
-
-					// Mix pasted sample
-					if(pos + chunkLen > mixOffset && pos < mixOffset + sample.nLength)
-					{
-						SmpLength srcStart = static_cast<SmpLength>(std::max(static_cast<int64>(pos), mixOffset) - mixOffset);
-						SmpLength dstStart = static_cast<SmpLength>(std::max(mixOffset, static_cast<int64>(pos)) - pos);
-						SmpLength srcChunk = std::min(chunkLen - dstStart, sample.nLength - srcStart);
-						int32 *chunkDst = mixBuffer.data() + dstStart * newNumChannels;
-
-						if(singleChannel)
-						{
-							for(uint8 srcChn = 0; srcChn < srcChannels; srcChn++)
-								MixSampleOnto(sample, srcStart, srcChunk, CMixSampleDlg::amplifyMix / static_cast<int>(srcChannels), srcChn, targetChn, newNumChannels, chunkDst);
-						} else
-						{
-							for(uint8 chn = 0; chn < newNumChannels; chn++)
-								MixSampleOnto(sample, srcStart, srcChunk, CMixSampleDlg::amplifyMix, chn, chn, newNumChannels, chunkDst);
-						}
-					}
-
-					int16 *out = pNewSample + pos * newNumChannels;
-					for(SmpLength i = 0; i < chunkLen * newNumChannels; i++)
-						out[i] = mpt::saturate_cast<int16>(mixBuffer[i]);
+					MixSampleOnto(oldSample, 0, CMixSampleDlg::amplifyOriginal, chn, newNumChannels, pNewSample);
+					MixSampleOnto(sample, CMixSampleDlg::sampleOffset, CMixSampleDlg::amplifyMix, chn, newNumChannels, pNewSample);
 				}
-
 				sndFile.DestroySample(m_nSample);
 				sample = oldSample;
 				sample.uFlags.set(CHN_16BIT);
@@ -3022,19 +2773,19 @@ void CViewSample::DoPaste(PasteMode pasteMode)
 			// Insert / replace selection
 			SmpLength oldLength = oldSample.nLength;
 			SmpLength selLength = m_dwEndSel - m_dwBeginSel;
-			if(HasSelection())
+			if(m_dwEndSel > m_dwBeginSel)
 			{
 				// Replace selection with pasted data
 				if(selLength >= sample.nLength)
 					ok = true;
 				else
-					ok = SampleEdit::InsertSilence(oldSample, sample.nLength - selLength, m_dwBeginSel, singleChannel ? m_menuChannelSelection : SampleChannelSelection::Both, sndFile) > oldLength;
+					ok = SampleEdit::InsertSilence(oldSample, sample.nLength - selLength, m_dwBeginSel, sndFile) > oldLength;
 			} else
 			{
 				m_dwBeginSel = m_dwBeginDrag;
-				ok = SampleEdit::InsertSilence(oldSample, sample.nLength, m_dwBeginSel, singleChannel ? m_menuChannelSelection : SampleChannelSelection::Both, sndFile) > oldLength;
+				ok = SampleEdit::InsertSilence(oldSample, sample.nLength, m_dwBeginSel, sndFile) > oldLength;
 			}
-			if(ok && !singleChannel && sample.GetNumChannels() > oldSample.GetNumChannels())
+			if(ok && sample.GetNumChannels() > oldSample.GetNumChannels())
 			{
 				// Keep channel configuration with higher channel count
 				ok = ctrlSmp::ConvertToStereo(oldSample, sndFile);
@@ -3050,57 +2801,21 @@ void CViewSample::DoPaste(PasteMode pasteMode)
 				selEnd = selBegin + sample.nLength;
 				uint8 numChannels = oldSample.GetNumChannels();
 				SmpLength offset = m_dwBeginSel * numChannels;
-				if(singleChannel)
+				for(uint8 chn = 0; chn < numChannels; chn++)
 				{
-					// Paste into a single channel, mixing stereo source to mono
-					uint8 srcChannels = sample.GetNumChannels();
-					if(oldSample.GetElementarySampleSize() == 2)
+					uint8 newChn = chn % sample.GetNumChannels();
+					if(oldSample.GetElementarySampleSize() == 1 && sample.GetElementarySampleSize() == 1)
 					{
-						SC::Convert<int16, int16> conv16;
-						SC::Convert<int16, int8> conv8;
-						int16 *dst = oldSample.sample16() + offset + targetChn;
-						for(SmpLength i = 0; i < sample.nLength; i++, dst += numChannels)
-						{
-							int32 mix = 0;
-							for(uint8 srcChn = 0; srcChn < srcChannels; srcChn++)
-							{
-								if(sample.GetElementarySampleSize() == 2)
-									mix += conv16(sample.sample16()[i * srcChannels + srcChn]);
-								else
-									mix += conv8(sample.sample8()[i * srcChannels + srcChn]);
-							}
-							*dst = mpt::saturate_cast<int16>(mix / static_cast<int>(srcChannels));
-						}
+						CopySample(oldSample.sample8() + offset + chn, sample.nLength, numChannels, sample.sample8() + newChn, sample.GetSampleSizeInBytes(), sample.GetNumChannels(), SC::ConversionChain<SC::Convert<int8, int8>, SC::DecodeIdentity<int8> >());
+					} else if(oldSample.GetElementarySampleSize() == 2 && sample.GetElementarySampleSize() == 1)
+					{
+						CopySample(oldSample.sample16() + offset + chn, sample.nLength, numChannels, sample.sample8() + newChn, sample.GetSampleSizeInBytes(), sample.GetNumChannels(), SC::ConversionChain<SC::Convert<int16, int8>, SC::DecodeIdentity<int8> >());
+					} else if(oldSample.GetElementarySampleSize() == 2 && sample.GetElementarySampleSize() == 2)
+					{
+						CopySample(oldSample.sample16() + offset + chn, sample.nLength, numChannels, sample.sample16() + newChn, sample.GetSampleSizeInBytes(), sample.GetNumChannels(), SC::ConversionChain<SC::Convert<int16, int16>, SC::DecodeIdentity<int16> >());
 					} else
 					{
-						SC::Convert<int8, int8> conv8;
-						int8 *dst = oldSample.sample8() + offset + targetChn;
-						for(SmpLength i = 0; i < sample.nLength; i++, dst += numChannels)
-						{
-							int32 mix = 0;
-							for(uint8 srcChn = 0; srcChn < srcChannels; srcChn++)
-								mix += conv8(sample.sample8()[i * srcChannels + srcChn]);
-							*dst = mpt::saturate_cast<int8>(mix / static_cast<int>(srcChannels));
-						}
-					}
-				} else
-				{
-					for(uint8 chn = 0; chn < numChannels; chn++)
-					{
-						uint8 newChn = chn % sample.GetNumChannels();
-						if(oldSample.GetElementarySampleSize() == 1 && sample.GetElementarySampleSize() == 1)
-						{
-							CopySample(oldSample.sample8() + offset + chn, sample.nLength, numChannels, sample.sample8() + newChn, sample.GetSampleSizeInBytes(), sample.GetNumChannels(), SC::Convert<int8, int8>());
-						} else if(oldSample.GetElementarySampleSize() == 2 && sample.GetElementarySampleSize() == 1)
-						{
-							CopySample(oldSample.sample16() + offset + chn, sample.nLength, numChannels, sample.sample8() + newChn, sample.GetSampleSizeInBytes(), sample.GetNumChannels(), SC::Convert<int16, int8>());
-						} else if(oldSample.GetElementarySampleSize() == 2 && sample.GetElementarySampleSize() == 2)
-						{
-							CopySample(oldSample.sample16() + offset + chn, sample.nLength, numChannels, sample.sample16() + newChn, sample.GetSampleSizeInBytes(), sample.GetNumChannels(), SC::Convert<int16, int16>());
-						} else
-						{
-							MPT_ASSERT_NOTREACHED();
-						}
+						MPT_ASSERT_NOTREACHED();
 					}
 				}
 			} else
@@ -3113,7 +2828,7 @@ void CViewSample::DoPaste(PasteMode pasteMode)
 
 		if(ok)
 		{
-			SetCurSel(selBegin, selEnd, singleChannel ? m_menuChannelSelection : SampleChannelSelection::Both);
+			SetCurSel(selBegin, selEnd);
 			sample.PrecomputeLoops(sndFile, true);
 			cs.Leave();
 			SetModified(SampleHint().Info().Data().Names(), true, false);
@@ -3170,40 +2885,22 @@ void CViewSample::OnEditRedo()
 
 void CViewSample::On8BitConvert()
 {
-	Convert8Bit(CInputHandler::ShiftPressed());
-}
-
-
-void CViewSample::Convert8Bit(bool allSamples)
-{
 	CModDoc *pModDoc = GetDocument();
-	if(!pModDoc)
-		return;
-
-	if(allSamples && Reporting::Confirm(_T("This will convert all samples to 8-bit. Continue?"), _T("8-Bit Conversion")) == cnfNo)
-		return;
-
 	BeginWaitCursor();
-	CSoundFile &sndFile = pModDoc->GetSoundFile();
-	SAMPLEINDEX minSample = m_nSample, maxSample = m_nSample;
-	if(allSamples)
+	if ((pModDoc) && (m_nSample <= pModDoc->GetNumSamples()))
 	{
-		minSample = 1;
-		maxSample = sndFile.GetNumSamples();
-	}
-	for(SAMPLEINDEX smp = minSample; smp <= maxSample; smp++)
-	{
-		ModSample &sample = sndFile.GetSample(smp);
+		CSoundFile &sndFile = pModDoc->GetSoundFile();
+		ModSample &sample = sndFile.GetSample(m_nSample);
 		if(sample.uFlags[CHN_16BIT] && !sample.uFlags[CHN_ADLIB] && sample.HasSampleData())
 		{
-			MPT_ASSERT(sample.GetElementarySampleSize() == 2);
-			pModDoc->GetSampleUndo().PrepareUndo(smp, sundo_replace, "8-Bit Conversion");
+			ASSERT(sample.GetElementarySampleSize() == 2);
+			pModDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_replace, "8-Bit Conversion");
 
 			CriticalSection cs;
 			SampleEdit::ConvertTo8Bit(sample, sndFile);
 			cs.Leave();
 
-			SetModified(smp, SampleHint().Info().Data(), smp == m_nSample, true);
+			SetModified(SampleHint().Info().Data(), true, true);
 		}
 	}
 	EndWaitCursor();
@@ -3220,7 +2917,7 @@ void CViewSample::On16BitConvert()
 		ModSample &sample = sndFile.GetSample(m_nSample);
 		if(!sample.uFlags[CHN_16BIT] && !sample.uFlags[CHN_ADLIB] && sample.HasSampleData())
 		{
-			MPT_ASSERT(sample.GetElementarySampleSize() == 1);
+			ASSERT(sample.GetElementarySampleSize() == 1);
 			pModDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_replace, "16-Bit Conversion");
 			if(!SampleEdit::ConvertTo16Bit(sample, sndFile))
 			{
@@ -3243,7 +2940,7 @@ void CViewSample::OnMonoConvert(ctrlSmp::StereoToMonoMode convert)
 
 	CSoundFile &sndFile = pModDoc->GetSoundFile();
 	ModSample &sample = sndFile.GetSample(m_nSample);
-	if(sample.uFlags[CHN_ADLIB] || !sample.HasSampleData() || sample.GetNumChannels() != 2)
+	if(sample.uFlags[CHN_ADLIB] || !sample.HasSampleData())
 		return;
 
 	BeginWaitCursor();
@@ -3309,63 +3006,6 @@ void CViewSample::OnMonoConvert(ctrlSmp::StereoToMonoMode convert)
 		pModDoc->GetSampleUndo().RemoveLastUndoStep(m_nSample);
 
 	EndWaitCursor();
-}
-
-
-void CViewSample::OnStereoConvert()
-{
-	CModDoc *pModDoc = GetDocument();
-	if(pModDoc == nullptr || m_nSample > pModDoc->GetNumSamples())
-		return;
-	CSoundFile &sndFile = pModDoc->GetSoundFile();
-	ModSample &sample = sndFile.GetSample(m_nSample);
-	if(sample.uFlags[CHN_ADLIB] || !sample.HasSampleData() || sample.GetNumChannels() != 1)
-		return;
-
-	BeginWaitCursor();
-	pModDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_replace, "Stereo Conversion");
-	if(ctrlSmp::ConvertToStereo(sample, sndFile))
-		SetModified(SampleHint().Info().Data().Names(), true, true);
-	else
-		pModDoc->GetSampleUndo().RemoveLastUndoStep(m_nSample);
-	EndWaitCursor();
-}
-
-
-void CViewSample::OnSendSelectionToNewSlot()
-{
-	CModDoc *modDoc = GetDocument();
-	if(modDoc == nullptr || m_nSample > modDoc->GetNumSamples())
-		return;
-	CSoundFile &sndFile = modDoc->GetSoundFile();
-	const ModSample &sourceSmp = sndFile.GetSample(m_nSample);
-	LimitMax(m_dwBeginSel, sourceSmp.nLength);
-	LimitMax(m_dwEndSel, sourceSmp.nLength);
-	if(!sourceSmp.HasSampleData() || sourceSmp.uFlags[CHN_ADLIB] || !HasSelection())
-		return;
-
-	const SAMPLEINDEX newSample = modDoc->InsertSample();
-	if(newSample == SAMPLEINDEX_INVALID)
-		return;
-
-	CriticalSection cs;
-	modDoc->GetSampleUndo().PrepareUndo(newSample, sundo_replace, "Send Selection to New Sample Slot");
-	ModSample &targetSmp = sndFile.GetSample(newSample);
-	targetSmp = sourceSmp;
-	targetSmp.nLoopStart = targetSmp.nLoopEnd = 0;
-	targetSmp.nSustainStart = targetSmp.nSustainEnd = 0;
-	targetSmp.uFlags.reset(CHN_LOOP | CHN_SUSTAINLOOP | CHN_PINGPONGLOOP | CHN_PINGPONGSUSTAIN | SMP_KEEPONDISK);
-	targetSmp.RemoveAllCuePoints();
-	if(!targetSmp.CopyWaveform(sourceSmp, m_dwBeginSel, m_dwEndSel))
-	{
-		targetSmp.pData.pSample = nullptr;
-		targetSmp.nLength = 0;
-	}
-	targetSmp.PrecomputeLoops(sndFile, false);
-	sndFile.m_szNames[newSample] = sndFile.m_szNames[m_nSample];
-	cs.Leave();
-	modDoc->SetModified();
-	modDoc->UpdateAllViews(nullptr, SampleHint(newSample).Info().Data().Names());
 }
 
 
@@ -3455,10 +3095,7 @@ void CViewSample::PlayNote(ModCommand::NOTE note, const SmpLength nStartPos, int
 				loopend = loopstart = 0;
 			}
 
-			PlayNoteParam params = PlayNoteParam(note).Sample(m_nSample).Volume(volume).LoopStart(loopstart).LoopEnd(loopend).Offset(nStartPos);
-			if(loopend > loopstart && SampleEdit::IsSingleChannel(sample, m_channelSelection))
-				params.Panning(SampleEdit::SelectedChannel(m_channelSelection) * 256);
-			pModDoc->PlayNote(params, &m_noteChannel);
+			pModDoc->PlayNote(PlayNoteParam(note).Sample(m_nSample).Volume(volume).LoopStart(loopstart).LoopEnd(loopend).Offset(nStartPos), &m_noteChannel);
 
 			m_dwStatus.set(SMPSTATUS_KEYDOWN);
 
@@ -3504,6 +3141,161 @@ void CViewSample::OnDropFiles(HDROP hDropInfo)
 		}
 	}
 	::DragFinish(hDropInfo);
+}
+
+
+BOOL CViewSample::OnDragonDrop(BOOL doDrop, const DRAGONDROP *dropInfo)
+{
+	CModDoc *modDoc = GetDocument();
+	bool canDrop = false;
+
+	if ((!dropInfo) || (!modDoc)) return FALSE;
+	CSoundFile &sndFile = modDoc->GetSoundFile();
+	switch(dropInfo->dropType)
+	{
+	case DRAGONDROP_SAMPLE:
+		if (dropInfo->sndFile == &sndFile)
+		{
+			canDrop = ((dropInfo->dropItem)
+			           && (dropInfo->dropItem <= sndFile.GetNumSamples()));
+		} else
+		{
+			canDrop = ((dropInfo->dropItem)
+			           && ((dropInfo->dropParam) || (dropInfo->sndFile)));
+		}
+		break;
+
+	case DRAGONDROP_DLS:
+		canDrop = ((dropInfo->dropItem < CTrackApp::gpDLSBanks.size())
+		           && (CTrackApp::gpDLSBanks[dropInfo->dropItem]));
+		break;
+
+	case DRAGONDROP_SOUNDFILE:
+	case DRAGONDROP_MIDIINSTR:
+		canDrop = !dropInfo->GetPath().empty();
+		break;
+
+	default:
+		break;
+	}
+	
+	bool insertNew = CInputHandler::ShiftPressed();
+	if(dropInfo->insertType != DRAGONDROP::InsertType::Unspecified)
+		insertNew = dropInfo->insertType == DRAGONDROP::InsertType::InsertNew;
+
+	if(insertNew && !sndFile.CanAddMoreSamples())
+		canDrop = false;
+	
+	if(!canDrop || !doDrop)
+		return canDrop;
+
+	// Do the drop
+	BeginWaitCursor();
+	bool modified = false;
+	switch(dropInfo->dropType)
+	{
+	case DRAGONDROP_SAMPLE:
+		if(dropInfo->sndFile == &sndFile)
+		{
+			SendCtrlMessage(CTRLMSG_SETCURRENTINSTRUMENT, dropInfo->dropItem);
+		} else
+		{
+			if(insertNew && !SendCtrlMessage(CTRLMSG_SMP_NEWSAMPLE))
+				canDrop = false;
+			else
+				SendCtrlMessage(CTRLMSG_SMP_SONGDROP, (LPARAM)dropInfo);
+		}
+		break;
+
+	case DRAGONDROP_MIDIINSTR:
+		if (CDLSBank::IsDLSBank(dropInfo->GetPath()))
+		{
+			CDLSBank dlsbank;
+			if (dlsbank.Open(dropInfo->GetPath()))
+			{
+				const DLSINSTRUMENT *pDlsIns;
+				UINT nIns = 0, nRgn = 0xFF;
+				int transpose = 0;
+				// Drums
+				if (dropInfo->dropItem & 0x80)
+				{
+					UINT key = dropInfo->dropItem & 0x7F;
+					pDlsIns = dlsbank.FindInstrument(true, 0xFFFF, 0xFF, key, &nIns);
+					if(pDlsIns)
+					{
+						nRgn = dlsbank.GetRegionFromKey(nIns, key);
+						const auto &region = pDlsIns->Regions[nRgn];
+						if(region.tuning != 0)
+							transpose = (region.uKeyMin + (region.uKeyMax - region.uKeyMin) / 2) - 60;
+					}
+				} else
+				// Melodic
+				{
+					pDlsIns = dlsbank.FindInstrument(false, 0xFFFF, dropInfo->dropItem, 60, &nIns);
+					if (pDlsIns) nRgn = dlsbank.GetRegionFromKey(nIns, 60);
+				}
+				canDrop = FALSE;
+				if (pDlsIns)
+				{
+					if(!insertNew || SendCtrlMessage(CTRLMSG_SMP_NEWSAMPLE))
+					{
+						CriticalSection cs;
+						modDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_replace, "Replace");
+						canDrop = modified = dlsbank.ExtractSample(sndFile, m_nSample, nIns, nRgn, transpose);
+					}
+				}
+				break;
+			}
+		}
+		[[fallthrough]];
+	case DRAGONDROP_SOUNDFILE:
+		if(!insertNew || SendCtrlMessage(CTRLMSG_SMP_NEWSAMPLE))
+			SendCtrlMessage(CTRLMSG_SMP_OPENFILE, dropInfo->dropParam);
+		break;
+
+	case DRAGONDROP_DLS:
+		{
+			const CDLSBank dlsBank = *CTrackApp::gpDLSBanks[dropInfo->dropItem];
+			UINT nIns = dropInfo->dropParam & 0xFFFF;
+			UINT nRgn;
+			int transpose = 0;
+			// Drums: (0x80000000) | (Region << 16) | (Instrument)
+			if (dropInfo->dropParam & 0x80000000)
+			{
+				nRgn = (dropInfo->dropParam & 0x7FFF0000) >> 16;
+				const auto &region = dlsBank.GetInstrument(nIns)->Regions[nRgn];
+				if(region.tuning != 0)
+					transpose = (region.uKeyMin + (region.uKeyMax - region.uKeyMin) / 2) - 60;
+			} else
+			// Melodic: (Instrument)
+			{
+				nRgn = dlsBank.GetRegionFromKey(nIns, 60);
+			}
+			if(!insertNew || SendCtrlMessage(CTRLMSG_SMP_NEWSAMPLE))
+			{
+				CriticalSection cs;
+				modDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_replace, "Replace");
+				canDrop = modified = dlsBank.ExtractSample(sndFile, m_nSample, nIns, nRgn, transpose);
+			}
+		}
+		break;
+
+	default:
+		break;
+	}
+	if(modified)
+	{
+		SetModified(SampleHint().Info().Data().Names(), true, false);
+	}
+	CMDIChildWnd *pMDIFrame = (CMDIChildWnd *)GetParentFrame();
+	if (pMDIFrame)
+	{
+		pMDIFrame->MDIActivate();
+		pMDIFrame->SetActiveView(this);
+		SetFocus();
+	}
+	EndWaitCursor();
+	return canDrop;
 }
 
 
@@ -3783,6 +3575,7 @@ void CViewSample::OnAddSilence()
 	}
 	if(dlg.m_editOption == AddSilenceDlg::kResize)
 	{
+		// resize - dlg.m_nSamples = new size
 		if(dlg.m_numSamples == 0)
 		{
 			pModDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_replace, "Delete Sample");
@@ -3800,6 +3593,7 @@ void CViewSample::OnAddSilence()
 		}
 	} else
 	{
+		// add silence - dlg.m_nSamples = amount of bytes to be added
 		if(dlg.m_numSamples > 0)
 		{
 			CriticalSection cs;
@@ -3807,7 +3601,7 @@ void CViewSample::OnAddSilence()
 			SmpLength nStart = (dlg.m_editOption == AddSilenceDlg::kSilenceAtEnd) ? sample.nLength : 0;
 			pModDoc->GetSampleUndo().PrepareUndo(m_nSample, sundo_insert, "Add Silence", nStart, nStart + dlg.m_numSamples);
 			sample.SetAdlib(false);
-			SampleEdit::InsertSilence(sample, dlg.m_numSamples, nStart, SampleChannelSelection::Both, sndFile);
+			SampleEdit::InsertSilence(sample, dlg.m_numSamples, nStart, sndFile);
 		}
 	}
 
@@ -3820,52 +3614,89 @@ void CViewSample::OnAddSilence()
 	}
 }
 
-
-bool CViewSample::PreFilterMidiMessage(mpt::const_byte_span midiData)
+LRESULT CViewSample::OnMidiMsg(WPARAM midiDataParam, LPARAM)
 {
-	return DefaultPreFilterMidiMessage(midiData, &GetDocument()->GetSoundFile(), kCtxViewSamples);
-}
+	const uint32 midiData = static_cast<uint32>(midiDataParam);
+	static uint8 midiVolume = 127;
 
-
-void CViewSample::OnMidiMessage(mpt::const_byte_span midiData)
-{
 	CModDoc *pModDoc = GetDocument();
-	if(!pModDoc || midiData.empty())
-		return;
-
 	const uint8 midiByte1 = MIDIEvents::GetDataByte1FromEvent(midiData);
 	const uint8 midiByte2 = MIDIEvents::GetDataByte2FromEvent(midiData);
+	const uint8 channel = MIDIEvents::GetChannelFromEvent(midiData);
 
-	CSoundFile &sndFile = pModDoc->GetSoundFile();
+	CSoundFile *pSndFile = (pModDoc) ? &pModDoc->GetSoundFile() : nullptr;
+	if (!pSndFile) return 0;
 
 	uint8 nNote = midiByte1 + NOTE_MIN;
+	int nVol = midiByte2;
 	MIDIEvents::EventType event  = MIDIEvents::GetTypeFromEvent(midiData);
-	if(event == MIDIEvents::evNoteOn && !midiByte2)
+	if(event == MIDIEvents::evNoteOn && !nVol)
 		event = MIDIEvents::evNoteOff;	//Convert event to note-off if req'd
+
+	// Handle MIDI messages assigned to shortcuts
+	CInputHandler *ih = CMainFrame::GetInputHandler();
+	if(ih->HandleMIDIMessage(kCtxViewSamples, midiData) != kcNull
+		|| ih->HandleMIDIMessage(kCtxAllContexts, midiData) != kcNull)
+	{
+		// Mapped to a command, no need to pass message on.
+		return 1;
+	}
 
 	switch(event)
 	{
-	case MIDIEvents::evNoteOff:
-	case MIDIEvents::evNoteOn:
+	case MIDIEvents::evNoteOff: // Note Off
+		if(m_midiSustainActive[channel])
+		{
+			m_midiSustainBuffer[channel].push_back(midiData);
+			return 1;
+		}
+		[[fallthrough]];
+	case MIDIEvents::evNoteOn: // Note On
 		LimitMax(nNote, NOTE_MAX);
 		pModDoc->NoteOff(nNote, true);
 		if(event != MIDIEvents::evNoteOff)
-			PlayNote(nNote, 0, CMainFrame::NoteVolumeFromMidi(midiData));
+		{
+			nVol = CMainFrame::ApplyVolumeRelatedSettings(midiData, midiVolume);
+			PlayNote(nNote, 0, nVol);
+		}
+		break;
+
+	case MIDIEvents::evControllerChange: //Controller change
+		switch(midiByte1)
+		{
+		case MIDIEvents::MIDICC_Volume_Coarse: //Volume
+			midiVolume = midiByte2;
+			break;
+
+		case MIDIEvents::MIDICC_HoldPedal_OnOff:
+			m_midiSustainActive[channel] = (midiByte2 >= 0x40);
+			if(!m_midiSustainActive[channel])
+			{
+				// Release all notes
+				for(const auto offEvent : m_midiSustainBuffer[channel])
+				{
+					OnMidiMsg(offEvent, 0);
+				}
+				m_midiSustainBuffer[channel].clear();
+			}
+			break;
+		}
 		break;
 
 	case MIDIEvents::evPitchBend:
 		for(CHANNELINDEX chn : m_noteChannel)
 		{
 			if(chn != CHANNELINDEX_INVALID)
-				sndFile.m_PlayState.Chn[chn].SetMIDIPitchBend(midiByte2, midiByte1);
+				pSndFile->m_PlayState.Chn[chn].SetMIDIPitchBend(midiByte2, midiByte1);
 		}
 		break;
 
 	default:
 		break;
 	}
-}
 
+	return 1;
+}
 
 BOOL CViewSample::PreTranslateMessage(MSG *pMsg)
 {
@@ -3933,25 +3764,33 @@ LRESULT CViewSample::OnCustomKeyMsg(WPARAM wParam, LPARAM lParam)
 		case kcEditCopy:		OnEditCopy(); return wParam;
 		case kcEditPaste:		OnEditPaste(); return wParam;
 		case kcEditMixPasteITStyle:
-		case kcEditMixPaste:	m_menuChannelSelection = SelectedChannel(); DoPaste(PasteMode::MixPaste); return wParam;
-		case kcEditPushForwardPaste: m_menuChannelSelection = SelectedChannel(); DoPaste(PasteMode::Insert); return wParam;
+		case kcEditMixPaste:	DoPaste(PasteMode::MixPaste); return wParam;
+		case kcEditPushForwardPaste: DoPaste(PasteMode::Insert); return wParam;
 		case kcEditUndo:		OnEditUndo(); return wParam;
 		case kcEditRedo:		OnEditRedo(); return wParam;
 		case kcSampleConvertPingPongLoop: OnConvertPingPongLoop(); return wParam;
 		case kcSampleConvertPingPongSustain: OnConvertPingPongSustain(); return wParam;
 		case kcSample8Bit:		if(sndFile.GetSample(m_nSample).uFlags[CHN_16BIT])
-									Convert8Bit(false);
+									On8BitConvert();
 								else
 									On16BitConvert();
 								return wParam;
-		case kcSample8BitAll:	Convert8Bit(true); return wParam;
 		case kcSampleMonoMix:	OnMonoConvertMix(); return wParam;
 		case kcSampleMonoLeft:	OnMonoConvertLeft(); return wParam;
 		case kcSampleMonoRight:	OnMonoConvertRight(); return wParam;
 		case kcSampleMonoSplit:	OnMonoConvertSplit(); return wParam;
-		case kcSampleStereo: OnStereoConvert(); return wParam;
-		case kcSampleSendSelectionToNew: OnSendSelectionToNewSlot(); return wParam;
 
+		case kcSampleReverse:			PostCtrlMessage(IDC_SAMPLE_REVERSE); return wParam;
+		case kcSampleSilence:			PostCtrlMessage(IDC_SAMPLE_SILENCE); return wParam;
+		case kcSampleNormalize:			PostCtrlMessage(IDC_SAMPLE_NORMALIZE); return wParam;
+		case kcSampleAmplify:			PostCtrlMessage(IDC_SAMPLE_AMPLIFY); return wParam;
+		case kcSampleInvert:			PostCtrlMessage(IDC_SAMPLE_INVERT); return wParam;
+		case kcSampleSignUnsign:		PostCtrlMessage(IDC_SAMPLE_SIGN_UNSIGN); return wParam;
+		case kcSampleRemoveDCOffset:	PostCtrlMessage(IDC_SAMPLE_DCOFFSET); return wParam;
+		case kcSampleXFade:				PostCtrlMessage(IDC_SAMPLE_XFADE); return wParam;
+		case kcSampleAutotune:			PostCtrlMessage(IDC_SAMPLE_AUTOTUNE); return wParam;
+		case kcSampleQuickFade:			PostCtrlMessage(IDC_SAMPLE_QUICKFADE); return wParam;
+		case kcSampleStereoSep:			PostCtrlMessage(IDC_SAMPLE_STEREOSEPARATION); return wParam;
 		case kcSampleSliceCuePoints:	OnSampleSliceCuePoints(); return wParam;
 		case kcSampleSliceGrid:			OnSampleSliceGrid(); return wParam;
 		case kcSampleToggleDrawing:		OnDrawingToggle(); return wParam;
@@ -4034,7 +3873,7 @@ LRESULT CViewSample::OnCustomKeyMsg(WPARAM wParam, LPARAM lParam)
 		return wParam;
 	}
 
-	// Pass on to CCtrlSamples
+	// Pass on to ctrl_smp
 	return GetControlDlg()->SendMessage(WM_MOD_KEYCOMMAND, wParam, lParam);
 }
 
@@ -4097,28 +3936,18 @@ void CViewSample::OnSampleSliceCuePoints()
 void CViewSample::OnSampleSliceGrid()
 {
 	const CModDoc *modDoc = GetDocument();
-	if(modDoc == nullptr || m_nSample > modDoc->GetNumSamples() || m_gridMode == SampleGridMode::NoGrid)
+	if(modDoc == nullptr || m_nSample > modDoc->GetNumSamples() || m_nGridSegments < 2)
 		return;
-	const CSoundFile &sndFile = modDoc->GetSoundFile();
-	const ModSample &sample = sndFile.GetSample(m_nSample);
+	const ModSample &sample = modDoc->GetSoundFile().GetSample(m_nSample);
 	if(!sample.HasSampleData() || sample.uFlags[CHN_ADLIB])
 		return;
 
-	const double samplesPerSegment = GetGridSegmentSize(sample, sndFile);
-	if(samplesPerSegment <= 1.0)
-		return;
-
-	std::vector<SmpLength> slicePoints;
-	slicePoints.reserve(2 + static_cast<size_t>(sample.nLength / samplesPerSegment));
-	slicePoints.push_back(0);
-	for(SmpLength i = 1; ; i++)
+	std::vector<SmpLength> slicePoints(m_nGridSegments + 1);
+	const auto samplesPerSegment = static_cast<double>(sample.nLength) / m_nGridSegments;
+	for (SmpLength i = 0; i <= m_nGridSegments; i++)
 	{
-		SmpLength pos = mpt::saturate_round<SmpLength>(samplesPerSegment * i);
-		if(pos >= sample.nLength)
-			break;
-		slicePoints.push_back(pos);
+		slicePoints[i] = mpt::saturate_round<SmpLength>(i * samplesPerSegment);
 	}
-	slicePoints.push_back(sample.nLength);
 	OnSampleSlice(mpt::as_span(slicePoints));
 }
 
@@ -4147,12 +3976,14 @@ void CViewSample::OnSampleSlice(mpt::span<SmpLength> cues)
 			newSample = sample;
 			newSample.RemoveAllCuePoints();
 			newSample.uFlags.reset(SMP_KEEPONDISK);
+			newSample.nLength = cues[i + 1] - cues[i];
 			newSample.pData.pSample = nullptr;
 			sndFile.m_szNames[nextSmp] = sndFile.m_szNames[m_nSample];
-			if(newSample.CopyWaveform(sample, cues[i], cues[i + 1]))
+			if(newSample.AllocateSample() > 0)
 			{
 				Util::DeleteRange(SmpLength(0), cues[i] - SmpLength(1), newSample.nLoopStart, newSample.nLoopEnd);
 				Util::DeleteRange(SmpLength(0), cues[i] - SmpLength(1), newSample.nSustainStart, newSample.nSustainEnd);
+				memcpy(newSample.sampleb(), sample.sampleb() + cues[i] * sample.GetBytesPerSample(), newSample.nLength * sample.GetBytesPerSample());
 				newSample.PrecomputeLoops(sndFile, false);
 
 				if(sndFile.GetNumInstruments() > 0)
@@ -4311,24 +4142,10 @@ void CViewSample::OnXButtonUp(UINT nFlags, UINT nButton, CPoint point)
 
 void CViewSample::OnChangeGridSize()
 {
-	const CSoundFile &sndFile = GetDocument()->GetSoundFile();
-	const ModSample &sample = sndFile.GetSample(m_nSample);
-	CSampleGridDlg dlg{this, m_gridMode, m_gridSegments, m_gridSpacing, m_gridUnit, sample.nLength, sample.GetSampleRate(sndFile.GetType())};
+	CSampleGridDlg dlg(this, m_nGridSegments, GetDocument()->GetSoundFile().GetSample(m_nSample).nLength);
 	if(dlg.DoModal() == IDOK)
 	{
-		m_gridMode = dlg.m_mode;
-		switch(m_gridMode)
-		{
-		case SampleGridMode::NoGrid:
-			break;
-		case SampleGridMode::DivideIntoSegments:
-			m_gridSegments = dlg.m_segments;
-			break;
-		case SampleGridMode::DivideEveryN:
-			m_gridSpacing = dlg.m_spacing;
-			m_gridUnit = dlg.m_unit;
-			break;
-		}
+		m_nGridSegments = dlg.m_nSegments;
 		InvalidateSample(false);
 	}
 }

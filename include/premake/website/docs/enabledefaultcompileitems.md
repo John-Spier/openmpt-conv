@@ -1,29 +1,24 @@
-Specifies if implicitly included C# and language extension files should be compiled. Defaults to `Off`.
+enabledefaultcompileitems - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-enabledefaultcompileitems ("value")
+enabledefaultcompileitems (value)
 ```
 
 ### Parameters ###
 
-`value` is one of:
-
-| Value | Description |
-|-------|-------------|
-| On    | Enable compilation of implicitly included C# and language extension files. |
-| Off   | Disable compilation of implicitly included C# and language extension files. |
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha16 or later for Visual Studio C# Projects.
+Premake 5.0.0 alpha 16 or later.
 
 ### Examples ###
 
 ```lua
-enabledefaultcompileitems "Off"
+enabledefaultcompileitems (value)
 ```
 

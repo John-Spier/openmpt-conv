@@ -8,12 +8,10 @@ characterset ("value")
 
 `value` is one of:
 
-| Value | Description | Notes |
-|-------|-------------|-------|
-| Default | Default encoding for the toolset; usually `Unicode` |
-| MBCS | Multi-byte Character Set | Visual Studio only |
-| Unicode | Unicode character encoding |
-| ASCII | ASCII character set |
+* `Default`: the default encoding for the toolset; usually `Unicode`
+* `MBCS`: Multi-byte Character Set; currently Visual Studio only
+* `Unicode`: Unicode character encoding
+* `ASCII`: No actual character set
 
 ### Applies To ###
 
@@ -22,4 +20,4 @@ Project configurations.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
+Premake 5.0 or later.

@@ -9,63 +9,37 @@
 
 // clang-format off
 
-#define MPT_WIN_WIN30  MPT_WIN_MAKE_VERSION(3, 0x00, 0, 0)
-#define MPT_WIN_WIN31  MPT_WIN_MAKE_VERSION(3, 0x10, 0, 0)
-#define MPT_WIN_WIN311 MPT_WIN_MAKE_VERSION(3, 0x11, 0, 0)
+#define MPT_WIN_WIN32S   MPT_WIN_MAKE_VERSION(0x03, 0x00, 0x00, 0x00)
 
-#define MPT_WIN_WIN95          MPT_WIN_MAKE_VERSION(4, 0x00, 0, 0)
-#define MPT_WIN_WIN95_IE1      MPT_WIN_MAKE_VERSION(4, 0x00, 0, 1)
-//#define MPT_WIN_WIN95PLUS_IE1  MPT_WIN_MAKE_VERSION(4, 0x00, 0, 1)
-#define MPT_WIN_WIN95OSR1_IE2  MPT_WIN_MAKE_VERSION(4, 0x00, 0, 2)
-#define MPT_WIN_WIN95OSR2_IE3  MPT_WIN_MAKE_VERSION(4, 0x00, 0, 3)
-#define MPT_WIN_WIN95OSR21     MPT_WIN_MAKE_VERSION(4, 0x01, 0, 0)
-#define MPT_WIN_WIN95OSR21_IE3 MPT_WIN_MAKE_VERSION(4, 0x01, 0, 3)
-#define MPT_WIN_WIN95C         MPT_WIN_MAKE_VERSION(4, 0x03, 0, 0)
-#define MPT_WIN_WIN95C_IE4     MPT_WIN_MAKE_VERSION(4, 0x03, 0, 4)
-#define MPT_WIN_WIN98          MPT_WIN_MAKE_VERSION(4, 0x10, 0, 0)
-#define MPT_WIN_WIN98_IE4      MPT_WIN_MAKE_VERSION(4, 0x10, 0, 4)
-//#define MPT_WIN_WIN98SE        MPT_WIN_MAKE_VERSION(4, 0x10, 0, 0)
-#define MPT_WIN_WIN98SE_IE5    MPT_WIN_MAKE_VERSION(4, 0x10, 0, 5)
-#define MPT_WIN_WINME          MPT_WIN_MAKE_VERSION(4, 0x90, 0, 0)
-#define MPT_WIN_WINME_IE5      MPT_WIN_MAKE_VERSION(4, 0x90, 0, 5)
+#define MPT_WIN_WIN95    MPT_WIN_MAKE_VERSION(0x04, 0x00, 0x00, 0x00)
+#define MPT_WIN_WIN98    MPT_WIN_MAKE_VERSION(0x04, 0x10, 0x00, 0x00)
+#define MPT_WIN_WINME    MPT_WIN_MAKE_VERSION(0x04, 0x90, 0x00, 0x00)
 
-#define MPT_WIN_NT31     MPT_WIN_MAKE_VERSION(3, 0x10, 0, 0)
-#define MPT_WIN_NT35     MPT_WIN_MAKE_VERSION(3, 0x50, 0, 0)
-#define MPT_WIN_NT351    MPT_WIN_MAKE_VERSION(3, 0x51, 0, 0)
-
-#define MPT_WIN_NT4      MPT_WIN_MAKE_VERSION(4, 0, 0, 0)
-#define MPT_WIN_NT4SP1   MPT_WIN_MAKE_VERSION(4, 0, 1, 0)
-#define MPT_WIN_NT4SP2   MPT_WIN_MAKE_VERSION(4, 0, 2, 0)
-#define MPT_WIN_NT4SP3   MPT_WIN_MAKE_VERSION(4, 0, 3, 0)
-#define MPT_WIN_NT4SP4   MPT_WIN_MAKE_VERSION(4, 0, 4, 0)
-#define MPT_WIN_NT4SP5   MPT_WIN_MAKE_VERSION(4, 0, 5, 0)
-#define MPT_WIN_NT4SP6   MPT_WIN_MAKE_VERSION(4, 0, 6, 0)
-
-#define MPT_WIN_2000     MPT_WIN_MAKE_VERSION(5, 0, 0, 0)
-#define MPT_WIN_2000SP1  MPT_WIN_MAKE_VERSION(5, 0, 1, 0)
-#define MPT_WIN_2000SP2  MPT_WIN_MAKE_VERSION(5, 0, 2, 0)
-#define MPT_WIN_2000SP3  MPT_WIN_MAKE_VERSION(5, 0, 3, 0)
-#define MPT_WIN_2000SP4  MPT_WIN_MAKE_VERSION(5, 0, 4, 0)
-#define MPT_WIN_XP       MPT_WIN_MAKE_VERSION(5, 1, 0, 0)
-#define MPT_WIN_XPSP1    MPT_WIN_MAKE_VERSION(5, 1, 1, 0)
-#define MPT_WIN_XPSP2    MPT_WIN_MAKE_VERSION(5, 1, 2, 0)
-#define MPT_WIN_XPSP3    MPT_WIN_MAKE_VERSION(5, 1, 3, 0)
-#define MPT_WIN_XPSP4    MPT_WIN_MAKE_VERSION(5, 1, 4, 0) // unused
-#define MPT_WIN_XP64     MPT_WIN_MAKE_VERSION(5, 2, 0, 0) // unused
-#define MPT_WIN_XP64SP1  MPT_WIN_MAKE_VERSION(5, 2, 1, 0)
-#define MPT_WIN_XP64SP2  MPT_WIN_MAKE_VERSION(5, 2, 2, 0)
-#define MPT_WIN_XP64SP3  MPT_WIN_MAKE_VERSION(5, 2, 3, 0) // unused
-#define MPT_WIN_XP64SP4  MPT_WIN_MAKE_VERSION(5, 2, 4, 0) // unused
-
-#define MPT_WIN_VISTA    MPT_WIN_MAKE_VERSION(6, 0, 0, 0)
-#define MPT_WIN_VISTASP1 MPT_WIN_MAKE_VERSION(6, 0, 1, 0)
-#define MPT_WIN_VISTASP2 MPT_WIN_MAKE_VERSION(6, 0, 2, 0)
-#define MPT_WIN_VISTASP3 MPT_WIN_MAKE_VERSION(6, 0, 3, 0) // unused
-#define MPT_WIN_VISTASP4 MPT_WIN_MAKE_VERSION(6, 0, 4, 0) // unused
-#define MPT_WIN_7        MPT_WIN_MAKE_VERSION(6, 1, 0, 0)
-#define MPT_WIN_7SP1     MPT_WIN_MAKE_VERSION(6, 1, 1, 0)
-#define MPT_WIN_8        MPT_WIN_MAKE_VERSION(6, 2, 0, 0)
-#define MPT_WIN_81       MPT_WIN_MAKE_VERSION(6, 3, 0, 0)
+#define MPT_WIN_NT3      MPT_WIN_MAKE_VERSION(0x03, 0x00, 0x00, 0x00)
+#define MPT_WIN_NT4      MPT_WIN_MAKE_VERSION(0x04, 0x00, 0x00, 0x00)
+#define MPT_WIN_2000     MPT_WIN_MAKE_VERSION(0x05, 0x00, 0x00, 0x00)
+#define MPT_WIN_2000SP1  MPT_WIN_MAKE_VERSION(0x05, 0x00, 0x01, 0x00)
+#define MPT_WIN_2000SP2  MPT_WIN_MAKE_VERSION(0x05, 0x00, 0x02, 0x00)
+#define MPT_WIN_2000SP3  MPT_WIN_MAKE_VERSION(0x05, 0x00, 0x03, 0x00)
+#define MPT_WIN_2000SP4  MPT_WIN_MAKE_VERSION(0x05, 0x00, 0x04, 0x00)
+#define MPT_WIN_XP       MPT_WIN_MAKE_VERSION(0x05, 0x01, 0x00, 0x00)
+#define MPT_WIN_XPSP1    MPT_WIN_MAKE_VERSION(0x05, 0x01, 0x01, 0x00)
+#define MPT_WIN_XPSP2    MPT_WIN_MAKE_VERSION(0x05, 0x01, 0x02, 0x00)
+#define MPT_WIN_XPSP3    MPT_WIN_MAKE_VERSION(0x05, 0x01, 0x03, 0x00)
+#define MPT_WIN_XPSP4    MPT_WIN_MAKE_VERSION(0x05, 0x01, 0x04, 0x00) // unused
+#define MPT_WIN_XP64     MPT_WIN_MAKE_VERSION(0x05, 0x02, 0x00, 0x00) // unused
+#define MPT_WIN_XP64SP1  MPT_WIN_MAKE_VERSION(0x05, 0x02, 0x01, 0x00)
+#define MPT_WIN_XP64SP2  MPT_WIN_MAKE_VERSION(0x05, 0x02, 0x02, 0x00)
+#define MPT_WIN_XP64SP3  MPT_WIN_MAKE_VERSION(0x05, 0x02, 0x03, 0x00) // unused
+#define MPT_WIN_XP64SP4  MPT_WIN_MAKE_VERSION(0x05, 0x02, 0x04, 0x00) // unused
+#define MPT_WIN_VISTA    MPT_WIN_MAKE_VERSION(0x06, 0x00, 0x00, 0x00)
+#define MPT_WIN_VISTASP1 MPT_WIN_MAKE_VERSION(0x06, 0x00, 0x01, 0x00)
+#define MPT_WIN_VISTASP2 MPT_WIN_MAKE_VERSION(0x06, 0x00, 0x02, 0x00)
+#define MPT_WIN_VISTASP3 MPT_WIN_MAKE_VERSION(0x06, 0x00, 0x03, 0x00) // unused
+#define MPT_WIN_VISTASP4 MPT_WIN_MAKE_VERSION(0x06, 0x00, 0x04, 0x00) // unused
+#define MPT_WIN_7        MPT_WIN_MAKE_VERSION(0x06, 0x01, 0x00, 0x00)
+#define MPT_WIN_8        MPT_WIN_MAKE_VERSION(0x06, 0x02, 0x00, 0x00)
+#define MPT_WIN_81       MPT_WIN_MAKE_VERSION(0x06, 0x03, 0x00, 0x00)
 
 // Now, this is some very elaborate serious clusterfuck with basically no documentation.
 
@@ -125,12 +99,7 @@
 
 
 // The order of the checks matters!
-#if defined(MPT_OS_GENERIC)
-#undef MPT_OS_GENERIC
-#define MPT_OS_GENERIC 1
-
-
-#elif defined(__DJGPP__)
+#if defined(__DJGPP__)
 #define MPT_OS_DJGPP 1
 
 
@@ -171,10 +140,6 @@
 #endif
 
 
-#elif defined(__MSYS__)
-#define MPT_OS_MSYS 1
-
-
 #elif defined(__CYGWIN__)
 #define MPT_OS_CYGWIN 1
 
@@ -184,15 +149,6 @@
 #if !defined(_WIN32_WINDOWS) && !defined(WINVER)
 // include modern SDK version header if not targeting Win9x
 #include <sdkddkver.h>
-#ifdef _WIN32_WINDOWS_95
-static_assert((_WIN32_WINDOWS_95 << 16) == MPT_WIN_WIN95);
-#endif
-#ifdef _WIN32_WINDOWS_98
-static_assert((_WIN32_WINDOWS_98 << 16) == MPT_WIN_WIN98);
-#endif
-#ifdef _WIN32_WINDOWS_ME
-static_assert((_WIN32_WINDOWS_ME << 16) == MPT_WIN_WINME);
-#endif
 #ifdef _WIN32_WINNT_NT4
 static_assert((_WIN32_WINNT_NT4 << 16) == MPT_WIN_NT4);
 #endif
@@ -285,9 +241,6 @@ static_assert(NTDDI_VISTASP4 == MPT_WIN_VISTASP4);
 #endif
 #ifdef NTDDI_WIN7
 static_assert(NTDDI_WIN7 == MPT_WIN_7);
-#endif
-#ifdef NTDDI_WIN7SP1
-static_assert(NTDDI_WIN7SP1 == MPT_WIN_7SP1);
 #endif
 #ifdef NTDDI_WIN8
 static_assert(NTDDI_WIN8 == MPT_WIN_8);
@@ -402,12 +355,7 @@ static_assert(NTDDI_WIN11_BR == MPT_WIN_11_26H1);
 #define MPT_OS_WINDOWS_WINNT 0
 #define MPT_OS_WINDOWS_WIN9X 1
 #define MPT_OS_WINDOWS_WIN32 0
-// for Win9x, we encode the IE version in the lowest byte
-#if defined(_WIN32_IE)
-#define MPT_WIN_VERSION ((_WIN32_WINDOWS << 16) | ((_WIN32_IE & 0xffff) >> 8))
-#else
-#define MPT_WIN_VERSION (_WIN32_WINDOWS << 16)
-#endif
+#define MPT_WIN_VERSION      (_WIN32_WINDOWS << 16)
 #elif defined(WINVER)
 #define MPT_OS_WINDOWS_WINNT 0
 #define MPT_OS_WINDOWS_WIN9X 0
@@ -496,7 +444,7 @@ static_assert(WDK_NTDDI_VERSION >= MPT_WIN_VERSION);
 #define MPT_OS_SOLARIS 1
 
 
-#elif defined(__unix__) || defined(__unix) || defined(unix)
+#elif defined(__unix__)
 #define MPT_OS_GENERIC_UNIX 1
 
 
@@ -507,17 +455,11 @@ static_assert(WDK_NTDDI_VERSION >= MPT_WIN_VERSION);
 #endif
 
 
-#ifndef MPT_OS_GENERIC
-#define MPT_OS_GENERIC 0
-#endif
 #ifndef MPT_OS_DJGPP
 #define MPT_OS_DJGPP 0
 #endif
 #ifndef MPT_OS_EMSCRIPTEN
 #define MPT_OS_EMSCRIPTEN 0
-#endif
-#ifndef MPT_OS_MSYS
-#define MPT_OS_MSYS 0
 #endif
 #ifndef MPT_OS_CYGWIN
 #define MPT_OS_CYGWIN 0
@@ -611,17 +553,6 @@ static_assert(WDK_NTDDI_VERSION >= MPT_WIN_VERSION);
 #endif
 #ifndef MPT_OS_UNKNOWN
 #define MPT_OS_UNKNOWN 0
-#endif
-
-
-#ifndef MPT_OS_HAS_UNISTD_H
-#if MPT_OS_GENERIC
-#define MPT_OS_HAS_UNISTD_H 0
-#elif __has_include(<unistd.h>)
-#define MPT_OS_HAS_UNISTD_H 1
-#else
-#define MPT_OS_HAS_UNISTD_H 0
-#endif
 #endif
 
 

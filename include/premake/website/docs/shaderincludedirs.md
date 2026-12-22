@@ -1,24 +1,24 @@
-Specifies a list of include directories for shader compilation.
+shaderincludedirs - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-shaderincludedirs { "directories" }
+shaderincludedirs (value)
 ```
 
 ### Parameters ###
 
-`directories` is a list of directories to search for include paths in.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project and file configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha16 or later for Visual Studio.
+Premake 5.0.0 alpha 16 or later.
 
 ### Examples ###
 
 ```lua
-shaderincludedirs { "/path/to/includes" }
+shaderincludedirs (value)
 ```
 

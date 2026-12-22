@@ -13,7 +13,6 @@
 #include "SampleEditorDialogs.h"
 #include "HighDPISupport.h"
 #include "Mptrack.h"
-#include "Moddoc.h"
 #include "Reporting.h"
 #include "resource.h"
 #include "../common/misc_util.h"
@@ -24,73 +23,14 @@
 
 OPENMPT_NAMESPACE_BEGIN
 
-static void HandleSampleLengthUnitChange(CNumberEdit &editBox, SampleLengthUnit newUnit, uint32 sampleRate)
-{
-	editBox.AllowFractions(newUnit == SampleLengthUnit::Milliseconds);
-	editBox.SetAccessibleSuffix((newUnit == SampleLengthUnit::Samples) ? _T("samples") : _T("ms"));
-	if(newUnit == SampleLengthUnit::Samples)
-	{
-		// Convert from milliseconds to samples
-		double ms = 0.0;
-		editBox.GetDecimalValue(ms);
-		editBox.SetDecimalValue(mpt::saturate_round<SmpLength>(ms * sampleRate / 1000.0));
-	} else
-	{
-		// Convert from samples to milliseconds
-		double duration = 0.0;
-		editBox.GetDecimalValue(duration);
-		editBox.SetDecimalValue(duration * 1000.0 / sampleRate);
-	}
-}
-
-
-static void PopulateSampleLengthUnitComboBox(CComboBox &comboBox, SampleLengthUnit unit)
-{
-	comboBox.SetItemData(comboBox.AddString(_T("samples")), static_cast<DWORD_PTR>(SampleLengthUnit::Samples));
-	comboBox.SetItemData(comboBox.AddString(_T("ms")), static_cast<DWORD_PTR>(SampleLengthUnit::Milliseconds));
-	comboBox.SetCurSel(static_cast<int>(unit));
-}
-
-
-static void HandleAmplificationUnitChange(CNumberEdit &editBox, CSpinButtonCtrl &spinCtrl, int32 spinMin, int32 spinMax, AmplificationUnit newUnit)
-{
-	double value;
-	editBox.GetDecimalValue(value);
-	if(newUnit == AmplificationUnit::Decibels)
-	{
-		if(value > 0)
-			value = CModDoc::LinearToDecibels(value, 100.0);
-		else
-			value = SampleEdit::SILENCE_DB;
-	} else
-	{
-		if(value > SampleEdit::SILENCE_DB)
-			value = CModDoc::DecibelsToLinear(value, 100.0);
-		else
-			value = 0;
-	}
-	editBox.AllowNegative(spinMax < 0 || newUnit == AmplificationUnit::Decibels);
-	editBox.SetDecimalValue(value);
-	spinCtrl.SetRange32(spinMin, spinMax);
-	spinCtrl.SetPos32(mpt::saturate_round<int32>(value));
-}
-
-
-static void PopulateAmplificationUnitComboBox(CComboBox &comboBox, AmplificationUnit unit)
-{
-	comboBox.SetItemData(comboBox.AddString(_T("Percent (%)")), static_cast<DWORD_PTR>(AmplificationUnit::Percent));
-	comboBox.SetItemData(comboBox.AddString(_T("Decibels (dB)")), static_cast<DWORD_PTR>(AmplificationUnit::Decibels));
-	comboBox.SetCurSel(static_cast<int>(unit));
-}
 
 //////////////////////////////////////////////////////////////////////////
 // Sample amplification dialog
 
 BEGIN_MESSAGE_MAP(CAmpDlg, DialogBase)
 	ON_WM_DESTROY()
-	ON_EN_CHANGE(IDC_EDIT2,      &CAmpDlg::EnableFadeIn)
-	ON_EN_CHANGE(IDC_EDIT3,      &CAmpDlg::EnableFadeOut)
-	ON_CBN_SELCHANGE(IDC_COMBO2, &CAmpDlg::OnUnitChanged)
+	ON_EN_CHANGE(IDC_EDIT2, &CAmpDlg::EnableFadeIn)
+	ON_EN_CHANGE(IDC_EDIT3, &CAmpDlg::EnableFadeOut)
 END_MESSAGE_MAP()
 
 void CAmpDlg::DoDataExchange(CDataExchange* pDX)
@@ -98,51 +38,41 @@ void CAmpDlg::DoDataExchange(CDataExchange* pDX)
 	DialogBase::DoDataExchange(pDX);
 	//{{AFX_DATA_MAP(CAmpDlg)
 	DDX_Control(pDX, IDC_COMBO1, m_fadeBox);
-	DDX_Control(pDX, IDC_COMBO2, m_unitBox);
-	DDX_Control(pDX, IDC_EDIT1, m_edit[0]);
-	DDX_Control(pDX, IDC_EDIT2, m_edit[1]);
-	DDX_Control(pDX, IDC_EDIT3, m_edit[2]);
-	DDX_Control(pDX, IDC_UNIT1, m_unitLabel[0]);
-	DDX_Control(pDX, IDC_UNIT2, m_unitLabel[1]);
-	DDX_Control(pDX, IDC_UNIT3, m_unitLabel[2]);
-	DDX_Control(pDX, IDC_SPIN1, m_spin[0]);
-	DDX_Control(pDX, IDC_SPIN2, m_spin[1]);
-	DDX_Control(pDX, IDC_SPIN3, m_spin[2]);
 	//}}AFX_DATA_MAP
 }
 
-CAmpDlg::CAmpDlg(CWnd *parent, AmpSettings &settings, double factorMin, double factorMax)
-	: DialogBase{IDD_SAMPLE_AMPLIFY, parent}
-	, m_settings{settings}
-	, m_factorMinLinear{factorMin}
-	, m_factorMaxLinear{factorMax}
-	, m_factorMinDecibels{(factorMin > 0) ? CModDoc::LinearToDecibels(factorMin, 100.0) : SampleEdit::SILENCE_DB}
-	, m_factorMaxDecibels{(factorMax > 0) ? CModDoc::LinearToDecibels(factorMax, 100.0) : SampleEdit::SILENCE_DB}
+CAmpDlg::CAmpDlg(CWnd *parent, AmpSettings &settings, int16 factorMin, int16 factorMax)
+	: DialogBase(IDD_SAMPLE_AMPLIFY, parent)
+	, m_settings(settings)
+	, m_nFactorMin(factorMin)
+	, m_nFactorMax(factorMax)
 {}
 
 BOOL CAmpDlg::OnInitDialog()
 {
 	DialogBase::OnInitDialog();
+	CSpinButtonCtrl *spin = (CSpinButtonCtrl *)GetDlgItem(IDC_SPIN1);
+	spin->SetRange32(m_nFactorMin, m_nFactorMax);
+	spin->SetPos32(m_settings.factor);
+	spin = (CSpinButtonCtrl *)GetDlgItem(IDC_SPIN2);
+	spin->SetRange32(0, 100);
+	spin->SetPos32(m_settings.fadeInStart);
+	spin = (CSpinButtonCtrl *)GetDlgItem(IDC_SPIN3);
+	spin->SetRange32(0, 100);
+	spin->SetPos32(m_settings.fadeOutEnd);
 
-	m_unit = m_settings.unit;
-	PopulateAmplificationUnitComboBox(m_unitBox, m_unit);
-
-	const bool allowNegative = m_factorMinLinear < 0 || m_unit == AmplificationUnit::Decibels;
-	const int32 factorMin = mpt::saturate_round<int32>((m_unit == AmplificationUnit::Decibels) ? m_factorMinDecibels : m_factorMinLinear);
-	const int32 factorMax = mpt::saturate_round<int32>((m_unit == AmplificationUnit::Decibels) ? m_factorMaxDecibels : m_factorMaxLinear);
-	std::array<double, 3> values = {m_settings.factor, m_settings.fadeInStart, m_settings.fadeOutEnd};
-
-	for(size_t i = 0; i < 3; i++)
-	{
-		m_edit[i].AllowFractions(true);
-		m_edit[i].AllowNegative(allowNegative);
-
-		if(m_unit == AmplificationUnit::Decibels)
-			values[i] = (values[i] > 0) ? CModDoc::LinearToDecibels(values[i], 100.0) : SampleEdit::SILENCE_DB;
-		m_edit[i].SetDecimalValue(values[i]);
-		m_spin[i].SetRange32(factorMin, factorMax);
-		m_spin[i].SetPos32(mpt::saturate_round<int32>(values[i]));
-	}
+	SetDlgItemInt(IDC_EDIT1, m_settings.factor);
+	SetDlgItemInt(IDC_EDIT2, m_settings.fadeInStart);
+	SetDlgItemInt(IDC_EDIT3, m_settings.fadeOutEnd);
+	m_edit.SubclassDlgItem(IDC_EDIT1, this);
+	m_edit.AllowFractions(false);
+	m_edit.AllowNegative(m_nFactorMin < 0);
+	m_editFadeIn.SubclassDlgItem(IDC_EDIT2, this);
+	m_editFadeIn.AllowFractions(false);
+	m_editFadeIn.AllowNegative(m_nFactorMin < 0);
+	m_editFadeOut.SubclassDlgItem(IDC_EDIT3, this);
+	m_editFadeOut.AllowFractions(false);
+	m_editFadeOut.AllowNegative(m_nFactorMin < 0);
 
 	const struct
 	{
@@ -173,7 +103,6 @@ BOOL CAmpDlg::OnInitDialog()
 	}
 
 	OnDPIChanged();
-	UpdateUnitLabels();
 
 	m_locked = false;
 
@@ -231,19 +160,9 @@ void CAmpDlg::OnDestroy()
 
 void CAmpDlg::OnOK()
 {
-	std::array<double, 3> values;
-	for(size_t i = 0; i < 3; i++)
-	{
-		m_edit[i].GetDecimalValue(values[i]);
-		if(m_unit == AmplificationUnit::Decibels)
-			values[i] = CModDoc::DecibelsToLinear(values[i], 100.0);
-		Limit(values[i], m_factorMinLinear, m_factorMaxLinear);
-	}
-	m_settings.factor = values[0];
-	m_settings.fadeInStart = values[1];
-	m_settings.fadeOutEnd = values[2];
-
-	m_settings.unit = m_unit;
+	m_settings.factor = static_cast<int16>(Clamp(static_cast<int>(GetDlgItemInt(IDC_EDIT1)), m_nFactorMin, m_nFactorMax));
+	m_settings.fadeInStart = Clamp(static_cast<int>(GetDlgItemInt(IDC_EDIT2)), m_nFactorMin, m_nFactorMax);
+	m_settings.fadeOutEnd = Clamp(static_cast<int>(GetDlgItemInt(IDC_EDIT3)), m_nFactorMin, m_nFactorMax);
 	m_settings.fadeIn = (IsDlgButtonChecked(IDC_CHECK1) != BST_UNCHECKED);
 	m_settings.fadeOut = (IsDlgButtonChecked(IDC_CHECK2) != BST_UNCHECKED);
 	m_settings.fadeLaw = static_cast<Fade::Law>(m_fadeBox.GetItemData(m_fadeBox.GetCurSel()));
@@ -262,40 +181,6 @@ void CAmpDlg::EnableFadeOut()
 {
 	if(!m_locked)
 		CheckDlgButton(IDC_CHECK2, BST_CHECKED);
-}
-
-
-void CAmpDlg::OnUnitChanged()
-{
-	if(m_locked)
-		return;
-
-	const AmplificationUnit newUnit = static_cast<AmplificationUnit>(m_unitBox.GetItemData(m_unitBox.GetCurSel()));
-	if(newUnit == m_unit)
-		return;
-
-	m_locked = true;
-	m_unit = newUnit;
-
-	const int32 factorMin = mpt::saturate_round<int32>((m_unit == AmplificationUnit::Decibels) ? m_factorMinDecibels : m_factorMinLinear);
-	const int32 factorMax = mpt::saturate_round<int32>((m_unit == AmplificationUnit::Decibels) ? m_factorMaxDecibels : m_factorMaxLinear);
-	for(size_t i = 0; i < 3; i++)
-	{
-		HandleAmplificationUnitChange(m_edit[i], m_spin[i], factorMin, factorMax, m_unit);
-	}
-
-	m_locked = false;
-	UpdateUnitLabels();
-}
-
-
-void CAmpDlg::UpdateUnitLabels()
-{
-	const TCHAR *unitLabel = (m_unit == AmplificationUnit::Decibels) ? _T("dB") : _T("%");
-	for(auto &label : m_unitLabel)
-	{
-		label.SetWindowText(unitLabel);
-	}
 }
 
 
@@ -593,10 +478,10 @@ void AddSilenceDlg::DoDataExchange(CDataExchange *pDX)
 
 
 AddSilenceDlg::AddSilenceDlg(CWnd *parent, SmpLength origLength, uint32 sampleRate, bool allowOPL)
-	: DialogBase{IDD_ADDSILENCE, parent}
-	, m_numSamples{m_addSamples}
-	, m_sampleRate{sampleRate}
-	, m_allowOPL{allowOPL}
+	: DialogBase(IDD_ADDSILENCE, parent)
+	, m_numSamples(m_addSamples)
+	, m_sampleRate(sampleRate)
+	, m_allowOPL(allowOPL)
 {
 	if(origLength > 0)
 	{
@@ -622,13 +507,14 @@ BOOL AddSilenceDlg::OnInitDialog()
 	}
 
 	m_ComboUnit.SetAccessibleName(_T("Length unit"));
+	m_ComboUnit.AddString(_T("samples"));
+	m_ComboUnit.AddString(_T("ms"));
+	m_ComboUnit.SetCurSel(m_unit);
 	if(m_sampleRate == 0)
 	{
-		// Can't do any conversions if sample rate is unknown
+		// Can't do any conversions if samplerate is unknown
 		m_ComboUnit.EnableWindow(FALSE);
-		m_unit = SampleLengthUnit::Samples;
 	}
-	PopulateSampleLengthUnitComboBox(m_ComboUnit, m_unit);
 
 	int buttonID = IDC_RADIO_ADDSILENCE_END;
 	switch(m_editOption)
@@ -642,8 +528,8 @@ BOOL AddSilenceDlg::OnInitDialog()
 
 	m_EditAmount.SubclassDlgItem(IDC_EDIT_ADDSILENCE, this);
 	m_EditAmount.AllowNegative(false);
-	m_EditAmount.AllowFractions(m_unit == SampleLengthUnit::Milliseconds);
-	m_EditAmount.SetAccessibleSuffix((m_unit == SampleLengthUnit::Samples) ? _T("samples") : _T("ms"));
+	m_EditAmount.AllowFractions(m_unit == kMilliseconds);
+	m_EditAmount.SetAccessibleSuffix((m_unit == kSamples) ? _T("samples") : _T("ms"));
 	SetDlgItemInt(IDC_EDIT_ADDSILENCE, (m_editOption == kResize) ? m_length : m_numSamples, FALSE);
 	GetDlgItem(IDC_RADIO1)->EnableWindow(m_allowOPL ? TRUE : FALSE);
 
@@ -672,7 +558,7 @@ void AddSilenceDlg::OnOK()
 
 SmpLength AddSilenceDlg::GetEditLength() const
 {
-	if(m_unit == SampleLengthUnit::Milliseconds)
+	if(m_unit == kMilliseconds)
 	{
 		double ms = 0.0;
 		m_EditAmount.GetDecimalValue(ms);
@@ -692,7 +578,7 @@ void AddSilenceDlg::OnEditModeChanged()
 	{
 		// Switch to "add silence"
 		m_length = GetEditLength();
-		if(m_unit == SampleLengthUnit::Milliseconds)
+		if(m_unit == kMilliseconds)
 			m_EditAmount.SetDecimalValue(m_numSamples * 1000.0 / m_sampleRate);
 		else
 			SetDlgItemInt(IDC_EDIT_ADDSILENCE, m_numSamples);
@@ -700,7 +586,7 @@ void AddSilenceDlg::OnEditModeChanged()
 	{
 		// Switch to "resize"
 		m_numSamples = GetEditLength();
-		if(m_unit == SampleLengthUnit::Milliseconds)
+		if(m_unit == kMilliseconds)
 			m_EditAmount.SetDecimalValue(m_length * 1000.0 / m_sampleRate);
 		else
 			SetDlgItemInt(IDC_EDIT_ADDSILENCE, m_length);
@@ -711,12 +597,25 @@ void AddSilenceDlg::OnEditModeChanged()
 
 void AddSilenceDlg::OnUnitChanged()
 {
-	const auto unit = static_cast<SampleLengthUnit>(m_ComboUnit.GetItemData(m_ComboUnit.GetCurSel()));
+	const auto unit = static_cast<Unit>(m_ComboUnit.GetCurSel());
 	if(m_unit == unit)
 		return;
 
 	m_unit = unit;
-	HandleSampleLengthUnitChange(m_EditAmount, m_unit, m_sampleRate);
+	m_EditAmount.AllowFractions(m_unit == kMilliseconds);
+	m_EditAmount.SetAccessibleSuffix((m_unit == kSamples) ? _T("samples") : _T("ms"));
+	if(m_unit == kSamples)
+	{
+		// Convert from milliseconds to samples
+		double ms = 0.0;
+		m_EditAmount.GetDecimalValue(ms);
+		SetDlgItemInt(IDC_EDIT_ADDSILENCE, mpt::saturate_round<SmpLength>(ms * m_sampleRate / 1000.0));
+	} else
+	{
+		// Convert from samples to milliseconds
+		SmpLength duration = GetDlgItemInt(IDC_EDIT_ADDSILENCE, nullptr, FALSE);
+		m_EditAmount.SetDecimalValue(duration * 1000.0 / m_sampleRate);
+	}
 }
 
 
@@ -734,34 +633,20 @@ AddSilenceDlg::AddSilenceOptions AddSilenceDlg::GetEditMode() const
 /////////////////////////////////////////////////////////////////////////
 // Sample grid dialog
 
-BEGIN_MESSAGE_MAP(CSampleGridDlg, DialogBase)
-	ON_CBN_SELCHANGE(IDC_COMBO1, &CSampleGridDlg::OnUnitChanged)
-	ON_EN_SETFOCUS(IDC_EDIT1,    &CSampleGridDlg::OnSegmentsFocus)
-	ON_EN_SETFOCUS(IDC_EDIT2,    &CSampleGridDlg::OnSpacingFocus)
-	ON_EN_CHANGE(IDC_EDIT1,      &CSampleGridDlg::OnSegmentsChanged)
-	ON_EN_CHANGE(IDC_EDIT2,      &CSampleGridDlg::OnSpacingChanged)
-END_MESSAGE_MAP()
-
-
 void CSampleGridDlg::DoDataExchange(CDataExchange* pDX)
 {
 	DialogBase::DoDataExchange(pDX);
 	//{{AFX_DATA_MAP(CSampleGridDlg)
+	DDX_Control(pDX, IDC_EDIT1, m_EditSegments);
 	DDX_Control(pDX, IDC_SPIN1, m_SpinSegments);
-	DDX_Control(pDX, IDC_SPIN2, m_SpinSpacing);
-	DDX_Control(pDX, IDC_COMBO1, m_ComboUnit);
 	//}}AFX_DATA_MAP
 }
 
 
-CSampleGridDlg::CSampleGridDlg(CWnd *parent, SampleGridMode mode, double segments, double spacing, SampleLengthUnit unit, SmpLength maxSegments, uint32 sampleRate)
+CSampleGridDlg::CSampleGridDlg(CWnd* parent, SmpLength nSegments, SmpLength nMaxSegments)
 	: DialogBase{IDD_SAMPLE_GRID_SIZE, parent}
-	, m_mode{mode}
-	, m_maxSegments{maxSegments}
-	, m_segments{std::max(segments, 2.0)}
-	, m_spacing{spacing}
-	, m_unit{unit}
-	, m_sampleRate{sampleRate > 0 ? sampleRate : 8363u}
+	, m_nSegments{nSegments}
+	, m_nMaxSegments{nMaxSegments}
 {
 }
 
@@ -769,102 +654,18 @@ CSampleGridDlg::CSampleGridDlg(CWnd *parent, SampleGridMode mode, double segment
 BOOL CSampleGridDlg::OnInitDialog()
 {
 	DialogBase::OnInitDialog();
-
-	m_ComboUnit.SetAccessibleName(_T("Segment length unit"));
-	PopulateSampleLengthUnitComboBox(m_ComboUnit, m_unit);
-
-	m_SpinSegments.SetRange32(1, m_maxSegments);
-	m_SpinSegments.SetPos32(mpt::saturate_round<int32>(m_segments));
-	m_EditSegments.SubclassDlgItem(IDC_EDIT1, this);
-	m_EditSegments.AllowFractions(true);
-	m_EditSegments.AllowNegative(false);
-	m_EditSegments.SetDecimalValue(m_segments);
-
-	m_SpinSpacing.SetRange32(0, m_maxSegments);
-	m_SpinSpacing.SetPos32(mpt::saturate_round<int32>(m_spacing));
-	m_EditSpacing.SubclassDlgItem(IDC_EDIT2, this);
-	m_EditSpacing.AllowFractions(true);
-	m_EditSpacing.AllowNegative(false);
-	m_EditSpacing.SetDecimalValue(m_spacing);
-	m_EditSpacing.SetAccessibleName(_T("Segment length"));
-	m_EditSpacing.SetAccessibleSuffix((m_unit == SampleLengthUnit::Samples) ? _T("samples") : _T("ms"));
-
-	int radioChoice = IDC_RADIO1;
-	switch(m_mode)
-	{
-	case SampleGridMode::NoGrid:
-	case SampleGridMode::DivideIntoSegments:
-		radioChoice = IDC_RADIO2;
-		GotoDlgCtrl(&m_EditSegments);
-		break;
-	case SampleGridMode::DivideEveryN:
-		radioChoice = IDC_RADIO3;
-		GotoDlgCtrl(&m_EditSpacing);
-		break;
-	}
-	CheckRadioButton(IDC_RADIO1, IDC_RADIO3, radioChoice);
-
-	m_locked = false;
-	return FALSE;
+	m_SpinSegments.SetRange32(0, m_nMaxSegments);
+	m_SpinSegments.SetPos(m_nSegments);
+	SetDlgItemInt(IDC_EDIT1, m_nSegments, FALSE);
+	GetDlgItem(IDC_EDIT1)->SetFocus();
+	return TRUE;
 }
 
 
 void CSampleGridDlg::OnOK()
 {
-	if(IsDlgButtonChecked(IDC_RADIO1))
-	{
-		m_mode = SampleGridMode::NoGrid;
-	} else if(IsDlgButtonChecked(IDC_RADIO2))
-	{
-		m_mode = SampleGridMode::DivideIntoSegments;
-		m_EditSegments.GetDecimalValue(m_segments);
-		if(m_segments < 1.0)
-			m_mode = SampleGridMode::NoGrid;
-	} else if(IsDlgButtonChecked(IDC_RADIO3))
-	{
-		m_mode = SampleGridMode::DivideEveryN;
-		m_EditSpacing.GetDecimalValue(m_spacing);
-		m_unit = static_cast<SampleLengthUnit>(m_ComboUnit.GetItemData(m_ComboUnit.GetCurSel()));
-		
-		double effectiveSamples = m_spacing;
-		if(m_unit == SampleLengthUnit::Milliseconds)
-			effectiveSamples *= m_sampleRate / 1000.0;
-
-		if(effectiveSamples < 1.0)
-			m_mode = SampleGridMode::NoGrid;
-	}
+	m_nSegments = GetDlgItemInt(IDC_EDIT1, NULL, FALSE);
 	DialogBase::OnOK();
-}
-
-
-void CSampleGridDlg::OnUnitChanged()
-{
-	const auto newUnit = static_cast<SampleLengthUnit>(m_ComboUnit.GetItemData(m_ComboUnit.GetCurSel()));
-	if(newUnit == m_unit)
-		return;
-
-	double val = 0.0;
-	m_EditSpacing.GetDecimalValue(val);
-	if(newUnit == SampleLengthUnit::Milliseconds)
-		val *= 1000.0 / m_sampleRate;
-	else
-		val *= m_sampleRate / 1000.0;
-	m_unit = newUnit;
-	m_locked = true;
-	m_EditSpacing.SetDecimalValue(val);
-	m_EditSpacing.SetAccessibleSuffix((m_unit == SampleLengthUnit::Samples) ? _T("samples") : _T("ms"));
-	m_locked = false;
-
-	CheckRadioButton(IDC_RADIO1, IDC_RADIO3, IDC_RADIO3);
-}
-
-
-void CSampleGridDlg::OnEditChanged(int radio, bool onlyMouse)
-{
-	if(m_locked || m_lastInputDevice == InputDevice::Unknown)
-		return;
-	if(!onlyMouse || m_lastInputDevice == InputDevice::Mouse)
-		CheckRadioButton(IDC_RADIO1, IDC_RADIO3, IDC_RADIO1 + radio);
 }
 
 
@@ -1022,11 +823,11 @@ BEGIN_MESSAGE_MAP(CResamplingDlg, DialogBase)
 END_MESSAGE_MAP()
 
 
-CResamplingDlg::CResamplingDlg(CWnd *parent, uint32 frequency, ResamplingMode srcMode, Action action, bool allowAdjustNotes)
+CResamplingDlg::CResamplingDlg(CWnd *parent, uint32 frequency, ResamplingMode srcMode, bool resampleAll, bool allowAdjustNotes)
 	: DialogBase{IDD_RESAMPLE, parent}
 	, m_srcMode{srcMode}
 	, m_frequency{frequency}
-	, m_action{action}
+	, m_resampleAll{resampleAll}
 	, m_allowAdjustNotes{allowAdjustNotes}
 {
 }
@@ -1035,14 +836,7 @@ CResamplingDlg::CResamplingDlg(CWnd *parent, uint32 frequency, ResamplingMode sr
 BOOL CResamplingDlg::OnInitDialog()
 {
 	DialogBase::OnInitDialog();
-	const TCHAR *title = nullptr;
-	switch(m_action)
-	{
-	case Action::OneSample: title = _T("Resample"); break;
-	case Action::OneChannel: title = _T("Resample Channel"); break;
-	case Action::AllSamples: title = _T("Resample All"); break;
-	}
-	SetWindowText(title);
+	SetWindowText(m_resampleAll ? _T("Resample All") : _T("Resample"));
 
 	CheckRadioButton(IDC_RADIO1, IDC_RADIO3, IDC_RADIO1 + m_lastChoice);
 	if(m_frequency > 0)
@@ -1083,8 +877,7 @@ BOOL CResamplingDlg::OnInitDialog()
 
 	CheckDlgButton(IDC_CHECK1, m_updatePatternCommands ? BST_CHECKED : BST_UNCHECKED);
 	CheckDlgButton(IDC_CHECK2, (m_updatePatternNotes && m_allowAdjustNotes) ? BST_CHECKED : BST_UNCHECKED);
-	GetDlgItem(IDC_CHECK1)->EnableWindow(m_action != Action::OneChannel ? TRUE : FALSE);
-	GetDlgItem(IDC_CHECK2)->EnableWindow((m_allowAdjustNotes && m_action != Action::OneChannel) ? TRUE : FALSE);
+	GetDlgItem(IDC_CHECK2)->EnableWindow(m_allowAdjustNotes ? TRUE : FALSE);
 
 	return TRUE;
 }
@@ -1143,44 +936,25 @@ void CResamplingDlg::OnEditChanged()
 ////////////////////////////////////////////////////////////////////////////////////////////
 // Sample mix dialog
 
-CMixSampleDlg::SmpLengthSigned CMixSampleDlg::sampleOffset = 0;
-double CMixSampleDlg::amplifyOriginal = 50.0;
-double CMixSampleDlg::amplifyMix = 50.0;
-AmplificationUnit CMixSampleDlg::m_ampUnit = AmplificationUnit::Percent;
-SampleLengthUnit CMixSampleDlg::m_lengthUnit = SampleLengthUnit::Samples;
-
-
-BEGIN_MESSAGE_MAP(CMixSampleDlg, DialogBase)
-	ON_CBN_SELCHANGE(IDC_COMBO1, &CMixSampleDlg::OnAmpUnitChanged)
-	ON_CBN_SELCHANGE(IDC_COMBO2, &CMixSampleDlg::OnLengthUnitChanged)
-END_MESSAGE_MAP()
+SmpLength CMixSampleDlg::sampleOffset = 0;
+int CMixSampleDlg::amplifyOriginal = 50;
+int CMixSampleDlg::amplifyMix = 50;
 
 
 void CMixSampleDlg::DoDataExchange(CDataExchange* pDX)
 {
 	DialogBase::DoDataExchange(pDX);
 	//{{AFX_DATA_MAP(CMixSampleDlg)
-	DDX_Control(pDX, IDC_UNIT1,         m_unitLabel[0]);
-	DDX_Control(pDX, IDC_UNIT2,         m_unitLabel[1]);
-	DDX_Control(pDX, IDC_EDIT_SAMPVOL1, m_edit[0]);
-	DDX_Control(pDX, IDC_EDIT_SAMPVOL2, m_edit[1]);
-	DDX_Control(pDX, IDC_SPIN_SAMPVOL1, m_spin[0]);
-	DDX_Control(pDX, IDC_SPIN_SAMPVOL2, m_spin[1]);
-	DDX_Control(pDX, IDC_EDIT_OFFSET,   m_EditOffset);
-	DDX_Control(pDX, IDC_SPIN_OFFSET,   m_SpinOffset);
-	DDX_Control(pDX, IDC_COMBO1,        m_ampUnitBox);
-	DDX_Control(pDX, IDC_COMBO2,        m_lengthUnitBox);
+	DDX_Control(pDX, IDC_EDIT_OFFSET,			m_EditOffset);
+	DDX_Control(pDX, IDC_SPIN_OFFSET,			m_SpinOffset);
+	DDX_Control(pDX, IDC_SPIN_SAMPVOL1,			m_SpinVolOriginal);
+	DDX_Control(pDX, IDC_SPIN_SAMPVOL2,			m_SpinVolMix);
 	//}}AFX_DATA_MAP
 }
 
 
-CMixSampleDlg::CMixSampleDlg(CWnd *parent, uint32 sampleRate)
+CMixSampleDlg::CMixSampleDlg(CWnd *parent)
 	: DialogBase(IDD_MIXSAMPLES, parent)
-	, m_factorMinLinear{-100'000}
-	, m_factorMaxLinear{100'000}
-	, m_factorMinDecibels{(m_factorMinLinear > 0) ? CModDoc::LinearToDecibels(m_factorMinLinear, 100.0) : SampleEdit::SILENCE_DB}
-	, m_factorMaxDecibels{(m_factorMaxLinear > 0) ? CModDoc::LinearToDecibels(m_factorMaxLinear, 100.0) : SampleEdit::SILENCE_DB}
-	, m_sampleRate{sampleRate}
 { }
 
 
@@ -1188,46 +962,21 @@ BOOL CMixSampleDlg::OnInitDialog()
 {
 	DialogBase::OnInitDialog();
 
-	m_lengthUnitBox.SetAccessibleName(_T("Length unit"));
-	if(m_sampleRate == 0)
-	{
-		// Can't do any conversions if sample rate is unknown
-		m_lengthUnitBox.EnableWindow(FALSE);
-		m_lengthUnit = SampleLengthUnit::Samples;
-	}
-	PopulateSampleLengthUnitComboBox(m_lengthUnitBox, m_lengthUnit);
-	PopulateAmplificationUnitComboBox(m_ampUnitBox, m_ampUnit);
-
 	// Offset
-	static_assert(MAX_SAMPLE_LENGTH <= std::numeric_limits<SmpLengthSigned>::max());
-	m_SpinOffset.SetRange32(-static_cast<SmpLengthSigned>(MAX_SAMPLE_LENGTH), MAX_SAMPLE_LENGTH);
-	m_EditOffset.SetAccessibleSuffix((m_lengthUnit == SampleLengthUnit::Samples) ? _T("samples") : _T("ms"));
-	m_EditOffset.AllowNegative(true);
-	m_EditOffset.AllowFractions(m_lengthUnit == SampleLengthUnit::Milliseconds);
-	double duration = sampleOffset;
-	if(m_lengthUnit == SampleLengthUnit::Milliseconds)
-		duration *= 1000.0 / m_sampleRate;
-	m_EditOffset.SetDecimalValue(duration);
+	m_SpinOffset.SetRange32(0, MAX_SAMPLE_LENGTH);
+	SetDlgItemInt(IDC_EDIT_OFFSET, sampleOffset);
 
 	// Volumes
-	const bool allowNegative = m_factorMinLinear < 0 || m_ampUnit == AmplificationUnit::Decibels;
-	const int32 factorMin = mpt::saturate_round<int32>((m_ampUnit == AmplificationUnit::Decibels) ? m_factorMinDecibels : m_factorMinLinear);
-	const int32 factorMax = mpt::saturate_round<int32>((m_ampUnit == AmplificationUnit::Decibels) ? m_factorMaxDecibels : m_factorMaxLinear);
-	std::array<double, 2> values = {amplifyOriginal, amplifyMix};
+	m_SpinVolOriginal.SetRange(-10000, 10000);
+	m_SpinVolMix.SetRange(-10000, 10000);
 
-	for(size_t i = 0; i < 2; i++)
-	{
-		m_edit[i].AllowFractions(true);
-		m_edit[i].AllowNegative(allowNegative);
+	m_EditVolOriginal.SubclassDlgItem(IDC_EDIT_SAMPVOL1, this);
+	m_EditVolOriginal.AllowNegative(true);
+	m_EditVolMix.SubclassDlgItem(IDC_EDIT_SAMPVOL2, this);
+	m_EditVolMix.AllowNegative(true);
 
-		if(m_ampUnit == AmplificationUnit::Decibels)
-			values[i] = (values[i] > 0) ? CModDoc::LinearToDecibels(values[i], 100.0) : SampleEdit::SILENCE_DB;
-		m_edit[i].SetDecimalValue(values[i]);
-		m_spin[i].SetRange32(factorMin, factorMax);
-		m_spin[i].SetPos32(mpt::saturate_round<int32>(values[i]));
-	}
-
-	UpdateUnitLabels();
+	SetDlgItemInt(IDC_EDIT_SAMPVOL1, amplifyOriginal);
+	SetDlgItemInt(IDC_EDIT_SAMPVOL2, amplifyMix);
 
 	return TRUE;
 }
@@ -1236,64 +985,9 @@ BOOL CMixSampleDlg::OnInitDialog()
 void CMixSampleDlg::OnOK()
 {
 	DialogBase::OnOK();
-
-	double offset = 0.0;
-	m_EditOffset.GetDecimalValue(offset);
-	if(m_lengthUnit == SampleLengthUnit::Milliseconds)
-		offset *= m_sampleRate / 1000.0;
-	sampleOffset = Clamp(mpt::saturate_round<SmpLengthSigned>(offset), -static_cast<SmpLengthSigned>(MAX_SAMPLE_LENGTH), static_cast<SmpLengthSigned>(MAX_SAMPLE_LENGTH));
-
-	std::array<double, 2> values;
-	for(size_t i = 0; i < 2; i++)
-	{
-		m_edit[i].GetDecimalValue(values[i]);
-		if(m_ampUnit == AmplificationUnit::Decibels)
-			values[i] = CModDoc::DecibelsToLinear(values[i], 100.0);
-		Limit(values[i], m_factorMinLinear, m_factorMaxLinear);
-	}
-
-	amplifyOriginal = values[0];
-	amplifyMix = values[1];
-}
-
-
-void CMixSampleDlg::OnLengthUnitChanged()
-{
-	const auto unit = static_cast<SampleLengthUnit>(m_lengthUnitBox.GetItemData(m_lengthUnitBox.GetCurSel()));
-	if(m_lengthUnit == unit)
-		return;
-
-	m_lengthUnit = unit;
-	HandleSampleLengthUnitChange(m_EditOffset, m_lengthUnit, m_sampleRate);
-}
-
-
-void CMixSampleDlg::OnAmpUnitChanged()
-{
-	const AmplificationUnit newUnit = static_cast<AmplificationUnit>(m_ampUnitBox.GetItemData(m_ampUnitBox.GetCurSel()));
-	if(newUnit == m_ampUnit)
-		return;
-
-	m_ampUnit = newUnit;
-
-	const int32 factorMin = mpt::saturate_round<int32>((m_ampUnit == AmplificationUnit::Decibels) ? m_factorMinDecibels : m_factorMinLinear);
-	const int32 factorMax = mpt::saturate_round<int32>((m_ampUnit == AmplificationUnit::Decibels) ? m_factorMaxDecibels : m_factorMaxLinear);
-	for(size_t i = 0; i < 2; i++)
-	{
-		HandleAmplificationUnitChange(m_edit[i], m_spin[i], factorMin, factorMax, m_ampUnit);
-	}
-
-	UpdateUnitLabels();
-}
-
-
-void CMixSampleDlg::UpdateUnitLabels()
-{
-	const TCHAR *unitLabel = (m_ampUnit == AmplificationUnit::Decibels) ? _T("dB") : _T("%");
-	for(auto &label : m_unitLabel)
-	{
-		label.SetWindowText(unitLabel);
-	}
+	sampleOffset = Clamp<SmpLength, SmpLength>(GetDlgItemInt(IDC_EDIT_OFFSET), 0, MAX_SAMPLE_LENGTH);
+	amplifyOriginal = Clamp<int, int>(GetDlgItemInt(IDC_EDIT_SAMPVOL1), -10000, 10000);
+	amplifyMix = Clamp<int, int>(GetDlgItemInt(IDC_EDIT_SAMPVOL2), -10000, 10000);
 }
 
 OPENMPT_NAMESPACE_END

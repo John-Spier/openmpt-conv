@@ -1,7 +1,4 @@
-
-include_dependency "ext-ogg.lua"
-include_dependency "ext-opus.lua"
-
+  
  project "opusenc"
   uuid "290bbf89-2572-4291-9d9c-ff021d4fd313"
   language "C"
@@ -28,9 +25,8 @@ include_dependency "ext-opus.lua"
   }
 	defines { "HAVE_CONFIG_H" }
 	defines { "OUTSIDE_SPEEX", "RANDOM_PREFIX=libopusenc" }
-	filter {}
-	if MPT_COMPILER_MSVC or MPT_COMPILER_CLANGCL then
-		buildoptions {
+  filter { "action:vs*" }
+    buildoptions {
 			"/wd4018",
 			"/wd4100",
 			"/wd4101",
@@ -40,26 +36,28 @@ include_dependency "ext-opus.lua"
 			"/wd4456",
 			"/wd4706",
 		}
+  filter {}
+	filter { "action:vs*" }
 		buildoptions {
 			"/wd6262",
 		} -- analyze
-	end
 	filter {}
-	if MPT_OS_WINDOWS then
-		filter {}
-		filter { "kind:StaticLib" }
-			defines { }
-		filter { "kind:SharedLib" }
-			defines { "DLL_EXPORT" }
-		filter {}
-	end
-	filter {}
+  filter { "kind:StaticLib" }
+   defines { }
+  filter { "kind:SharedLib" }
+   defines { "DLL_EXPORT" }
+  filter {}
 
 function mpt_use_opusenc ()
 	filter {}
-	dependencyincludedirs {
-		"../../include/opusenc/include",
-	}
+	filter { "action:vs*" }
+		includedirs {
+			"../../include/opusenc/include",
+		}
+	filter { "not action:vs*" }
+		externalincludedirs {
+			"../../include/opusenc/include",
+		}
 	filter {}
 	links {
 		"opusenc",

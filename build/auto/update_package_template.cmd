@@ -24,15 +24,11 @@ copy /y ..\include\opus\COPYING                                      .\Licenses\
 copy /y ..\include\opusenc\COPYING                                   .\Licenses\License.Opusenc.txt || goto error
 copy /y ..\include\opusenc\AUTHORS                                   .\Licenses\License.Opusenc.Authors.txt || goto error
 copy /y ..\include\opusfile\COPYING                                  .\Licenses\License.Opusfile.txt || goto error
-copy /y ..\include\pitch-detection\LICENSE                           .\Licenses\License.PitchDetection.txt || goto error
 copy /y ..\include\portaudio\LICENSE.txt                             .\Licenses\License.PortAudio.txt || goto error
 rem copy /y ..\include\portaudio\bindings\cpp\COPYING                    .\Licenses\License.portaudiocpp.txt || goto error
-rem copy /y ..\include\pthread-win32\docs\COPYING.md                     .\Licenses\License.PThread-Win32.txt || goto error
-rem copy /y ..\include\pthread-win32\docs\COPYING.FSF.md                 .\Licenses\License.PThread-Win32.FSF.txt || goto error
-rem copy /y ..\include\pthread-win32\docs\CONTRIBUTORS.md                .\Licenses\License.PThread-Win32.CONTRIBUTORS.txt || goto error
 rem copy /y ..\include\pugixml\LICENSE.md                                .\Licenses\License.PugiXML.txt || goto error
 copy /y ..\include\r8brain\LICENSE                                   .\Licenses\License.R8Brain.txt || goto error
-copy /y ..\include\rtaudio\LICENSE                                   .\Licenses\License.RtAudio.txt || goto error
+copy /y ..\include\rtaudio\README.md                                 .\Licenses\License.RtAudio.txt || goto error
 copy /y ..\include\rtkit\rtkit.h                                     .\Licenses\License.RealtimeKit.txt || goto error
 copy /y ..\include\rtmidi\LICENSE                                    .\Licenses\License.RtMidi.txt || goto error
 copy /y ..\include\SignalsmithStretch\SignalsmithStretch\LICENSE.txt .\Licenses\License.SignalsmithStretch.txt || goto error

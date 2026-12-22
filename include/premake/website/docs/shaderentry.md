@@ -1,24 +1,24 @@
-Specifies shader entrypoint.
+shaderentry - This page was auto-generated. Feel free to help us improve the documentation by creating a pull request.
 
 ```lua
-shaderentry ("value")
+shaderentry (value)
 ```
 
 ### Parameters ###
 
-`value` is the shader entrypoint name.
+`value` - needs documentation.
 
 ## Applies To ###
 
-Project and file configurations.
+The `config` scope.
 
 ### Availability ###
 
-Premake 5.0.0-alpha14 or later for Visual Studio.
+Premake 5.0.0 alpha 14 or later.
 
 ### Examples ###
 
 ```lua
-shaderentry "main"
+shaderentry (value)
 ```
 

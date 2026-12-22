@@ -10,24 +10,17 @@ If no system is specified, Premake will identify and target the current operatin
 
 `value` is one of:
 
-| Value | Description |
-|-------|-------------|
-| aix | IBM AIX |
-| android | Android Platform |
-| bsd | BSD Variants |
-| emscripten | Emscripten targets |
-| haiku | Haiku OS |
-| hurd | GNU Hurd |
-| ios | Apple iOS |
-| linux | Linux Variants |
-| macosx | Apple MacOSX |
-| solaris | Oracle Solaris |
-| tvos | Apple TVos |
-| uwp | Universal Windows Platform |
-| wii | Nintendo Wii |
-| windows | Microsoft Windows |
-
-To note: `emscripten` at the moment is only supported for the `gmake` and `gmakelegacy` actions.
+* aix
+* android
+* bsd
+* [haiku](http://www.haiku-os.org)
+* ios
+* linux
+* macosx
+* solaris
+* wii
+* windows
+* xbox360
 
 ### Applies To ###
 
@@ -35,7 +28,7 @@ Project configurations.
 
 ### Availability ###
 
-Premake 5.0.0-alpha1 or later.
+Premake 5.0 or later.
 
 ### Examples ###
 
@@ -57,4 +50,4 @@ workspace "MyWorkspace"
 ### See Also ###
 
 * [architecture](architecture.md)
-* [_OS](globals/premake_OS.md)
+* [_OS](premake_OS.md)

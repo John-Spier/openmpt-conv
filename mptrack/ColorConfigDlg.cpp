@@ -18,7 +18,6 @@
 #include "Reporting.h"
 #include "resource.h"
 #include "Settings.h"
-#include "SettingsIni.h"
 #include "WindowMessages.h"
 #include "../common/mptStringBuffer.h"
 
@@ -646,7 +645,7 @@ void COptionsColors::OnClearWindowCache()
 {
 	SettingsContainer &settings = theApp.GetSongSettings();
 	// First, forget all settings...
-	settings.InvalidateCache();
+	settings.ForgetAll();
 	// Then make sure they are gone for good.
 	::DeleteFile(theApp.GetSongSettingsFilename().AsNative().c_str());
 }
