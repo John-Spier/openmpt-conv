@@ -31,7 +31,7 @@ jobs:
         include:
           - { runner: windows-2025, platform: windows-x64 }
           - { runner: ubuntu-24.04, platform: linux-x64 }
-          - { runner: macos-15, platform: macos-arm64 }
+          - { runner: macos-26, platform: macos-arm64 }
           - { runner: macos-15-intel, platform: macos-x64 }
     defaults:
       run:
@@ -48,6 +48,7 @@ jobs:
           python-version: '3.13'
       - name: Build release executable
         run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then export MACOSX_DEPLOYMENT_TARGET=15.0; fi
           cmake -S converter -B build-conv -DCMAKE_BUILD_TYPE=Release
           cmake --build build-conv --config Release --parallel 4
       - name: Package binary, guide and notices
