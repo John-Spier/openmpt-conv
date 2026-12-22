@@ -4,7 +4,9 @@ Convert a tracker module from the command line. The engine detects the input by
 content. The output extension selects the writer, case-insensitively.
 
 Download the [latest release](https://github.com/John-Spier/openmpt-conv/releases/latest)
-for Windows x64, Linux x64, macOS Apple Silicon (`arm64`) or macOS Intel (`x64`).
+for Windows x64, Linux x64 or macOS 15 and later. The universal macOS package
+includes both Apple Silicon (`arm64`) and Intel (`x86_64`) code.
+It uses an ad hoc signature and is not notarized by Apple.
 Extract the archive and open a terminal in the extracted directory.
 
 **Windows PowerShell**
@@ -68,8 +70,10 @@ handling and overwrite protection.
 
 Pushing a stable version tag such as `v1.2.3` runs the
 [release workflow](https://github.com/John-Spier/openmpt-conv/actions/workflows/converter-release.yml).
-Each platform builds the tagged source and tests its extracted archive.
-After all four jobs pass, the workflow creates the release or updates its
+The workflow builds the tagged source and tests each extracted archive on
+Windows x64, Linux x64 and Intel macOS. It also checks both architectures
+and the signature of the universal macOS executable.
+After all three jobs pass, the workflow creates the release or updates its
 matching downloads and publishes `SHA256SUMS.txt`.
 
 To rebuild an existing version, select **Run workflow** on `master` and enter

@@ -79,8 +79,8 @@ jobs:
           exe=verify/openmpt-conv
           if [[ "$RUNNER_OS" == Windows ]]; then exe="$exe.exe"; fi
           if [[ "$RUNNER_OS" == macOS ]]; then
-            lipo -verify_arch x86_64 arm64 "$exe"
-            lipo -info "$exe"
+            lipo "$exe" -verify_arch x86_64 arm64
+            lipo "$exe" -info
             codesign --verify --all-architectures "$exe"
           fi
           python converter/test.py "$exe"
