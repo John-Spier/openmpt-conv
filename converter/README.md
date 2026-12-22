@@ -3,10 +3,22 @@
 Convert a tracker module from the command line. The engine detects the input by
 content. The output extension selects the writer, case-insensitively.
 
+Download the [latest release](https://github.com/John-Spier/openmpt-conv/releases/latest)
+for Windows x64, Linux x64, macOS Apple Silicon (`arm64`) or macOS Intel (`x64`).
+Extract the archive and open a terminal in the extracted directory.
+
+**Windows PowerShell**
+
 ```powershell
-.\bin\conv\openmpt-conv.exe "song.xm" "song.it"
-.\bin\conv\openmpt-conv.exe --compatibility "song.mptm" "portable.xm"
-.\bin\conv\openmpt-conv.exe -c "song.it" "portable.it"
+.\openmpt-conv.exe "song.xm" "song.it"
+.\openmpt-conv.exe --compatibility "song.mptm" "portable.xm"
+```
+
+**Linux and macOS**
+
+```sh
+./openmpt-conv "song.xm" "song.it"
+./openmpt-conv -c "song.it" "portable.it"
 ```
 
 - Choose a new output path ending in `.mod`, `.s3m`, `.xm`, `.it` or `.mptm`.
@@ -37,14 +49,29 @@ only 31 samples. Channels above the writer's limit can be dropped.
 ## Build and test
 
 Use a C++20 compiler, CMake and Ninja. All source dependencies are in this
-repository. From the repo root in a Visual Studio x64 Native Tools prompt, run
+repository. Run these commands from the repository root. On Windows use a
+Visual Studio x64 Native Tools prompt.
 
 ```text
 cmake -S converter -B bin/conv -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build bin/conv
-python converter/test.py bin/conv/openmpt-conv.exe
 ```
+
+On Linux and macOS run `python3 converter/test.py bin/conv/openmpt-conv`.
+On Windows run `python converter/test.py bin/conv/openmpt-conv.exe`.
 
 Python 3 is needed only for the tests. The suite converts fixtures and generated
 inputs, checks format signatures, opens the results again, and checks error
 handling and overwrite protection.
+
+## Publish a release
+
+Pushing a stable version tag such as `v1.2.3` runs the
+[release workflow](https://github.com/John-Spier/openmpt-conv/actions/workflows/converter-release.yml).
+Each platform builds the tagged source and tests its extracted archive.
+After all four jobs pass, the workflow creates the release or updates its
+matching downloads and publishes `SHA256SUMS.txt`.
+
+To rebuild an existing version, select **Run workflow** on `master` and enter
+the existing tag. This replaces the matching archives and checksums while
+preserving the tag, release notes and unrelated assets.
