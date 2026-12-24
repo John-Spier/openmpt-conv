@@ -45,6 +45,8 @@ Use a different basename for each export. Plain `.xm` still writes a normal
 XM with embedded samples. The two Page variants require external samples.
 Choose `--bank xmh` (default), `vab`, `vag` or `all`. Individual VAG filenames
 use zero-based instrument and sample slots, for example `game_0_0.vag`.
+XM2PSX VAB banks use only the first sample of each instrument. Use VAG
+or XMH/XMB to keep all samples. Fitting counts the samples being exported.
 Page banks expand ping-pong loops into forward and reversed PCM before ADPCM
 encoding. Use `--no-ping-pong` to encode them as forward loops only. This
 option is specific to Page banks. Nugget uses its own ping-pong handling.
@@ -72,8 +74,10 @@ All PSX formats accept these options.
 ./openmpt-conv --psx packed --bank all --stretch 2,4 --fit song.xm battle.xm
 ```
 
-The SPU has 24 voices. Empty channels can be removed, but inputs requiring
-more than 24 active channels are rejected. HIT uses an intermediate MOD with
+The SPU has 24 voices. Unpacked Page tracks preserve up to 32 XM channels.
+As in XM2PSX, packed tracks keep the channel count but omit events above
+channel 24. Both Page modes warn above 24. Check player limits. HIT and Nugget
+remove empty channels as needed and reject more than 24 active channels. HIT uses an intermediate MOD with
 its pattern and sample limits. Nugget uses a compatibility XM. Page preserves
 FastTracker 2 headers where possible. A sample bank with no orders gets a
 silent order for console playback. The encoder can produce different ADPCM

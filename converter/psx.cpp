@@ -105,6 +105,7 @@ struct Sample
 	int tune = 0;  // XM units, 128 per semitone
 	bool pingpong = false;
 	bool aligned = false;
+	bool resized = false;
 	unsigned bankSlot = 0;
 	unsigned padding() const { return aligned ? (28 - start % 28) % 28 : 0; }
 
@@ -114,7 +115,9 @@ struct Sample
 	{
 		// A leading zero block for VAG and a terminating block for one-shots.
 		if(pcm.empty()) return 0;
-		unsigned frames = loop ? padding() + start + period() : unsigned(pcm.size());
+		// Only expansion replaces a sample's post-loop tail. Forward banks
+		// keep the original allocation, including any trailing frames.
+		unsigned frames = padding() + (pingpong && loop ? start + period() : unsigned(pcm.size()));
 		return 16 * (1 + (frames + 27) / 28 + (loop ? 0 : 1));
 	}
 
@@ -135,6 +138,7 @@ struct Sample
 		int adjusted = tune + int(lround(1536 * log2(loop ? rate : double(n) / pcm.size())));
 		if(adjusted < -96 * 128 || adjusted >= 96 * 128) return false;
 		pcm = resample(pcm, start, loop, n, body);
+		resized = true;
 		start = loop ? n - body : 0;
 		loop = body;
 		tune = adjusted;
@@ -150,11 +154,11 @@ struct XM
 	// Insertion points for the PCM omitted from a Page track.
 	vector<pair<size_t, size_t>> groups;
 
-	XM(const string &data, bool packed, bool page, bool pingPong)
+	XM(const string &data, bool packed, bool page, bool pingPong, bool vabOnly)
 	{
 		check(get(data, 70) <= 256 && get(data, 72) <= 128 && get(data, 58) == 0x104, "Expected XM 1.04.");
 		unsigned channels = get(data, 68);
-		check(channels && channels <= (page ? 24u : 32u), "Too many channels for the PSX player.");
+		check(channels && channels <= 32, "Too many channels for the PSX player.");
 		size_t pos = 60ull + get(data, 60, 4);
 		check(pos >= 80 && pos <= data.size(), "Invalid XM header.");
 		track = data.substr(0, pos);
@@ -181,7 +185,8 @@ struct XM
 					uint8_t mask = data[pos];
 					unsigned n = mask & 128 ? 1 + popcount(mask & 31u) : 5;
 					check(pos + n <= end, "Short XM cell.");
-					if(mask != 128)
+					// XM2PSX consumes all cells but packs only the 24 hardware voices.
+					if(mask != 128 && ch < 24)
 					{
 						track += char(ch);
 						track.append(data, pos, n);
@@ -210,10 +215,16 @@ struct XM
 			for(unsigned j = 0; j < count; ++j, head += sh)
 			{
 				Sample s{head, ins, j, {}};
-				s.bankSlot = ++bankSlots;
 				unsigned type = uint8_t(track[head + 14]), width = type & 16 ? 2 : 1;
 				unsigned len = get(track, head, 4);
-				check(!(type & 32) && len % width == 0 && pos + len <= data.size(), "Invalid or stereo XM sample.");
+				check(!(type & 32) && (page || len % width == 0) && pos + len <= data.size(), "Invalid or stereo XM sample.");
+				// Page VAB has one slot per instrument, even for multisamples.
+				if(vabOnly && j)
+				{
+					pos += len;
+					continue;
+				}
+				s.bankSlot = ++bankSlots;
 				s.start = get(track, head + 4, 4) / width;
 				if(type & 3) s.loop = get(track, head + 8, 4) / width;
 				if(s.start >= len / width || !s.loop) s.start = s.loop = 0;
@@ -224,7 +235,9 @@ struct XM
 				s.pingpong = pingPong && (type & 2);
 				uint16_t acc = 0;
 				s.pcm.reserve(len / width);
-				for(unsigned i = 0; i < len; i += width)
+				// Some FT2 files have a dangling byte after the last 16-bit frame.
+				// Consume the full declared size, decoding only complete frames.
+				for(size_t i = 0; i + width <= len; i += width)
 				{
 					acc += uint8_t(data[pos + i]);
 					if(width == 2) acc += uint8_t(data[pos + i + 1]) << 8;
@@ -279,6 +292,7 @@ struct XM
 		}
 		for(auto &s : samples)
 		{
+			if(page && !s.resized) continue;
 			auto h = s.header;
 			unsigned width = (track[h + 14] & 16) ? 2 : 1;
 			put(track, h, unsigned(s.pcm.size() * width), 4);
@@ -393,7 +407,7 @@ vector<Output> pageFiles(XM &xm, const fs::path &path, const Options &opt, unsig
 {
 	vector<Output> files;
 	files.push_back({path, move(xm.track)});
-	string sizes(512, 0), body;
+	string sizes(512, 0), body, vabSizes(512, 0), vabBody;
 	auto stem = sibling(path, "");
 	for(size_t i = 0; i < xm.samples.size(); ++i)
 	{
@@ -402,6 +416,11 @@ vector<Output> pageFiles(XM &xm, const fs::path &path, const Options &opt, unsig
 		auto encoded = encodePage(s);
 		put(sizes, s.bankSlot * 2, unsigned(encoded.size() / 8));
 		body += encoded;
+		if(!s.slot && (opt.bank == "vab" || opt.bank == "all"))
+		{
+			put(vabSizes, (s.instrument + 1) * 2, unsigned(encoded.size() / 8));
+			vabBody += encoded;
+		}
 		if(opt.bank == "vag" || opt.bank == "all")
 		{
 			string header(48, 0);
@@ -417,7 +436,7 @@ vector<Output> pageFiles(XM &xm, const fs::path &path, const Options &opt, unsig
 	}
 	used = unsigned(body.size());
 	if(opt.bank == "vab" || opt.bank == "all")
-		files.push_back({sibling(path, ".vab"), vab(sizes, body, xm.bankSlots)});
+		files.push_back({sibling(path, ".vab"), vab(vabSizes, vabBody, unsigned(xm.groups.size()))});
 	if(opt.bank == "xmh" || opt.bank == "all")
 	{
 		files.push_back({sibling(path, ".xmh"), move(sizes)});
@@ -617,7 +636,7 @@ vector<Output> convert(string module, const fs::path &path, const Options &opt)
 		const bool page = opt.format != Format::Nugget;
 		if(page || !opt.stretch.empty())
 		{
-			XM xm(module, opt.format == Format::Packed, page, opt.pingPong);
+			XM xm(module, opt.format == Format::Packed, page, opt.pingPong, page && opt.bank == "vab");
 			bool reduced = xm.prepare(opt, budget, page);
 			if(page && opt.onlyIfShrunk && !reduced) return {};
 			if(page)

@@ -319,7 +319,11 @@ int Run(int argc, fs::path::value_type **argv)
 		};
 		// XM2PSX copies FT2 headers verbatim, including the original loop
 		// flags and instrument padding. Other imports use the compatibility writer.
-		if(page && song->GetNumChannels() <= 24)
+		if(page && song->GetNumChannels() > 24)
+			std::cerr << (ps.format == Format::Packed
+				? "Warning: XM2PSX packed tracks omit events above channel 24.\n"
+				: "Warning: Page track exceeds 24 SPU voices. Check player limits.\n");
+		if(page && song->GetNumChannels() <= 32)
 		{
 			in.clear();
 			in.seekg(0);
@@ -332,7 +336,7 @@ int Run(int argc, fs::path::value_type **argv)
 				return 0;
 			}
 		}
-		FitChannels(*song);
+		if(!page || song->GetNumChannels() > 32) FitChannels(*song);
 		std::ostringstream stream(std::ios::binary);
 		if(!Save(*song, stream, true) || !stream) throw std::runtime_error("Cannot create intermediate module.");
 		exportPSX(stream.str());
