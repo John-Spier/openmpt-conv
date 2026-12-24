@@ -105,6 +105,7 @@ struct Sample
 	int tune = 0;  // XM units, 128 per semitone
 	bool pingpong = false;
 	bool aligned = false;
+	unsigned bankSlot = 0;
 	unsigned padding() const { return aligned ? (28 - start % 28) % 28 : 0; }
 
 	unsigned period() const { return pingpong ? 2 * loop : loop; }
@@ -145,6 +146,7 @@ struct XM
 {
 	string track;
 	vector<Sample> samples;
+	unsigned bankSlots = 0;
 	// Insertion points for the PCM omitted from a Page track.
 	vector<pair<size_t, size_t>> groups;
 
@@ -199,9 +201,16 @@ struct XM
 			size_t head = track.size() + h;
 			track.append(data, pos, h + count * sh);
 			pos += h + count * sh;
+			// XM2PSX assigns an empty bank slot even to instruments with no sample headers.
+			if(page && !count)
+			{
+				if(h >= 33) put(track, head - h + 29, 0, 4);
+				++bankSlots;
+			}
 			for(unsigned j = 0; j < count; ++j, head += sh)
 			{
 				Sample s{head, ins, j, {}};
+				s.bankSlot = ++bankSlots;
 				unsigned type = uint8_t(track[head + 14]), width = type & 16 ? 2 : 1;
 				unsigned len = get(track, head, 4);
 				check(!(type & 32) && len % width == 0 && pos + len <= data.size(), "Invalid or stereo XM sample.");
@@ -226,7 +235,7 @@ struct XM
 			}
 			groups.emplace_back(track.size(), samples.size());
 		}
-		check(samples.size() <= (page ? 255u : 254u), "Too many samples for the PSX player.");
+		check(bankSlots <= (page ? 255u : 254u), "Too many samples for the PSX player.");
 	}
 
 	bool prepare(const Options &opt, unsigned budget, bool page)
@@ -318,11 +327,11 @@ string encodePage(const Sample &s)
 	encoder.reset();
 	encoder.setCarryCompensation(true);
 	string data(s.bytes(), 0);
-	// XM2PSX marks the block containing the start, even if the start
-	// is inside that block. Only requested stretching adds alignment padding.
 	unsigned pad = s.padding();
-	unsigned loopBlock = (s.start + pad) / 28;
 	unsigned blocks = unsigned(data.size() / 16) - 1 - (s.loop ? 0 : 1);
+	// Manual XM2PSX banks round starts up except for a one-frame
+	// overhang. Keep a short loop inside the final encoded block.
+	unsigned loopBlock = min((s.start + pad + 26) / 28, blocks - 1);
 	for(unsigned b = 0; b < blocks; ++b)
 	{
 		int16_t input[28]{};
@@ -391,7 +400,7 @@ vector<Output> pageFiles(XM &xm, const fs::path &path, const Options &opt, unsig
 		auto &s = xm.samples[i];
 		if(s.pcm.empty()) continue; // keep a zero entry without writing a fake VAG
 		auto encoded = encodePage(s);
-		put(sizes, (i + 1) * 2, unsigned(encoded.size() / 8));
+		put(sizes, s.bankSlot * 2, unsigned(encoded.size() / 8));
 		body += encoded;
 		if(opt.bank == "vag" || opt.bank == "all")
 		{
@@ -408,7 +417,7 @@ vector<Output> pageFiles(XM &xm, const fs::path &path, const Options &opt, unsig
 	}
 	used = unsigned(body.size());
 	if(opt.bank == "vab" || opt.bank == "all")
-		files.push_back({sibling(path, ".vab"), vab(sizes, body, unsigned(xm.samples.size()))});
+		files.push_back({sibling(path, ".vab"), vab(sizes, body, xm.bankSlots)});
 	if(opt.bank == "xmh" || opt.bank == "all")
 	{
 		files.push_back({sibling(path, ".xmh"), move(sizes)});

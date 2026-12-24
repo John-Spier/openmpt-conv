@@ -169,7 +169,7 @@ def run_tests(work):
     run("--stretch", "0", xm, work / "bad.hit", expected=1)
     if len(sys.argv) > 2:
         ref = Path(sys.argv[2])
-        for title in ("africa", "afloblue"):
+        for title in ("africa", "afloblue", "confusion", "CYT_DORA", "ff3_24"):
             folder = ref.parents[1] / title
             if not folder.is_dir():
                 continue
@@ -181,6 +181,13 @@ def run_tests(work):
                 manual = (folder / "xm.vab").read_bytes()
                 assert bank[:3104] == manual[:3104] and len(bank) == len(manual)
                 assert bank[3105::16] == manual[3105::16]
+            forward = folder / "xm-nopingpong.vab"
+            if forward.exists():
+                track = work / f"{title}-forward.xm"
+                run("--psx", "page", "--bank", "vab", "--no-ping-pong", folder.with_suffix(".xm"), track)
+                bank = track.with_suffix(".vab").read_bytes()
+                manual = forward.read_bytes()
+                assert bank[:3104] == manual[:3104] and bank[3105::16] == manual[3105::16]
         source = ref / "deep sea brawl.XM"
         data = source.read_bytes()
         # The final instrument has 39780 delta-coded 16-bit frames and loop type 3.
