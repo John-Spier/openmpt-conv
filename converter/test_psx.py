@@ -66,6 +66,8 @@ def page_check(work, source, index, original, label):
         period = original + original[::-1] if expand else original
         assert abs(len(decoded) - len(period)) <= 27
         expected = (period * (1 + len(decoded) // len(period)))[:len(decoded)]
+        if label == "tiny":  # The loop flag covers the one-frame attack too.
+            expected = [18 * 256] + expected[:-1]
         error = sum((a-b)**2 for a, b in zip(expected, decoded))
         power = sum(a*a for a in expected)
         assert power and math.sqrt(error/power) < 0.25, (label, expand, error, power)
@@ -113,7 +115,14 @@ def run_tests(work):
             opts += ["--split"]
         run(*opts, s3m, dest, expected=1)
         assert not dest.exists() and not bank.exists()
-        run(*opts, "-f", s3m, dest)
+        skip = [exe, "--only-if-shrunk", "--psx", kind, s3m, dest]
+        result = subprocess.run(skip, capture_output=True, timeout=45)
+        assert (result.returncode, result.stdout, result.stderr) == (0, b"", b""), result
+        assert not list(work.glob(dest.stem + ".*"))
+        run(*opts, "--only-if-shrunk", s3m, dest)
+        before = dest.read_bytes(), bank.read_bytes()
+        assert not run(*skip[1:])
+        assert before == (dest.read_bytes(), bank.read_bytes())
         assert 0 < bank.stat().st_size <= 3200
 
     for ext in ("s3m", "mptm", "it", "xm", "mod"):
@@ -154,11 +163,24 @@ def run_tests(work):
     locked.write_bytes(b"keep")
     run(xm, locked.with_suffix(".xmp"), expected=1)
     assert locked.read_bytes() == b"keep" and not locked.with_suffix(".xmp").exists()
+    run("--only-if-shrunk", xm, work / "bad.xm", expected=2)
     run("--reverb", "520176", xm, work / "bad.hit", expected=2)
     run("--no-ping-pong", xm, work / "bad.xmp", expected=2)
     run("--stretch", "0", xm, work / "bad.hit", expected=1)
     if len(sys.argv) > 2:
         ref = Path(sys.argv[2])
+        for title in ("africa", "afloblue"):
+            folder = ref.parents[1] / title
+            if not folder.is_dir():
+                continue
+            for kind, name in (("page", "unpacked"), ("packed", "packed")):
+                track = work / f"{title}-{name}.xm"
+                run("--psx", kind, "--bank", "vab", folder.with_suffix(".xm"), track)
+                assert track.read_bytes() == (folder / (name + ".xm")).read_bytes()
+                bank = track.with_suffix(".vab").read_bytes()
+                manual = (folder / "xm.vab").read_bytes()
+                assert bank[:3104] == manual[:3104] and len(bank) == len(manual)
+                assert bank[3105::16] == manual[3105::16]
         source = ref / "deep sea brawl.XM"
         data = source.read_bytes()
         # The final instrument has 39780 delta-coded 16-bit frames and loop type 3.

@@ -20,6 +20,7 @@ struct Options
 	std::string stretch;
 	unsigned reserve = 0;
 	bool fit = false;
+	bool onlyIfShrunk = false;
 	bool split = false;
 	bool pingPong = true;
 };

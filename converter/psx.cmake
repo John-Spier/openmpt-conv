@@ -11,9 +11,10 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   "${xm_dir}/xm-convert.h" "${xm_dir}/xm-convert.cc")
 file(READ "${xm_dir}/xm-convert.h" header)
 file(READ "${xm_dir}/xm-convert.cc" xm)
-string(REPLACE "struct Options {" "struct Options {\n    unsigned spuBudget = 512 * 1024 - 0x1010;" header "${header}")
+string(REPLACE "struct Options {" "struct Options {\n    unsigned spuBudget = 512 * 1024 - 0x1010;\n    bool *reduced = nullptr;" header "${header}")
 string(REPLACE "constexpr unsigned c_spuMemory = 512 * 1024 - 0x1010;" "" xm "${xm}")
 string(REPLACE "c_spuMemory" "options.spuBudget" xm "${xm}")
+string(REPLACE "biggest->rateShift++;" "biggest->rateShift++; if(options.reduced) *options.reduced = true;" xm "${xm}")
 # The CLI budget is inclusive. Keep exact fits rather than halving them again.
 string(REPLACE ">= options.spuBudget" "> options.spuBudget" xm "${xm}")
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/supportpsx/xm-convert.h" CONTENT "${header}" @ONLY)

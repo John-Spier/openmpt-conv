@@ -112,6 +112,24 @@ void FitChannels(CSoundFile &song)
 	}
 }
 
+// Conversion warnings are useful on failure or when files are produced.
+// Suppress them for an intentional batch-mode skip.
+class DeferredDiagnostics
+{
+	std::ostringstream messages;
+	std::streambuf *previous;
+public:
+	explicit DeferredDiagnostics(bool defer) : previous(defer ? std::cerr.rdbuf(messages.rdbuf()) : nullptr) {}
+	void finish(bool show)
+	{
+		if(!previous) return;
+		std::cerr.rdbuf(previous);
+		previous = nullptr;
+		if(show) std::cerr << messages.str();
+	}
+	~DeferredDiagnostics() { finish(true); }
+};
+
 void WriteFiles(const std::vector<psx::Output> &files)
 {
 	for(const auto &file : files)
@@ -167,6 +185,7 @@ int Run(int argc, fs::path::value_type **argv)
 		"  --no-ping-pong        Encode Page ping-pong loops as forward loops\n"
 		"  --stretch all|1,3,...    Align selected sample loops to SPU blocks\n"
 		"  -f, --fit             Reduce sample rates to fit SPU RAM\n"
+		"  --only-if-shrunk      Fit and silently skip outputs that already fit\n"
 		"  --reverb BYTES        Reserve additional SPU RAM (decimal or hex)\n"
 		"Existing files are never overwritten. Conversion can lose song data.\n";
 	bool compatibility = false, options = true, bankSet = false, psxFlags = false;
@@ -213,6 +232,8 @@ int Run(int argc, fs::path::value_type **argv)
 				ps.reserve = Reserve(value);
 		} else if(options && (arg == "-f" || arg == "--fit"))
 			ps.fit = true;
+		else if(options && arg == "--only-if-shrunk")
+			ps.fit = ps.onlyIfShrunk = true;
 		else if(options && arg == "--no-ping-pong")
 			ps.pingPong = false;
 		else if(options && arg == "--split")
@@ -251,7 +272,8 @@ int Run(int argc, fs::path::value_type **argv)
 				  << usage;
 		return 2;
 	}
-	if(fs::exists(paths[1]))
+	DeferredDiagnostics diagnostics(ps.onlyIfShrunk);
+	if(!ps.onlyIfShrunk && fs::exists(paths[1]))
 		throw std::runtime_error("Output already exists.");
 	std::ifstream in(paths[0], std::ios::binary);
 	if(!in)
@@ -290,6 +312,11 @@ int Run(int argc, fs::path::value_type **argv)
 		throw std::runtime_error("Module conversion failed.");
 	if(isPSX)
 	{
+		auto exportPSX = [&](std::string module) {
+			const auto files = psx::convert(std::move(module), paths[1], ps);
+			diagnostics.finish(!files.empty());
+			WriteFiles(files);
+		};
 		// XM2PSX copies FT2 headers verbatim, including the original loop
 		// flags and instrument padding. Other imports use the compatibility writer.
 		if(page && song->GetNumChannels() <= 24)
@@ -301,14 +328,14 @@ int Run(int argc, fs::path::value_type **argv)
 			{
 				std::string original(header, sizeof(header));
 				original.append(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-				WriteFiles(psx::convert(std::move(original), paths[1], ps));
+				exportPSX(std::move(original));
 				return 0;
 			}
 		}
 		FitChannels(*song);
 		std::ostringstream stream(std::ios::binary);
 		if(!Save(*song, stream, true) || !stream) throw std::runtime_error("Cannot create intermediate module.");
-		WriteFiles(psx::convert(stream.str(), paths[1], ps));
+		exportPSX(stream.str());
 		return 0;
 	}
 	const auto &specs = compatibility ? (type == MOD_TYPE_XM ? ModSpecs::xm : ModSpecs::it) : song->GetModSpecifications();

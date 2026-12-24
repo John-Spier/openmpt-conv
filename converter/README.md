@@ -63,6 +63,9 @@ All PSX formats accept these options.
   converter reports final usage and fails if the bank still cannot fit.
   Rate reduction can lose high frequencies. HIT has a limited note table,
   so extreme reductions can clamp notes. Check the conversion warnings.
+- `--only-if-shrunk` enables `--fit` for PlayStation exports. If fitting
+  requires no sample rate reductions, the command exits successfully and
+  silently, leaving all output files untouched. Errors are still reported.
 
 ```sh
 ./openmpt-conv --stretch all --fit --reverb 0x8000 song.it game.xmp

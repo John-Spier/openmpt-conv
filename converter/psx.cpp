@@ -104,13 +104,17 @@ struct Sample
 	unsigned start = 0, loop = 0;
 	int tune = 0;  // XM units, 128 per semitone
 	bool pingpong = false;
+	bool aligned = false;
+	unsigned padding() const { return aligned ? (28 - start % 28) % 28 : 0; }
 
 	unsigned period() const { return pingpong ? 2 * loop : loop; }
 
 	unsigned bytes() const
 	{
 		// A leading zero block for VAG and a terminating block for one-shots.
-		return 16 * (1 + (loop ? (start + 27) / 28 + max(1u, (period() + 14) / 28) : (unsigned(pcm.size()) + 27) / 28 + 1));
+		if(pcm.empty()) return 0;
+		unsigned frames = loop ? padding() + start + period() : unsigned(pcm.size());
+		return 16 * (1 + (frames + 27) / 28 + (loop ? 0 : 1));
 	}
 
 	bool resize(bool halve, bool align)
@@ -225,14 +229,16 @@ struct XM
 		check(samples.size() <= (page ? 255u : 254u), "Too many samples for the PSX player.");
 	}
 
-	void prepare(const Options &opt, unsigned budget, bool page)
+	bool prepare(const Options &opt, unsigned budget, bool page)
 	{
+		bool reduced = false;
 		auto use = selection(opt.stretch, samples.size());
 		for(size_t i = 0; i < samples.size(); ++i)
 		{
 			auto &s = samples[i];
 			if(s.loop && use[i])
 			{
+				s.aligned = true;
 				auto before = s.loop;
 				check(s.resize(false, true), "Loop stretch exceeds XM tuning range.");
 				cerr << "Sample " << i + 1 << " loop " << before << " -> " << s.loop << " frames\n";
@@ -256,7 +262,10 @@ struct XM
 				if(!s.resize(true, use[best]))
 					fixed[best] = true;
 				else
+				{
+					reduced = true;
 					cerr << "Reduced sample " << best + 1 << " to " << s.pcm.size() << " frames\n";
+				}
 			}
 		}
 		for(auto &s : samples)
@@ -273,6 +282,7 @@ struct XM
 				track[h + 13] = char(s.tune - rel * 128);
 			}
 		}
+		return reduced;
 	}
 
 	string withPCM() const
@@ -308,8 +318,10 @@ string encodePage(const Sample &s)
 	encoder.reset();
 	encoder.setCarryCompensation(true);
 	string data(s.bytes(), 0);
-	unsigned loopBlock = (s.start + 27) / 28;
-	unsigned pad = loopBlock * 28 - s.start;
+	// XM2PSX marks the block containing the start, even if the start
+	// is inside that block. Only requested stretching adds alignment padding.
+	unsigned pad = s.padding();
+	unsigned loopBlock = (s.start + pad) / 28;
 	unsigned blocks = unsigned(data.size() / 16) - 1 - (s.loop ? 0 : 1);
 	for(unsigned b = 0; b < blocks; ++b)
 	{
@@ -329,7 +341,7 @@ string encodePage(const Sample &s)
 		}
 		auto *p = reinterpret_cast<uint8_t *>(data.data() + 16 * (1 + b));
 		encoder.processSPUBlock(input, p, PCSX::ADPCM::Encoder::BlockAttribute::OneShot, s.loop && b == loopBlock);
-		p[1] = s.loop && b >= loopBlock ? 2 | (b == loopBlock ? 4 : 0) | (b + 1 == blocks ? 1 : 0) : 0;
+		p[1] = s.loop ? 2 | (b == loopBlock ? 4 : 0) | (b + 1 == blocks ? 1 : 0) : 0;
 	}
 	if(!s.loop) data[data.size() - 15] = 7;
 	return data;
@@ -377,6 +389,7 @@ vector<Output> pageFiles(XM &xm, const fs::path &path, const Options &opt, unsig
 	for(size_t i = 0; i < xm.samples.size(); ++i)
 	{
 		auto &s = xm.samples[i];
+		if(s.pcm.empty()) continue; // keep a zero entry without writing a fake VAG
 		auto encoded = encodePage(s);
 		put(sizes, (i + 1) * 2, unsigned(encoded.size() / 8));
 		body += encoded;
@@ -404,7 +417,7 @@ vector<Output> pageFiles(XM &xm, const fs::path &path, const Options &opt, unsig
 	return files;
 }
 
-vector<Output> nugget(string xm, const fs::path &path, unsigned budget, bool fit, unsigned &used)
+vector<Output> nugget(string xm, const fs::path &path, unsigned budget, const Options &opt, unsigned &used)
 {
 	using namespace PCSX;
 	IO<File> input(new BufferFile(xm.data(), xm.size()));
@@ -414,9 +427,12 @@ vector<Output> nugget(string xm, const fs::path &path, unsigned budget, bool fit
 	{
 		cerr << message;
 	};
-	options.fit = fit;
+	bool reduced = false;
+	options.reduced = &reduced;
+	options.fit = opt.fit;
 	options.spuBudget = budget;
 	check(XMConvert::convert(input, "module.xm", song, samples, options), "Nugget XM conversion failed.");
+	if(opt.onlyIfShrunk && !reduced) return {};
 	auto bytes = [](IO<File> file)
 	{
 		auto data = file.asA<BufferFile>()->borrow();
@@ -553,6 +569,8 @@ vector<Output> hit(string mod, const fs::path &path, const Options &opt, unsigne
 		p.start = begin;
 		cerr << "Reduced HIT sample " << best + 1 << " to " << n << " frames\n";
 	}
+	if(opt.onlyIfShrunk && none_of(shifts.begin(), shifts.end(), [](const auto &s){ return s.has_value(); }))
+		return {};
 	for(auto &msg : rewritePatterns(patterns, cells, shifts))
 		cerr << msg << '\n';
 	copy(patterns.begin(), patterns.end(), mod.begin() + 1084);
@@ -591,14 +609,16 @@ vector<Output> convert(string module, const fs::path &path, const Options &opt)
 		if(page || !opt.stretch.empty())
 		{
 			XM xm(module, opt.format == Format::Packed, page, opt.pingPong);
-			xm.prepare(opt, budget, page);
+			bool reduced = xm.prepare(opt, budget, page);
+			if(page && opt.onlyIfShrunk && !reduced) return {};
 			if(page)
 				files = pageFiles(xm, path, opt, used);
 			else
 				module = xm.withPCM();
 		}
-		if(!page) files = nugget(move(module), path, budget, opt.fit, used);
+		if(!page) files = nugget(move(module), path, budget, opt, used);
 	}
+	if(files.empty()) return {};
 	check(used <= budget, "Encoded samples exceed SPU RAM budget.");
 	cerr << "SPU samples: " << used << " / " << budget << " bytes, reverb reserve " << opt.reserve << " bytes\n";
 	return files;
