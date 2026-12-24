@@ -1,0 +1,3 @@
+[submodule "converter/pcsx-redux"]
+	path = converter/pcsx-redux
+	url = https://github.com/pcsx-redux/pcsx-redux.git

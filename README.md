@@ -1,4 +1,4 @@
-**[openmpt-conv command-line converter](converter/README.md)** converts tracker modules to MOD, S3M, XM, IT and MPTM. [Download the latest release](https://github.com/John-Spier/openmpt-conv/releases/latest).
+**[openmpt-conv command-line converter](converter/README.md)** converts tracker modules to MOD, S3M, XM, IT, MPTM, HITMOD, Nugget XM and Jason Page XM2PSX formats. [Download the latest release](https://github.com/John-Spier/openmpt-conv/releases/latest).
 
 
 README

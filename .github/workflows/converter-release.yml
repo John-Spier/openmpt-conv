@@ -38,6 +38,10 @@ jobs:
         with:
           ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
+          submodules: true
+      - name: Initialize only the PCSX-Redux tool dependencies
+        if: hashFiles('converter/psx.cmake') != ''
+        run: git -C converter/pcsx-redux submodule update --init --depth 1 third_party/args third_party/fmt
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
@@ -60,6 +64,17 @@ jobs:
           done
           sed -n '/This software is available under 2 licenses/,$p' include/stb_vorbis/stb_vorbis.c > package/licenses/stb_vorbis.txt
           test -s package/licenses/stb_vorbis.txt
+          if [[ -f converter/psx.cmake ]]; then
+            redux=converter/pcsx-redux
+            cp "$redux/LICENSE" package/licenses/pcsx-redux-GPL-2.0.txt
+            cp "$redux/third_party/fmt/LICENSE" package/licenses/fmt.txt
+            cp "$redux/third_party/args/LICENSE" package/licenses/args.txt
+            cp include/zlib/LICENSE package/licenses/zlib.txt
+            head -n 13 "$redux/third_party/typestring.hh" > package/licenses/typestring.txt
+            for src in "$redux"/src/support/{file,binstruct,typestring-wrapper,slice,polyfills,ssize_t,windowswrapper,tool-args}.h "$redux"/src/supportpsx/{adpcm,spu-sample-layout}.h; do
+              head -n 25 "$src" >> package/licenses/pcsx-redux-notices.txt
+            done
+          fi
           name="dist/openmpt-conv-$TAG-$PLATFORM"
           if [[ "$RUNNER_OS" == Windows ]]; then
             cp build-conv/Release/openmpt-conv.exe package/
@@ -84,6 +99,16 @@ jobs:
             codesign --verify --all-architectures "$exe"
           fi
           python converter/test.py "$exe"
+          if [[ -f converter/test_psx.py ]]; then python converter/test_psx.py "$exe"; fi
+      - name: Bundle corresponding source with pinned dependencies
+        if: runner.os == 'Linux' && hashFiles('converter/psx.cmake') != ''
+        run: |
+          git archive --format=tar HEAD -o source.tar
+          for dir in converter/pcsx-redux converter/pcsx-redux/third_party/{args,fmt}; do
+            git -C "$dir" archive --format=tar --prefix="$dir/" HEAD > dependency.tar
+            tar --concatenate --file=source.tar dependency.tar
+          done
+          gzip -c source.tar > "dist/openmpt-conv-$TAG-source.tar.gz"
       - uses: actions/upload-artifact@v6
         with:
           name: converter-${{ matrix.platform }}
@@ -111,6 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           files=(openmpt-conv-"$TAG"-{windows-x64.zip,linux-x64.tar.gz,macos-universal.tar.gz})
+          if [[ -f "openmpt-conv-$TAG-source.tar.gz" ]]; then files+=("openmpt-conv-$TAG-source.tar.gz"); fi
           sha256sum "${files[@]}" > SHA256SUMS.txt
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" SHA256SUMS.txt --clobber

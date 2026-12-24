@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.20)
 project(openmpt-conv LANGUAGES C CXX)
 
 set(root "${CMAKE_CURRENT_SOURCE_DIR}/..")
@@ -6,7 +6,7 @@ file(GLOB engine CONFIGURE_DEPENDS
   ${root}/common/*.cpp ${root}/soundlib/*.cpp ${root}/sounddsp/*.cpp
   ${root}/soundlib/plugins/*.cpp ${root}/soundlib/plugins/dmo/*.cpp
   ${root}/src/openmpt/soundfile_write/*.cpp ${root}/unarchiver/*.cpp)
-add_executable(openmpt-conv main.cpp ${root}/mptrack/ModConvert.cpp ${root}/tracklib/SampleEdit.cpp ${engine}
+add_executable(openmpt-conv main.cpp opl.cpp ${root}/mptrack/ModConvert.cpp ${root}/tracklib/SampleEdit.cpp ${engine}
   ${root}/include/r8brain/r8bbase.cpp
   ${root}/include/miniz/miniz.c ${root}/include/minimp3/minimp3.c
   ${root}/include/stb_vorbis/stb_vorbis.c)
@@ -22,3 +22,4 @@ if(MSVC)
   target_compile_definitions(openmpt-conv PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS)
   target_link_libraries(openmpt-conv PRIVATE winmm rpcrt4)
 endif()
+include(psx.cmake)

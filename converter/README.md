@@ -31,6 +31,60 @@ Extract the archive and open a terminal in the extracted directory.
 - Exit status 0 means the writer succeeded, 1 indicates a conversion or file
   error, and 2 indicates invalid arguments. Diagnostics go to standard error.
 
+## PlayStation exports
+
+| Command arguments | Files created |
+| --- | --- |
+| `song.it game.hit` | HITMOD song with embedded samples |
+| `--split song.mod game.hit` | HITMOD song and `game.smp` for MOD_LoadEx |
+| `song.xm game.xmp` | Nugget xmplayer song and `game.smp` |
+| `--psx page song.xm game.xm` | Jason Page XM2PSX track and `game.xmh` / `game.xmb` |
+| `--psx packed --bank vab song.it game.xm` | Packed XM2PSX track and `game.vab` |
+
+Use a different basename for each export. Plain `.xm` still writes a normal
+XM with embedded samples. The two Page variants require external samples.
+Choose `--bank xmh` (default), `vab`, `vag` or `all`. Individual VAG filenames
+use zero-based instrument and sample slots, for example `game_0_0.vag`.
+Page banks expand ping-pong loops into forward and reversed PCM before ADPCM
+encoding. Use `--no-ping-pong` to encode them as forward loops only. This
+option is specific to Page banks. Nugget uses its own ping-pong handling.
+
+All PSX formats accept these options.
+
+- `--stretch all` or `--stretch 1,3,7` targets one-based sample numbers in
+  export order. It resamples selected loops for 28-frame SPU blocks and adjusts
+  pitch. HIT uses modconv's note and effect rewriting and can fall back to
+  rounding if transposition would go out of range.
+- `--reverb 32768` or `--reverb 0x8000` reserves 32 KiB at the top of SPU RAM.
+  The default is zero. The sample budget is 524288 minus 0x1010 bytes for
+  system use minus the reserve. The converter counts encoded sample blocks
+  including alignment and loop overhead. Set the same reserve in your player.
+- `--fit` or `-f` reduces sample rates when the bank is too large. The
+  converter reports final usage and fails if the bank still cannot fit.
+  Rate reduction can lose high frequencies. HIT has a limited note table,
+  so extreme reductions can clamp notes. Check the conversion warnings.
+
+```sh
+./openmpt-conv --stretch all --fit --reverb 0x8000 song.it game.xmp
+./openmpt-conv --psx packed --bank all --stretch 2,4 --fit song.xm battle.xm
+```
+
+The SPU has 24 voices. Empty channels can be removed, but inputs requiring
+more than 24 active channels are rejected. HIT uses an intermediate MOD with
+its pattern and sample limits. Nugget uses a compatibility XM. Page preserves
+FastTracker 2 headers where possible. A sample bank with no orders gets a
+silent order for console playback. The encoder can produce different ADPCM
+bytes from the original XM2PSX application.
+
+## OPL instruments
+
+S3M and MPTM keep native OPL patches. For other formats the converter uses
+OpenMPT's OPL emulator to sample each patch at middle C in its existing slot.
+It captures one second of the held sound, finds a loop for sustained tones,
+and includes a half-second release for IT. Transposing one recording cannot
+reproduce every aspect of FM key scaling, dynamic timbre or release timing.
+Rendered patches count toward the same PSX budget as other samples.
+
 ## What to expect
 
 This build uses the libopenmpt engine from OpenMPT 1.32.13.00 with saving enabled.
@@ -38,7 +92,7 @@ The public libopenmpt API does not expose the module writers. The CLI shares
 OpenMPT's format conversion code and does not require the tracker GUI.
 
 The input loaders include tracker modules, ZIP and gzip containers, WAV, MIDI
-and UAX. The converter writes editable modules. It does not render audio.
+and UAX. The converter writes modules and console banks. It does not mix the song down to audio.
 It does not instantiate plugins, load external samples or instruments from
 disk, or assign a MIDI sound bank. Songs relying on these can be silent or
 incomplete. In particular, ITP project files may depend on external instruments.
@@ -50,8 +104,22 @@ only 31 samples. Channels above the writer's limit can be dropped.
 
 ## Build and test
 
-Use a C++20 compiler, CMake and Ninja. All source dependencies are in this
-repository. Run these commands from the repository root. On Windows use a
+The executable incorporates GPL-2.0-or-later code from
+[PCSX-Redux](https://github.com/pcsx-redux/pcsx-redux). See the bundled
+licenses. The release's `-source.tar.gz` archive includes the pinned dependencies.
+GitHub's automatic source ZIP omits submodules. For a Git clone, initialize
+only the required submodules from the repository root.
+
+```sh
+git submodule update --init converter/pcsx-redux
+git -C converter/pcsx-redux submodule update --init third_party/args third_party/fmt
+```
+
+The build compiles modconv and the XM conversion library directly. CMake
+adapts the SPU limit and widens a MOD byte counter in the build directory.
+The PCSX-Redux checkout remains unchanged.
+
+Use CMake 3.20 or newer, Ninja and a C++20 compiler. On Windows use a
 Visual Studio x64 Native Tools prompt.
 
 ```text
@@ -61,6 +129,10 @@ cmake --build bin/conv
 
 On Linux and macOS run `python3 converter/test.py bin/conv/openmpt-conv`.
 On Windows run `python converter/test.py bin/conv/openmpt-conv.exe`.
+
+Run `converter/test_psx.py` the same way for PSX and OPL regression tests.
+An optional second argument points to the original XM2PSX `dsb_example` folder.
+Those reference files are not distributed with the project.
 
 Python 3 is needed only for the tests. The suite converts fixtures and generated
 inputs, checks format signatures, opens the results again, and checks error
