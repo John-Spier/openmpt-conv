@@ -59,6 +59,8 @@ default, `--adpcm`, `--pcm8` and `--pcm16` where the console has a choice:
   Their descriptions and specifications will be written before they are
   built. Until then, the files are checked by the converter's tests and by a
   reference renderer of the register dumps, not on the consoles' emulators.
+- [players.md](players.md) lists SDKs, decompilations and homebrew players
+  that can help build the planned players.
 
 ## Common rules
 
