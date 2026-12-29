@@ -21,7 +21,8 @@ set_source_files_properties(chips.cpp furnace_in.cpp vgm_in.cpp vgm_pcm.cpp spc_
 if(MSVC)
   set_property(TARGET openmpt-conv PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   target_compile_options(openmpt-conv PRIVATE /utf-8 /bigobj)
-  target_compile_definitions(openmpt-conv PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS)
+  # _SBCS stops the Visual Studio generator defining _MBCS, which in_xsf's headers reject.
+  target_compile_definitions(openmpt-conv PRIVATE NOMINMAX _SBCS _CRT_SECURE_NO_WARNINGS)
   target_link_libraries(openmpt-conv PRIVATE winmm rpcrt4)
   # A map file turns the offset a crash prints into a function.
   target_link_options(openmpt-conv PRIVATE /MAP)
