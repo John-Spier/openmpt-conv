@@ -28,7 +28,8 @@ OPENMPT_NAMESPACE_BEGIN
 #if defined(MODPLUG_TRACKER) || defined(MPT_FUZZ_TRACKER) || defined(MPT_BUILD_CONVERTER)
 
 #ifdef LIBOPENMPT_BUILD
-struct CDLSBank { static int32 DLSMidiVolumeToLinear(uint32) { return 256; } };
+// Same curve as the DLS bank code, which these builds do not include.
+struct CDLSBank { static int32 DLSMidiVolumeToLinear(uint32 v) { return static_cast<int32>((v * v << 16) / (127 * 127)); } };
 #endif // LIBOPENMPT_BUILD
 
 #define MIDI_DRUMCHANNEL	10
@@ -565,6 +566,106 @@ static void EnterMIDIVolume(ModCommand &m, ModChannelState &modChn, const MidiCh
 }
 
 
+#ifdef MPT_BUILD_CONVERTER
+// The converter sets this before it loads a MIDI file for MOD, S3M, XM or IT
+// output. Players of those formats know only classic tempo, where a tick
+// lasts 2.5 / tempo seconds. The import then uses 4 rows per beat, 64-row
+// patterns and a speed chosen for the file's tempos (ClassicMidiSpeed).
+bool MidiImportClassicTempo = false;
+
+// The tempos (BPM) that the file plays, read before the import.
+static std::vector<double> MidiFileTempos(std::vector<TrackState> tracks)
+{
+	std::vector<double> bpms;
+	bool tempoAtStart = false;
+	for(auto &state : tracks)
+	{
+		FileReader &track = state.track;
+		tick_t tick = state.nextEvent;
+		uint8 command = 0;
+		while(track.CanRead(1))
+		{
+			uint8 data1 = track.ReadUint8();
+			if(data1 == 0xFF)
+			{
+				const uint8 type = track.ReadUint8();
+				size_t len = 0;
+				track.ReadVarInt(len);
+				FileReader chunk = track.ReadChunk(len);
+				if(type == 0x2F)
+					break;
+				if(const uint32 us = chunk.ReadUint24BE(); type == 0x51 && us != 0)
+				{
+					bpms.push_back(60000000.0 / us);
+					tempoAtStart = tempoAtStart || tick == 0;
+				}
+			} else
+			{
+				// Same parsing as the import: running status for channel messages.
+				if(data1 & 0x80)
+				{
+					command = data1;
+					if(data1 < 0xF0)
+						data1 = track.ReadUint8();
+				}
+				switch(command & 0xF0)
+				{
+				case 0x80: case 0x90: case 0xA0: case 0xB0: case 0xE0:
+					track.Skip(1);
+					break;
+				case 0xF0:
+					if(command == 0xF0 || command == 0xF7)
+					{
+						uint32 len = 0;
+						track.ReadVarInt(len);
+						track.Skip(len);
+					} else if(command == 0xF2)
+						track.Skip(2);
+					else if(command == 0xF1 || command == 0xF3)
+						track.Skip(1);
+					break;
+				default:
+					break;
+				}
+			}
+			tick_t delta = 0;
+			if(!track.ReadVarInt(delta))
+				break;
+			tick += delta;
+		}
+	}
+	if(!tempoAtStart)
+		bpms.push_back(120.0);
+	return bpms;
+}
+
+// At 4 rows per beat, a row lasts speed * 2.5 / tempo seconds, so the
+// tempo is speed * BPM / 6. The speed is the one whose tempos (33 to 255,
+// whole numbers in these formats) are closest to exact; on a tie, the
+// larger speed, which places notes on a finer grid.
+static uint8 ClassicMidiSpeed(const std::vector<double> &bpms)
+{
+	uint8 best = 6;
+	double bestError = std::numeric_limits<double>::max();
+	for(uint8 speed = 16; speed >= 2; speed--)
+	{
+		double error = 0;
+		for(const double bpm : bpms)
+		{
+			const double tempo = speed * bpm / 6.0;
+			error = std::max(error, std::abs(std::clamp(std::round(tempo), 33.0, 255.0) - tempo) / tempo);
+		}
+		if(error < bestError - 1e-4)
+		{
+			best = speed;
+			bestError = error;
+		}
+	}
+	return best;
+}
+#endif // MPT_BUILD_CONVERTER
+
+
 CSoundFile::ProbeResult CSoundFile::ProbeFileHeaderMID(MemoryFileReader file, const uint64 *pfilesize)
 {
 	MPT_UNREFERENCED_PARAMETER(pfilesize);
@@ -631,10 +732,17 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 	const uint32 quantize = Clamp(TrackerSettings::Instance().midiImportQuantize.Get(), 4u, 256u);
 	const ROWINDEX patternLen = Clamp(TrackerSettings::Instance().midiImportPatternLen.Get(), GetModSpecifications().patternRowsMin, GetModSpecifications().patternRowsMax);
 	const uint8 ticksPerRow = Clamp(TrackerSettings::Instance().midiImportTicks.Get(), uint8(2), uint8(16));
+	constexpr bool classicTempo = false;
+#elif defined(MPT_BUILD_CONVERTER)
+	const bool classicTempo = MidiImportClassicTempo;
+	const uint32 quantize = classicTempo ? 16 : 32;		// Must be 4 or higher
+	const ROWINDEX patternLen = classicTempo ? 64 : 128;
+	uint8 ticksPerRow = 16;	// Must be in range 2...16; set from the tempos for classic tempo
 #else
 	const uint32 quantize = 32;		// Must be 4 or higher
 	const ROWINDEX patternLen = 128;
 	const uint8 ticksPerRow = 16;	// Must be in range 2...16
+	constexpr bool classicTempo = false;
 #endif
 #ifdef MPT_FUZZ_TRACKER
 	// Avoid generating test cases that take overly long to evaluate
@@ -650,7 +758,7 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 	m_modFormat.charset = mpt::Charset::ISO8859_1;
 
 	SetMixLevels(MixLevels::v1_17RC3);
-	m_nTempoMode = TempoMode::Modern;
+	m_nTempoMode = classicTempo ? TempoMode::Classic : TempoMode::Modern;
 	m_SongFlags = SONG_LINEARSLIDES;
 	TEMPO tempo{120, 0};
 	Order().SetDefaultTempo(tempo);
@@ -701,6 +809,17 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 				track.nextEvent += timeShift;
 		}
 	}
+	// The tempo in the module for a MIDI tempo in BPM. Classic tempos are
+	// whole numbers from 33 to 255 in MOD, S3M, XM and IT.
+	const auto moduleTempo = [&](const TEMPO bpm) { return classicTempo ? TEMPO(std::clamp(std::round(bpm.ToDouble() * ticksPerRow / 6.0), 33.0, 255.0)) : bpm; };
+#ifdef MPT_BUILD_CONVERTER
+	if(classicTempo)
+	{
+		ticksPerRow = ClassicMidiSpeed(MidiFileTempos(tracks));
+		Order().SetDefaultSpeed(ticksPerRow);
+		Order().SetDefaultTempo(moduleTempo(tempo));
+	}
+#endif
 
 	uint16 finishedTracks = 0;
 	PATTERNINDEX emptyPattern = PATTERNINDEX_INVALID;
@@ -838,11 +957,11 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 					TEMPO newTempo(60000000.0 / tempoInt);
 					if(!tick)
 					{
-						Order().SetDefaultTempo(newTempo);
+						Order().SetDefaultTempo(moduleTempo(newTempo));
 					} else if(newTempo != tempo)
 					{
 						patRow[tempoChannel].command = CMD_TEMPO;
-						patRow[tempoChannel].param = mpt::saturate_round<ModCommand::PARAM>(std::max(32.0, newTempo.ToDouble()));
+						patRow[tempoChannel].param = mpt::saturate_round<ModCommand::PARAM>(std::max(classicTempo ? 33.0 : 32.0, moduleTempo(newTempo).ToDouble()));
 					}
 					tempo = newTempo;
 				}
@@ -1139,6 +1258,10 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 									chn = 9;
 								else if(chn < 10)
 									chn--;
+#ifdef MPT_BUILD_CONVERTER
+								// Each port of a multi-port file addresses its own parts.
+								chn = static_cast<uint8>((chn + tracks[t].midiBaseChannel) % NUM_MIDI_CHANNELS);
+#endif
 								drumChns.set(chn, sysex.ReadUint8() != 0);
 							}
 						}
@@ -1440,7 +1563,7 @@ bool CSoundFile::ReadMID(FileReader &file, ModLoadingFlags loadFlags)
 				data.push_back(pat.GetData()[row * oldChannels + chn]);
 		pat.SetData(std::move(data));
 	}
-	AddToLog(LogWarning, U_("MIDI import does not load a sound bank. Instruments may be silent."));
+	// The converter assigns DLS or SoundFont instruments after loading.
 #endif // MODPLUG_TRACKER
 	return true;
 }

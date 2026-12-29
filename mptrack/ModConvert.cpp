@@ -502,7 +502,12 @@ bool CSoundFile::ConvertModule(MODTYPE nNewType)
 		{
 			if(firstPatValid)
 			{
+#ifdef MPT_BUILD_CONVERTER
+				// Round and limit to the effect's range, as for the other formats.
+				m_SndFile.Patterns[*firstPat].WriteEffect(EffectWriter(CMD_TEMPO, mpt::saturate_round<ModCommand::PARAM>(std::max(32.0, m_SndFile.Order().GetDefaultTempo().ToDouble()))).RetryNextRow());
+#else
 				m_SndFile.Patterns[*firstPat].WriteEffect(EffectWriter(CMD_TEMPO, ModCommand::PARAM(m_SndFile.Order().GetDefaultTempo().GetInt())).RetryNextRow());
+#endif
 			}
 			m_SndFile.Order().SetDefaultTempoInt(125);
 			lossy = true;
@@ -615,7 +620,12 @@ bool CSoundFile::ConvertModule(MODTYPE nNewType)
 	{
 		if(!specs.hasFractionalTempo && order.GetDefaultTempo().GetFract() != 0)
 		{
+#ifdef MPT_BUILD_CONVERTER
+			// Round, so that a MIDI tempo of 166.9999 BPM plays at 167, not 166.
+			order.SetDefaultTempoInt(order.GetDefaultTempo().GetInt() + (order.GetDefaultTempo().GetFract() * 2 >= TEMPO::fractFact ? 1 : 0));
+#else
 			order.SetDefaultTempoInt(order.GetDefaultTempo().GetInt());
+#endif
 			warnings.set(wFractionalTempo);
 		}
 

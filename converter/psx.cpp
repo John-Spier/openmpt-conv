@@ -629,6 +629,8 @@ vector<Output> convert(string module, const fs::path &path, const Options &opt)
 	const unsigned budget = capacity - opt.reserve;
 	unsigned used = 0;
 	vector<Output> files;
+	if(opt.format == Format::Nugget && opt.console != "ps1")
+		return consoleNugget(module, path, opt);
 	if(opt.format == Format::Hit)
 		files = hit(move(module), path, opt, budget, used);
 	else

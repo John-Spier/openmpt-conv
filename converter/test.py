@@ -77,4 +77,12 @@ with tempfile.TemporaryDirectory() as folder:
     bad.write_bytes(b"invalid")
     run(bad, work / "bad.it", expected=1)
     assert not (work / "bad.it").exists()
+    if sys.platform == "win32":
+        # A crash ends the process with exit code 3, without Windows Error
+        # Reporting holding it.
+        import os
+        for kind in ("segv", "abort", "stack", "terminate"):
+            env = dict(os.environ, CONV_CRASH_TEST=kind)
+            proc = subprocess.run([exe, it, work / "crash.it"], capture_output=True, timeout=15, env=env)
+            assert proc.returncode == 3 and b"crashed" in proc.stderr, (kind, proc.returncode, proc.stderr)
 print("Converter tests passed.")

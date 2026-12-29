@@ -30,7 +30,7 @@ string(REPLACE "fullLength >= spuMemory" "fullLength > spuMemory" mod "${mod}")
 set(mod_source "${CMAKE_CURRENT_BINARY_DIR}/modconv.cc")
 file(CONFIGURE OUTPUT "${mod_source}" CONTENT "${mod}" @ONLY)
 set_source_files_properties("${mod_source}" PROPERTIES COMPILE_DEFINITIONS "main=redux_modconv")
-add_library(psx STATIC psx.cpp "${mod_source}" "${CMAKE_CURRENT_BINARY_DIR}/xm-budget.cc"
+add_library(psx STATIC psx.cpp console_xm.cpp "${mod_source}" "${CMAKE_CURRENT_BINARY_DIR}/xm-budget.cc"
   ${redux}/src/support/file.cc ${redux}/src/supportpsx/adpcm.cc
   ${redux}/src/supportpsx/spu-sample-layout.cc ${redux}/third_party/fmt/src/format.cc)
 target_include_directories(psx PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" ${redux} ${redux}/src ${redux}/third_party

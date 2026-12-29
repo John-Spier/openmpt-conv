@@ -1,4 +1,4 @@
-**[openmpt-conv command-line converter](converter/README.md)** converts tracker modules to MOD, S3M, XM, IT, MPTM, HITMOD, Nugget XM and Jason Page XM2PSX formats. [Download the latest release](https://github.com/John-Spier/openmpt-conv/releases/latest).
+**[openmpt-conv command-line converter](converter/README.md)** converts tracker modules, MIDI with DLS or SoundFont banks, Furnace or DefleMask modules, VGM files and NSF, GBS, HES or KSS rips to MOD, S3M, XM, IT, MPTM, MIDI with a SoundFont or DLS bank, HITMOD, Nugget XM, Jason Page XM2PSX, VGM, Furnace and other sound chip formats. [Download the latest release](https://github.com/John-Spier/openmpt-conv/releases/latest).
 
 
 README

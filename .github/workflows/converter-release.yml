@@ -52,9 +52,18 @@ jobs:
       - name: Initialize only the PCSX-Redux tool dependencies
         if: hashFiles('converter/psx.cmake') != ''
         run: git -C converter/pcsx-redux submodule update --init --depth 1 third_party/args third_party/fmt
+      - name: Initialize only the Furnace engine dependencies
+        if: hashFiles('converter/furnace.cmake') != ''
+        run: git -C converter/furnace submodule update --init --depth 1 extern/fmt extern/adpcm extern/YM2414-LLE
+      - name: Initialize only VGMTrans's fmt and spdlog
+        if: hashFiles('converter/vgmtrans.cmake') != ''
+        run: git -C converter/vgmtrans submodule update --init --depth 1 lib/fmt lib/spdlog
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
+      - name: Install test dependencies
+        if: hashFiles('converter/test_chips.py') != ''
+        run: python -m pip install numpy
       - name: Build release executable
         run: |
           options=()
@@ -85,6 +94,66 @@ jobs:
               head -n 25 "$src" >> package/licenses/pcsx-redux-notices.txt
             done
           fi
+          if [[ -f converter/furnace.cmake ]]; then
+            fur=converter/furnace
+            cp "$fur/LICENSE" package/licenses/furnace-GPL-2.0.txt
+            # Libraries and emulation cores compiled into the engine.
+            for dir in "$fur"/extern/*/; do
+              lib=$(basename "$dir")
+              for file in "$dir"{LICENSE,LICENSE.txt,LICENSE.md,COPYING,COPYING.txt,LICENCE}; do
+                if [[ -f "$file" ]]; then cp "$file" "package/licenses/furnace-$lib.txt"; break; fi
+              done
+            done
+          fi
+          if [[ -f converter/nsf2vgm.cmake ]]; then
+            cp converter/nsf2vgm/LICENSE package/licenses/nsf2vgm.txt
+            cp converter/nsf2vgm/v1.0/LICENSE.txt package/licenses/nsf2vgm-nezplug.txt
+          fi
+          if [[ -f converter/gme.cmake ]]; then cp converter/game-music-emu/license.txt package/licenses/game-music-emu-LGPL-2.1.txt; fi
+          if [[ -f converter/sidplayfp.cmake ]]; then
+            cp converter/libsidplayfp/COPYING package/licenses/libsidplayfp-GPL-2.0.txt
+            cp converter/libsidplayfp/src/libs/emu8950/LICENSE package/licenses/libsidplayfp-emu8950.txt
+            cp converter/libsidplayfp/src/libs/hashlib/LICENSE package/licenses/libsidplayfp-hashlib.txt
+          fi
+          if [[ -f converter/psfspu.cmake ]]; then
+            cp converter/PSF-SPU-Player/LICENSE package/licenses/psf-spu-player-GPL-2.0.txt
+            cp converter/PSF-SPU-Player/THIRD_PARTY_NOTICES.md package/licenses/psf-spu-player-notices.md
+            for file in LICENSE_AUDIO_OVERLOAD LICENSE_PEOPS LICENSE_PEOPS2 COPYING_AUDACIOUS; do
+              cp "converter/PSF-SPU-Player/source/licenses/$file.txt" "package/licenses/psf-spu-player-$file.txt"
+            done
+          fi
+          if [[ -f converter/ht.cmake ]]; then
+            cp converter/Highly_Theoretical/Core/COPYING.txt package/licenses/highly-theoretical-GPL-3.0.txt
+            cp converter/psflib/LICENSE package/licenses/psflib.txt
+          fi
+          if [[ -f converter/ds.cmake ]]; then
+            cp converter/in_xsf/LICENSE package/licenses/in_xsf.txt
+            head -n 20 converter/in_xsf/src/in_2sf/desmume/SPU.cpp > package/licenses/in_xsf-desmume-GPL-2.0-notice.txt
+          fi
+          if [[ -f converter/gsf.cmake ]]; then
+            cp converter/in_xsf/src/in_gsf/vbam/License.txt package/licenses/in_xsf-vbam.txt
+            cp converter/in_xsf/src/in_gsf/vbam/gpl.txt package/licenses/in_xsf-vbam-GPL-2.0.txt
+          fi
+          if [[ -f converter/usf.cmake ]]; then
+            cp converter/lazyusf2/rsp_hle/LICENSES package/licenses/lazyusf2-mupen64plus.txt
+            head -n 20 converter/lazyusf2/r4300/r4300.c > package/licenses/lazyusf2-GPL-2.0-notice.txt
+          fi
+          if [[ -f converter/vgmtrans.cmake ]]; then
+            cp converter/vgmtrans/LICENSE package/licenses/vgmtrans.txt
+            for file in converter/vgmtrans/licenses/*; do
+              cp "$file" "package/licenses/vgmtrans-$(basename "$file")"
+            done
+            cp converter/vgmtrans/lib/fmt/LICENSE package/licenses/vgmtrans-fmt.txt
+            cp converter/vgmtrans/lib/spdlog/LICENSE package/licenses/vgmtrans-spdlog.txt
+            cp converter/vgmtrans/lib/unarr/COPYING package/licenses/vgmtrans-unarr-LGPL-3.0.txt
+            # VGMTrans reads MAME ROM sets with this catalogue, next to the executable.
+            cp converter/vgmtrans/bin/mame_roms.json package/
+          fi
+          if [[ -f converter/n64.cmake ]]; then
+            cp converter/n64tools/LICENSE package/licenses/n64-tools-Unlicense.txt
+            # The N64 Soundbank Tool's game list, read next to the executable.
+            cp converter/n64tools/config/gameconfig*.ini package/
+          fi
           name="dist/openmpt-conv-$TAG-$PLATFORM"
           if [[ "$RUNNER_OS" == Windows ]]; then
             cp build-conv/Release/openmpt-conv.exe package/
@@ -110,12 +179,26 @@ jobs:
           fi
           python converter/test.py "$exe"
           if [[ -f converter/test_psx.py ]]; then python converter/test_psx.py "$exe"; fi
+          if [[ -f converter/test_chips.py ]]; then python converter/test_chips.py "$exe"; fi
       - name: Bundle corresponding source with pinned dependencies
         if: runner.os == 'Linux' && hashFiles('converter/psx.cmake') != ''
         run: |
           git archive --format=tar HEAD -o source.tar
-          for dir in converter/pcsx-redux converter/pcsx-redux/third_party/{args,fmt}; do
-            git -C "$dir" archive --format=tar --prefix="$dir/" HEAD > dependency.tar
+          dirs=(converter/pcsx-redux converter/pcsx-redux/third_party/{args,fmt})
+          if [[ -f converter/furnace.cmake ]]; then
+            dirs+=(converter/furnace converter/furnace/extern/{fmt,adpcm,YM2414-LLE})
+          fi
+          if [[ -f converter/nsf2vgm.cmake ]]; then dirs+=(converter/nsf2vgm); fi
+          if [[ -f converter/gme.cmake ]]; then dirs+=(converter/game-music-emu); fi
+          if [[ -f converter/sidplayfp.cmake ]]; then dirs+=(converter/libsidplayfp); fi
+          if [[ -f converter/psfspu.cmake ]]; then dirs+=(converter/PSF-SPU-Player); fi
+          if [[ -f converter/ht.cmake ]]; then dirs+=(converter/Highly_Theoretical converter/psflib); fi
+          if [[ -f converter/ds.cmake ]]; then dirs+=(converter/in_xsf); fi
+          if [[ -f converter/usf.cmake ]]; then dirs+=(converter/lazyusf2); fi
+          if [[ -f converter/vgmtrans.cmake ]]; then dirs+=(converter/vgmtrans converter/vgmtrans/lib/{fmt,spdlog}); fi
+          for dir in "${dirs[@]}"; do
+            # Furnace's demo songs are not GPL and are not needed to build.
+            git -C "$dir" archive --format=tar --prefix="$dir/" HEAD -- . ':(exclude)demos' > dependency.tar
             tar --concatenate --file=source.tar dependency.tar
           done
           gzip -c source.tar > "dist/openmpt-conv-$TAG-source.tar.gz"

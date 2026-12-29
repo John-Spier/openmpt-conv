@@ -1,3 +1,33 @@
 [submodule "converter/pcsx-redux"]
 	path = converter/pcsx-redux
 	url = https://github.com/pcsx-redux/pcsx-redux.git
+[submodule "converter/furnace"]
+	path = converter/furnace
+	url = https://github.com/tildearrow/furnace.git
+[submodule "converter/nsf2vgm"]
+	path = converter/nsf2vgm
+	url = https://github.com/John-Spier/nsf2vgm.git
+[submodule "converter/game-music-emu"]
+	path = converter/game-music-emu
+	url = https://github.com/libgme/game-music-emu.git
+[submodule "converter/libsidplayfp"]
+	path = converter/libsidplayfp
+	url = https://github.com/libsidplayfp/libsidplayfp.git
+[submodule "converter/psflib"]
+	path = converter/psflib
+	url = https://github.com/kode54/psflib.git
+[submodule "converter/Highly_Theoretical"]
+	path = converter/Highly_Theoretical
+	url = https://github.com/kode54/Highly_Theoretical.git
+[submodule "converter/PSF-SPU-Player"]
+	path = converter/PSF-SPU-Player
+	url = https://github.com/John-Spier/PSF-SPU-Player.git
+[submodule "converter/in_xsf"]
+	path = converter/in_xsf
+	url = https://github.com/CyberBotX/in_xsf.git
+[submodule "converter/vgmtrans"]
+	path = converter/vgmtrans
+	url = https://github.com/vgmtrans/vgmtrans
+[submodule "converter/lazyusf2"]
+	path = converter/lazyusf2
+	url = https://github.com/derselbst/lazyusf2
