@@ -31,6 +31,7 @@ Extract the archive and open a terminal in the extracted directory.
 - Use `-c` or `--compatibility` for OpenMPT's IT and XM compatibility writers.
   These omit OpenMPT extensions and impose stricter format limits.
 - Use `--` before filenames starting with a dash. Use `--help` for usage.
+- [FORMATS.md](FORMATS.md) lists which inputs convert to which outputs.
 - Exit status 0 means the writer succeeded, 1 indicates a conversion or file
   error, and 2 indicates invalid arguments. Diagnostics go to standard error.
 
