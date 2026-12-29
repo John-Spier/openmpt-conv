@@ -9,15 +9,6 @@ on:
         description: Existing version tag to build and publish
         required: true
         type: string
-      mac_runner:
-        description: macOS runner for the universal build
-        type: choice
-        default: macos-latest
-        options:
-          - macos-latest
-          - macos-26-intel
-          - macos-15-intel
-          - macos-15
 
 permissions:
   contents: read
@@ -36,8 +27,7 @@ jobs:
         include:
           - { runner: windows-2025, platform: windows-x64 }
           - { runner: ubuntu-24.04, platform: linux-x64 }
-          - runner: ${{ inputs.mac_runner || 'macos-latest' }}
-            platform: macos-universal
+          # macOS (universal) is left out for now and will be added back later.
     defaults:
       run:
         shell: bash
@@ -228,7 +218,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          files=(openmpt-conv-"$TAG"-{windows-x64.zip,linux-x64.tar.gz,macos-universal.tar.gz})
+          files=(openmpt-conv-"$TAG"-{windows-x64.zip,linux-x64.tar.gz})
           if [[ -f "openmpt-conv-$TAG-source.tar.gz" ]]; then files+=("openmpt-conv-$TAG-source.tar.gz"); fi
           sha256sum "${files[@]}" > SHA256SUMS.txt
           if gh release view "$TAG" >/dev/null 2>&1; then
